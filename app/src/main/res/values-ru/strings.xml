@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TouchLock</string>
+    <string name="notification_channel_id">touchlock_service</string>
+    <string name="notification_channel_name">Сервис TouchLock</string>
+    <string name="notification_title">TouchLock активен</string>
+    <string name="notification_text">Защита устройства вашего ребенка</string>
+    <string name="unlock_hint">Нажимайте цифры по порядку!</string>
+    <string name="parent_access">Родительский доступ</string>
+    <string name="enter_pin">Введите 6-значный PIN-код</string>
+    <string name="pin_error_wrong">Неверный PIN. Осталось попыток: %1$d.</string>
+    <string name="pin_error_locked">Слишком много попыток. Подождите %1$d секунд.</string>
+    <string name="emergency_call">Экстренный вызов</string>
+    <string name="time_remaining">Осталось %1$d мин</string>
+    <string name="bedtime_message">Пора спать! До завтра 🌙</string>
+    <string name="app_launch_denied">Это приложение не одобрено</string>
+    <string name="device_admin_description">TouchLock требует прав администратора устройства для обеспечения режима киоска и предотвращения обхода блокировки детьми.</string>
+
+    <!-- Setup Screen -->
+    <string name="system_status">Статус системы</string>
+    <string name="protection_ready">Защита готова</string>
+    <string name="permission_required">Требуется разрешение</string>
+    <string name="fix_button">Исправить</string>
+    <string name="unlock_method">Способ разблокировки</string>
+    <string name="preferred_method">Предпочтительный способ</string>
+    <string name="change_code">Изменить код</string>
+    <string name="setup_code">Настроить код</string>
+    <string name="method_pin">PIN-код</string>
+    <string name="method_pin_sub">4-6 цифр</string>
+    <string name="method_pattern">Графический ключ</string>
+    <string name="method_pattern_sub">Визуальный путь</string>
+    <string name="method_volume">Громкость</string>
+    <string name="method_volume_sub">Кнопка вниз</string>
+    <string name="deactivate_shield">Отключить защиту</string>
+    <string name="lock_my_phone">Заблокировать телефон</string>
+    <string name="toggle_theme">Сменить тему</string>
+
+    <!-- Authentication Dialogs -->
+    <string name="set_parent_pin">Установить родительский PIN</string>
+    <string name="enter_pin_secure">Введите 4-6 цифр для защиты настроек</string>
+    <string name="enter_pin_label">Введите PIN</string>
+    <string name="cancel_button">Отмена</string>
+    <string name="save_pin_button">Сохранить PIN</string>
+    <string name="pattern_confirmed">Ключ подтвержден</string>
+    <string name="draw_pattern">Нарисуйте ключ</string>
+    <string name="confirm_pattern">Подтвердите ключ</string>
+    <string name="save_pattern_button">Сохранить ключ</string>
+    <string name="try_again_min_dots">Попробуйте снова (мин. 4 точки)</string>
+    <string name="patterns_dont_match">Ключи не совпадают. Попробуйте снова.</string>
+    <string name="parent_pin_title">Родительский PIN</string>
+    <string name="unlock_pattern_title">Графический ключ</string>
+    <string name="volume_control_title">Управление громкостью</string>
+    <string name="auth_required">Требуется аутентификация</string>
+    <string name="too_many_attempts_formatted">Слишком много попыток. Подождите %1$d:%2$02d</string>
+    <string name="click_volume_to_unlock">Нажмите кнопку уменьшения громкости для разблокировки</string>
+    <string name="del_button">УДАЛ</string>
+    <string name="ok_button">ОК</string>
+
+
+    <!-- Overlay Service -->
+    <string name="kids_mode_active">Детский режим активен</string>
+    <string name="kids_mode_active_emoji">Детский режим активен 🔒</string>
+    <string name="touch_disabled">Сенсорное управление отключено</string>
+    <string name="unlock_shield">Снять защиту</string>
+    <string name="lock_shield">Включить защиту</string>
+    <string name="change_language">Сменить язык</string>
+    <string name="forgot_password">Забыли код?</string>
+    <string name="adult_proofing_title">Проверка взрослого</string>
+    <string name="solve_math">Решите, чтобы доказать, что вы взрослый:</string>
+    <string name="math_question_format">%1$d + %2$d = ?</string>
+    <string name="incorrect_answer">Неверный ответ. Попробуйте снова.</string>
+    <string name="accessibility_permission">Защита спецвозможностей</string>
+    <string name="accessibility_description">TouchLock использует спецвозможности для блокировки панели уведомлений и кнопок навигации во время активной защиты.</string>
+    <string name="accessibility_not_enabled">Служба спецвозможностей не включена</string>
+    <string name="enable_accessibility">Включить спецвозможности</string>
+
+    <!-- Language Names -->
+    <string name="lang_system">Системный по умолчанию</string>
+    <string name="lang_en">English</string>
+    <string name="lang_he">עברית (Hebrew)</string>
+    <string name="lang_ru">Русский (Russian)</string>
+    <string name="lang_hi">हिन्दी (Hindi)</string>
+
+    <!-- Information Pages -->
+    <string name="about_title">О программе TouchLock</string>
+    <string name="about_description">TouchLock — это приложение премиум-класса для защиты экрана, разработанное для обеспечения безопасности вашего устройства в руках детей. Оно предотвращает случайные касания, взаимодействия с системными панелями и запуск неодобренных приложений.</string>
+    <string name="version_label">Версия: %1$s</string>
+    <string name="privacy_policy_title">Политика конфиденциальности</string>
+    <string name="privacy_policy_content">В TouchLock мы ценим вашу конфиденциальность. Это приложение не собирает и не передает никакие персональные данные. Все настройки и конфигурации хранятся локально на вашем устройстве. Мы используем службы специальных возможностей исключительно для блокировки элементов системного интерфейса во время активной защиты.</string>
+    <string name="terms_of_service_title">Условия использования</string>
+    <string name="terms_of_service_content">Используя TouchLock, вы соглашаетесь с тем, что приложение предоставляется «как есть» без каких-либо гарантий. Разработчики не несут ответственности за любую потерю данных или проблемы с оборудованием, возникшие в результате использования этого приложения. Убедитесь, что у вас настроен метод восстановления (например, PIN-код или графический ключ), чтобы избежать блокировки устройства.</string>
+    <string name="licenses_title">Лицензии на ПО с открытым исходным кодом</string>
+    <string name="app_license_title">Лицензия TouchLock</string>
+    <string name="close_button">Закрыть</string>
+</resources>

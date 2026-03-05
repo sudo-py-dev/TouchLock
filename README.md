@@ -1,97 +1,119 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Kids Movie Touch Lock 🔒
 
-# Getting Started
+> **Production-grade, child-friendly Android touch lock screen overlay** — API 26+, Jetpack Compose + Material 3, Clean Architecture.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+---
 
-## Step 1: Start Metro
+## Contents
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+- [Overview](#overview)
+- [Architecture](#architecture)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Setup & Build](#setup--build)
+- [First Run](#first-run)
+- [Security Model](#security-model)
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+---
 
-```sh
-# Using npm
-npm start
+## Overview
 
-# OR using Yarn
-yarn start
+TouchLock provides an **invisible touch-blocking shield** that sits on top of any running application (such as Netflix or YouTube):
+
+- 🎬 **Watch un-interrupted**: The overlay is completely transparent, allowing video and audio to play through normally while swallowing all touch events.
+- 👨‍👩‍👧 **Secure Parent Unlock**: A secret "Corner tap ×3" gesture triggers a custom Numpad dialog to unlock the screen.
+- 🔑 **PIN Security**: 4-6 digit parent PIN, BCrypt-hashed with exponential lockout backoff.
+- 🔁 **Resilient**: Survives reboots and stays alive via a `START_STICKY` Foreground Service.
+
+---
+
+## Architecture
+
+```
+Clean Architecture
+
+app/
+├── data/
+│   ├── local/          # Room DB (AppDatabase, PinConfig entity)
+│   └── repository/     # PinRepository (BCrypt + EncryptedSharedPrefs)
+├── domain/
+│   ├── model/          # Pure Kotlin domain models
+│   └── usecase/        # ValidatePinUseCase
+├── presentation/
+│   ├── overlay/        # OverlayService, InvisibleOverlay, UnlockDialog, UnlockTriggerDetector
+│   ├── setup/          # SetupActivity, SetupViewModel, SetupScreen
+│   └── theme/          # Color.kt, Type.kt, Theme.kt (Material 3)
+├── receiver/
+│   └── BootReceiver.kt # Restarts OverlayService on boot if permissions exist
+└── di/
+    └── AppModule.kt    # Hilt modules for Room, repositories, and use-cases
 ```
 
-## Step 2: Build and run your app
+---
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+## Tech Stack
 
-### Android
+| Layer        | Library                                  | Version     |
+| ------------ | ---------------------------------------- | ----------- |
+| UI           | Jetpack Compose + Material 3             | BOM 2024.06 |
+| State        | ViewModel + StateFlow                    | 2.8.2       |
+| Overlay      | WindowManager TYPE_APPLICATION_OVERLAY   | —           |
+| DI           | Hilt                                     | 2.51.1      |
+| Database     | Room                                     | 2.6.1       |
+| PIN Security | jBCrypt (cost 12) + EncryptedSharedPrefs | 0.4 / 1.0.0 |
+| Tests        | JUnit 4                                  | —           |
+| Build        | AGP 8.4.2, Kotlin 2.0, Gradle 8.7        | —           |
 
-```sh
-# Using npm
-npm run android
+---
 
-# OR using Yarn
-yarn android
+## Setup & Build
+
+### Prerequisites
+
+- Android Studio Ladybug (2024.2.1) or newer
+- JDK 17
+- Android SDK 35 (compile target)
+- Minimum device: Android 8.0 (API 26)
+
+### Build Debug APK
+
+```bash
+./gradlew assembleDebug
 ```
 
-### iOS
+### Install on Device
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
+```bash
+./gradlew installDebug
 ```
 
-Then, and every time you update your native dependencies, run:
+---
 
-```sh
-bundle exec pod install
-```
+## First Run
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+1. **Launch the App**: Open "TouchLock" from your launcher.
+2. **Grant Permission**: Tap "Grant Permission" to allow the app to Draw Over Other Apps (`SYSTEM_ALERT_WINDOW`).
+3. **Set a PIN**: Enter a 4-6 digit numerical PIN to secure the lock shield.
+4. **Activate Shield**: Open the streaming app of your choice (e.g., YouTube), then return to TouchLock and press "Activate Shield".
+5. **Unlock**: To unlock, rapidly tap the **top-right corner of the screen 3 times**. A custom PIN dialog will appear. Enter your PIN to dismiss the overlay.
 
-```sh
-# Using npm
-npm run ios
+---
 
-# OR using Yarn
-yarn ios
-```
+## Security Model
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+| Threat              | Mitigation                                                   |
+| ------------------- | ------------------------------------------------------------ |
+| Raw PIN storage     | BCrypt hash (cost 12) + EncryptedSharedPreferences           |
+| Brute-force PIN     | 3-attempt lockout → exponential backoff (30s, 60s, 120s…)    |
+| Cloud backup of PIN | Excluded in `backup_rules.xml` + `data_extraction_rules.xml` |
+| Crash bypass        | `START_STICKY` service + `BootReceiver` auto-restart         |
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+---
 
-## Step 3: Modify your app
+## Permissions Explained
 
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+| Permission                                              | Reason                                    |
+| ------------------------------------------------------- | ----------------------------------------- |
+| `SYSTEM_ALERT_WINDOW`                                   | Overlay capability for touch interception |
+| `RECEIVE_BOOT_COMPLETED`                                | Start service on reboot                   |
+| `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` | Persistent overlay monitor                |

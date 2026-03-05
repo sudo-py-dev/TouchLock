@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TouchLock</string>
+    <string name="notification_channel_id">touchlock_service</string>
+    <string name="notification_channel_name">TouchLock सेवा</string>
+    <string name="notification_title">TouchLock सक्रिय है</string>
+    <string name="notification_text">आपके बच्चे के डिवाइस को सुरक्षित रखना</string>
+    <string name="unlock_hint">संख्याओं को क्रम से टैप करें!</string>
+    <string name="parent_access">माता-पिता की पहुंच</string>
+    <string name="enter_pin">6-अंकीय पिन दर्ज करें</string>
+    <string name="pin_error_wrong">गलत पिन। %1$d प्रयास शेष हैं।</string>
+    <string name="pin_error_locked">बहुत अधिक प्रयास। %1$d सेकंड प्रतीक्षा करें।</string>
+    <string name="emergency_call">आपातकालीन</string>
+    <string name="time_remaining">%1$d मिनट शेष</string>
+    <string name="bedtime_message">सोने का समय! कल मिलते हैं 🌙</string>
+    <string name="app_launch_denied">यह ऐप स्वीकृत नहीं है</string>
+    <string name="device_admin_description">TouchLock को कियोस्क मोड लागू करने और बच्चों को लॉक स्क्रीन बायपास करने से रोकने के लिए डिवाइस एडमिन की आवश्यकता है।</string>
+
+    <!-- Setup Screen -->
+    <string name="system_status">सिस्टम स्थिति</string>
+    <string name="protection_ready">सुरक्षा तैयार</string>
+    <string name="permission_required">अनुमति आवश्यक</string>
+    <string name="fix_button">ठीक करें</string>
+    <string name="unlock_method">अनलॉक विधि</string>
+    <string name="preferred_method">पसंद की विधि</string>
+    <string name="change_code">कोड बदलें</string>
+    <string name="setup_code">कोड सेट करें</string>
+    <string name="method_pin">पिन</string>
+    <string name="method_pin_sub">4-6 अंक</string>
+    <string name="method_pattern">पैटर्न</string>
+    <string name="method_pattern_sub">दृश्य पथ</string>
+    <string name="method_volume">वॉल्यूम</string>
+    <string name="method_volume_sub">नीचे क्लिक करें</string>
+    <string name="deactivate_shield">सुरक्षा बंद करें</string>
+    <string name="lock_my_phone">मेरा फ़ोन लॉक करें</string>
+    <string name="toggle_theme">थीम बदलें</string>
+
+    <!-- Authentication Dialogs -->
+    <string name="set_parent_pin">माता-पिता का पिन सेट करें</string>
+    <string name="enter_pin_secure">सेटिंग्स सुरक्षित करने के लिए 4-6 अंक दर्ज करें</string>
+    <string name="enter_pin_label">पिन दर्ज करें</string>
+    <string name="cancel_button">रद्द करें</string>
+    <string name="save_pin_button">पिन सहेजें</string>
+    <string name="pattern_confirmed">पैटर्न की पुष्टि हो गई</string>
+    <string name="draw_pattern">पैटर्न बनाएं</string>
+    <string name="confirm_pattern">पैटर्न की पुष्टि करें</string>
+    <string name="save_pattern_button">पैटर्न सहेजें</string>
+    <string name="try_again_min_dots">फिर से प्रयास करें (कम से कम 4 बिंदु)</string>
+    <string name="patterns_dont_match">पैटर्न मेल नहीं खाते। फिर से प्रयास करें।</string>
+    <string name="parent_pin_title">माता-पिता का पिन</string>
+    <string name="unlock_pattern_title">अनलॉक पैटर्न</string>
+    <string name="volume_control_title">वॉल्यूम नियंत्रण</string>
+    <string name="auth_required">प्रमाणीकरण आवश्यक</string>
+    <string name="too_many_attempts_formatted">बहुत अधिक प्रयास। %1$d:%2$02d प्रतीक्षा करें</string>
+    <string name="click_volume_to_unlock">अनलॉक करने के लिए वॉल्यूम डाउन बटन पर क्लिक करें</string>
+    <string name="del_button">हटाएं</string>
+    <string name="ok_button">ठीक</string>
+
+
+    <!-- Overlay Service -->
+    <string name="kids_mode_active">किड्स मोड सक्रिय है</string>
+    <string name="kids_mode_active_emoji">किड्स मोड सक्रिय है 🔒</string>
+    <string name="touch_disabled">टच सुविधाएं अक्षम हैं</string>
+    <string name="unlock_shield">शील्ड अनलॉक करें</string>
+    <string name="lock_shield">शील्ड लॉक करें</string>
+    <string name="change_language">भाषा बदलें</string>
+    <string name="forgot_password">कोड भूल गए?</string>
+    <string name="adult_proofing_title">वयस्क प्रमाणन</string>
+    <string name="solve_math">यह साबित करने के लिए कि आप एक वयस्क हैं, इसे हल करें:</string>
+    <string name="math_question_format">%1$d + %2$d = ?</string>
+    <string name="incorrect_answer">गलत जवाब। फिर से कोशिश करें।</string>
+    <string name="accessibility_permission">पहुंच सुरक्षा</string>
+    <string name="accessibility_description">TouchLock सक्रिय सुरक्षा के दौरान स्टेटस बार विस्तार और नेविगेशन बटन को ब्लॉक करने के लिए एक्सेसिबिलिटी का उपयोग करता है।</string>
+    <string name="accessibility_not_enabled">एक्सेसिबिलिटी सेवा सक्षम नहीं है</string>
+    <string name="enable_accessibility">पहुंच सक्षम करें</string>
+
+    <!-- Language Names -->
+    <string name="lang_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="lang_en">English</string>
+    <string name="lang_he">עברית (Hebrew)</string>
+    <string name="lang_ru">Русский (Russian)</string>
+    <string name="lang_hi">हिन्दी (Hindi)</string>
+
+    <!-- Information Pages -->
+    <string name="about_title">TouchLock के बारे में</string>
+    <string name="about_description">TouchLock एक प्रीमियम स्क्रीन प्रोटेक्शन ऐप है जिसे बच्चों के हाथों में आपके डिवाइस को सुरक्षित रखने के लिए डिज़ाइन किया गया है। यह अनजाने में होने वाले स्पर्श, सिस्टम बार इंटरैक्शन और अनधिकृत ऐप लॉन्च को रोकता है।</string>
+    <string name="version_label">संस्करण: %1$s</string>
+    <string name="privacy_policy_title">गोपनीयता नीति</string>
+    <string name="privacy_policy_content">TouchLock में, हम आपकी गोपनीयता का सम्मान करते हैं। यह ऐप कोई व्यक्तिगत डेटा एकत्र या प्रसारित नहीं करता है। सभी सेटिंग्स और कॉन्फ़िगरेशन आपके डिवाइस पर स्थानीय रूप से संग्रहीत किए जाते हैं। हम केवल सक्रिय सुरक्षा के दौरान सिस्टम UI तत्वों को ब्लॉक करने के लिए एक्सेसिबिलिटी सेवाओं का उपयोग करते हैं।</string>
+    <string name="terms_of_service_title">सेवा की शर्तें</string>
+    <string name="terms_of_service_content">TouchLock का उपयोग करके, आप सहमत हैं कि ऐप बिना किसी वारंटी के \'जैसा है\' उपलब्ध कराया गया है। डेवलपर्स इस ऐप के उपयोग से होने वाले किसी भी डेटा हानि या हार्डवेयर समस्याओं के लिए उत्तरदायी नहीं हैं। सुनिश्चित करें कि आपने अपने डिवाइस से लॉक होने से बचने के लिए एक रिकवरी विधि (जैसे पिन या पैटर्न) कॉन्फ़िगर की है।</string>
+    <string name="licenses_title">ओपन सोर्स लाइसेंस</string>
+    <string name="app_license_title">TouchLock लाइसेंस</string>
+    <string name="close_button">बंद करें</string>
+</resources>

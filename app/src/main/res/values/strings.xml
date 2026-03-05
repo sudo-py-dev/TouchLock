@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TouchLock</string>
+    <string name="notification_channel_id">touchlock_service</string>
+    <string name="notification_channel_name">TouchLock Service</string>
+    <string name="notification_title">TouchLock Active</string>
+    <string name="notification_text">Keeping your child\'s device safe</string>
+    <string name="unlock_hint">Tap the numbers in order!</string>
+    <string name="parent_access">Parent Access</string>
+    <string name="enter_pin">Enter 6-digit PIN</string>
+    <string name="pin_error_wrong">Incorrect PIN. %1$d attempts remaining.</string>
+    <string name="pin_error_locked">Too many attempts. Wait %1$d seconds.</string>
+    <string name="emergency_call">Emergency</string>
+    <string name="time_remaining">%1$d min left</string>
+    <string name="bedtime_message">Bedtime! See you tomorrow 🌙</string>
+    <string name="app_launch_denied">This app is not approved</string>
+    <string name="device_admin_description">TouchLock needs Device Admin to enforce kiosk mode and prevent children from bypassing the lock screen.</string>
+
+    <!-- Setup Screen -->
+    <string name="system_status">System Status</string>
+    <string name="protection_ready">Protection Ready</string>
+    <string name="permission_required">Permission Required</string>
+    <string name="fix_button">Fix</string>
+    <string name="unlock_method">Unlock Method</string>
+    <string name="preferred_method">Preferred Method</string>
+    <string name="change_code">Change Code</string>
+    <string name="setup_code">Setup Code</string>
+    <string name="method_pin">PIN</string>
+    <string name="method_pin_sub">4-6 digits</string>
+    <string name="method_pattern">Pattern</string>
+    <string name="method_pattern_sub">Visual path</string>
+    <string name="method_volume">Volume</string>
+    <string name="method_volume_sub">Click down</string>
+    <string name="deactivate_shield">Deactivate Shield</string>
+    <string name="lock_my_phone">Lock My Phone</string>
+    <string name="toggle_theme">Toggle Theme</string>
+
+    <!-- Authentication Dialogs -->
+    <string name="set_parent_pin">Set Parent PIN</string>
+    <string name="enter_pin_secure">Enter 4-6 digits to secure your settings</string>
+    <string name="enter_pin_label">Enter PIN</string>
+    <string name="cancel_button">Cancel</string>
+    <string name="save_pin_button">Save PIN</string>
+    <string name="pattern_confirmed">Pattern Confirmed</string>
+    <string name="draw_pattern">Draw Pattern</string>
+    <string name="confirm_pattern">Confirm Pattern</string>
+    <string name="save_pattern_button">Save Pattern</string>
+    <string name="try_again_min_dots">Try again (min 4 dots)</string>
+    <string name="patterns_dont_match">Patterns don\'t match. Try again.</string>
+    <string name="parent_pin_title">Parent PIN</string>
+    <string name="unlock_pattern_title">Unlock Pattern</string>
+    <string name="volume_control_title">Volume Control</string>
+    <string name="auth_required">Authentication required</string>
+    <string name="too_many_attempts_formatted">Too many attempts. Wait %1$d:%2$02d</string>
+    <string name="click_volume_to_unlock">Click Volume Down button to unlock</string>
+    <string name="del_button">DEL</string>
+    <string name="ok_button">OK</string>
+
+
+    <!-- Overlay Service -->
+    <string name="kids_mode_active">Kids Mode Active</string>
+    <string name="kids_mode_active_emoji">Kid Mode Active 🔒</string>
+    <string name="touch_disabled">Touch features are disabled</string>
+    <string name="unlock_shield">Unlock Shield</string>
+    <string name="lock_shield">Lock Shield</string>
+    <string name="change_language">Change Language</string>
+    <string name="forgot_password">Forgot Code?</string>
+    <string name="adult_proofing_title">Adult Proofing</string>
+    <string name="solve_math">Solve this to prove you are an adult:</string>
+    <string name="math_question_format">%1$d + %2$d = ?</string>
+    <string name="incorrect_answer">Incorrect answer. Try again.</string>
+    <string name="accessibility_permission">Accessibility Protection</string>
+    <string name="accessibility_description">TouchLock uses accessibility to block status bar expansion and navigation buttons during active protection.</string>
+    <string name="accessibility_not_enabled">Accessibility Service not enabled</string>
+    <string name="enable_accessibility">Enable Accessibility</string>
+
+    <!-- Language Names -->
+    <string name="lang_system">System Default</string>
+    <string name="lang_en">English</string>
+    <string name="lang_he">עברית (Hebrew)</string>
+    <string name="lang_ru">Русский (Russian)</string>
+    <string name="lang_hi">हिन्दी (Hindi)</string>
+
+    <!-- Information Pages -->
+    <string name="about_title">About TouchLock</string>
+    <string name="about_description">TouchLock is a premium screen protection app designed to keep your device safe while in the hands of children. It prevents accidental touches, system bar interactions, and unapproved app launches.</string>
+    <string name="version_label">Version: %1$s</string>
+    <string name="privacy_policy_title">Privacy Policy</string>
+    <string name="privacy_policy_content">At TouchLock, we value your privacy. This app does not collect or transmit any personal data. All settings and configurations are stored locally on your device. We use accessibility services solely to block system UI elements during active protection.</string>
+    <string name="terms_of_service_title">Terms of Service</string>
+    <string name="terms_of_service_content">By using TouchLock, you agree that the app is provided \"as is\" without warranty. The developers are not liable for any data loss or hardware issues resulting from the use of this app. Ensure you have a recovery method configured (like the PIN or Pattern) to avoid being locked out of your device.</string>
+    <string name="licenses_title">Open Source Licenses</string>
+    <string name="app_license_title">TouchLock License</string>
+    <string name="close_button">Close</string>
+</resources>

@@ -19,14 +19,13 @@ object AppModule {
     @Provides
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(
-            context,
-            AppDatabase::class.java,
-            AppDatabase.DATABASE_NAME,
-        )
+                context,
+                AppDatabase::class.java,
+                AppDatabase.DATABASE_NAME,
+            )
             .addMigrations(*AppDatabase.migrations)
             .fallbackToDestructiveMigrationOnDowngrade()
             .build()
 
-    @Provides
-    fun providePinDao(db: AppDatabase): PinDao = db.pinDao()
+    @Provides fun providePinDao(db: AppDatabase): PinDao = db.pinDao()
 }

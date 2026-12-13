@@ -24,11 +24,12 @@ class ValidatePinUseCaseTest {
 
     @Test
     fun `invoke with correct PIN returns isValid true`() = runTest {
-        coEvery { pinRepository.validatePin("123456") } returns PinValidationResult(
-            isValid = true,
-            attemptsRemaining = 3,
-            cooldownUntilMs = null,
-        )
+        coEvery { pinRepository.validatePin("123456") } returns
+            PinValidationResult(
+                isValid = true,
+                attemptsRemaining = 3,
+                cooldownUntilMs = null,
+            )
 
         val result = useCase("123456")
 
@@ -40,11 +41,12 @@ class ValidatePinUseCaseTest {
 
     @Test
     fun `invoke with wrong PIN returns isValid false with remaining attempts`() = runTest {
-        coEvery { pinRepository.validatePin("000000") } returns PinValidationResult(
-            isValid = false,
-            attemptsRemaining = 2,
-            cooldownUntilMs = null,
-        )
+        coEvery { pinRepository.validatePin("000000") } returns
+            PinValidationResult(
+                isValid = false,
+                attemptsRemaining = 2,
+                cooldownUntilMs = null,
+            )
 
         val result = useCase("000000")
 
@@ -56,11 +58,12 @@ class ValidatePinUseCaseTest {
     @Test
     fun `invoke after 3 failures returns cooldown timestamp`() = runTest {
         val lockoutUntil = System.currentTimeMillis() + 30_000L
-        coEvery { pinRepository.validatePin("111111") } returns PinValidationResult(
-            isValid = false,
-            attemptsRemaining = 0,
-            cooldownUntilMs = lockoutUntil,
-        )
+        coEvery { pinRepository.validatePin("111111") } returns
+            PinValidationResult(
+                isValid = false,
+                attemptsRemaining = 0,
+                cooldownUntilMs = lockoutUntil,
+            )
 
         val result = useCase("111111")
 
@@ -72,11 +75,12 @@ class ValidatePinUseCaseTest {
 
     @Test
     fun `invoke with empty PIN is passed through to repository`() = runTest {
-        coEvery { pinRepository.validatePin("") } returns PinValidationResult(
-            isValid = false,
-            attemptsRemaining = 3,
-            cooldownUntilMs = null,
-        )
+        coEvery { pinRepository.validatePin("") } returns
+            PinValidationResult(
+                isValid = false,
+                attemptsRemaining = 3,
+                cooldownUntilMs = null,
+            )
 
         val result = useCase("")
 

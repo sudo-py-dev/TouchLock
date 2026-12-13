@@ -16,8 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 
 class AuthMethodRowTest {
-    @get:Rule
-    val compose = createComposeRule()
+    @get:Rule val compose = createComposeRule()
 
     @Test
     fun exposesSelectionAndRespondsToTap() {

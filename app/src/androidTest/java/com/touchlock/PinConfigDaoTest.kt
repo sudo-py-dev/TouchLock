@@ -22,10 +22,12 @@ class PinConfigDaoTest {
 
     @Before
     fun setUp() {
-        database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(),
-            AppDatabase::class.java,
-        ).build()
+        database =
+            Room.inMemoryDatabaseBuilder(
+                    ApplicationProvider.getApplicationContext(),
+                    AppDatabase::class.java,
+                )
+                .build()
     }
 
     @After
@@ -42,7 +44,11 @@ class PinConfigDaoTest {
         dao.updateAppLanguage(AppLanguage.HE)
 
         assertEquals(
-            PinConfig(authMethod = AuthMethod.PATTERN, appTheme = AppTheme.DARK, appLanguage = AppLanguage.HE),
+            PinConfig(
+                authMethod = AuthMethod.PATTERN,
+                appTheme = AppTheme.DARK,
+                appLanguage = AppLanguage.HE,
+            ),
             dao.observeConfig().first(),
         )
     }

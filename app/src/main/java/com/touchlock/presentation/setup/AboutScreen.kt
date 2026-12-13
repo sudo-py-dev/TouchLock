@@ -1,140 +1,142 @@
 package com.touchlock.presentation.setup
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import com.touchlock.R
+import com.touchlock.presentation.components.DialogHeading
+import com.touchlock.presentation.theme.Spacing
+import com.touchlock.presentation.theme.settingsWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutScreen(
-    versionName: String,
-    onBack: () -> Unit
-) {
-    var showPrivacyPolicy by remember { mutableStateOf(false) }
-    var showTermsOfService by remember { mutableStateOf(false) }
-    var showLicenses by remember { mutableStateOf(false) }
-
+fun AboutScreen(versionName: String, onBack: () -> Unit) {
+    var openDocument by remember { mutableStateOf<AboutDocument?>(null) }
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.about_title), fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.about_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.navigate_back),
+                        )
                     }
                 },
-                windowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout)
+                windowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout),
             )
         }
     ) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.primary
-            )
-            
-            Text(
-                stringResource(R.string.version_label, versionName),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                stringResource(R.string.about_description),
-                style = MaterialTheme.typography.bodyLarge,
-                lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.2
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            OutlinedButton(
-                onClick = { showPrivacyPolicy = true },
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.settingsWidth().padding(Spacing.large),
+                verticalArrangement = Arrangement.spacedBy(Spacing.large),
             ) {
-                Text(stringResource(R.string.privacy_policy_title))
-            }
-
-            OutlinedButton(
-                onClick = { showTermsOfService = true },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.terms_of_service_title))
-            }
-
-            OutlinedButton(
-                onClick = { showLicenses = true },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.licenses_title))
+                Card(
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(Spacing.extraLarge),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.large),
+                    ) {
+                        DialogHeading(
+                            title = stringResource(R.string.app_name),
+                            detail = stringResource(R.string.version_label, versionName),
+                            icon = Icons.Default.Lock,
+                        )
+                        Text(
+                            stringResource(R.string.about_description),
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    AboutDocument.entries.forEachIndexed { index, document ->
+                        if (index != 0) HorizontalDivider()
+                        Surface(
+                            onClick = { openDocument = document },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            ListItem(
+                                headlineContent = { Text(stringResource(document.title)) },
+                                leadingContent = { Icon(document.icon, contentDescription = null) },
+                                trailingContent = {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = null,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
             }
         }
     }
-
-    if (showPrivacyPolicy) {
+    openDocument?.let { document ->
         InformationDialog(
-            title = stringResource(R.string.privacy_policy_title),
-            content = stringResource(R.string.privacy_policy_content),
-            onDismiss = { showPrivacyPolicy = false }
-        )
-    }
-
-    if (showTermsOfService) {
-        InformationDialog(
-            title = stringResource(R.string.terms_of_service_title),
-            content = stringResource(R.string.terms_of_service_content),
-            onDismiss = { showTermsOfService = false }
-        )
-    }
-
-    if (showLicenses) {
-        InformationDialog(
-            title = stringResource(R.string.licenses_title),
-            content = stringResource(R.string.apache_license_text),
-            onDismiss = { showLicenses = false }
+            title = stringResource(document.title),
+            content = stringResource(document.content),
+            onDismiss = { openDocument = null },
         )
     }
 }
 
-@Composable
-fun InformationDialog(
-    title: String,
-    content: String,
-    onDismiss: () -> Unit
+private enum class AboutDocument(
+    @StringRes val title: Int,
+    @StringRes val content: Int,
+    val icon: ImageVector,
 ) {
+    PRIVACY(R.string.privacy_policy_title, R.string.privacy_policy_content, Icons.Default.Shield),
+    TERMS(
+        R.string.terms_of_service_title,
+        R.string.terms_of_service_content,
+        Icons.Default.Description,
+    ),
+    LICENSES(R.string.licenses_title, R.string.apache_license_text, Icons.Default.Info),
+}
+
+@Composable
+private fun InformationDialog(title: String, content: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, fontWeight = FontWeight.Bold) },
+        title = { Text(title) },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(content, style = MaterialTheme.typography.bodyMedium)
-            }
+            Text(
+                content,
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.close_button))
-            }
-        }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close_button)) }
+        },
     )
 }

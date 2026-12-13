@@ -16,9 +16,9 @@ import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Lifecycle
@@ -35,13 +35,13 @@ import com.touchlock.presentation.setup.SetupActivity
 import com.touchlock.presentation.theme.TouchLockTheme
 import com.touchlock.presentation.theme.ViewContextWrapper
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
@@ -49,10 +49,10 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     companion object {
         var isRunning = false
             private set
-            
+
         private var _isSetupVisible = MutableStateFlow(false)
         val isSetupVisible = _isSetupVisible
-        
+
         fun setSetupVisible(visible: Boolean) {
             _isSetupVisible.value = visible
         }
@@ -72,24 +72,22 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
     }
 
-    @Inject
-    lateinit var validatePinUseCase: ValidatePinUseCase
+    @Inject lateinit var validatePinUseCase: ValidatePinUseCase
 
-    @Inject
-    lateinit var pinRepository: com.touchlock.data.repository.PinRepository
+    @Inject lateinit var pinRepository: com.touchlock.data.repository.PinRepository
 
     private lateinit var windowManager: WindowManager
     private var composeView: ComposeView? = null
     private val serviceScope = MainScope()
-    
+
     // State machine
     private val isShieldActiveState = MutableStateFlow(false)
     private val isShowingPinDialogState = MutableStateFlow(false)
     private val authMethodState = MutableStateFlow(com.touchlock.domain.model.AuthMethod.PIN)
-    
+
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
-    
+
     // Core logic components
     private val triggerDetector = UnlockTriggerDetector()
 
@@ -113,12 +111,17 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 params.height = WindowManager.LayoutParams.MATCH_PARENT
                 params.flags = params.flags or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                 params.flags = params.flags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                
+
                 // Overlay needs focus to capture hardware keys (Volume Down)
-                val needsFocus = isShowingPinDialog || (isShieldActive && authMethodState.value == com.touchlock.domain.model.AuthMethod.VOLUME_DOWN)
-                
+                val needsFocus =
+                    isShowingPinDialog ||
+                        (isShieldActive &&
+                            authMethodState.value ==
+                                com.touchlock.domain.model.AuthMethod.VOLUME_DOWN)
+
                 if (needsFocus) {
-                    params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+                    params.flags =
+                        params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
                 } else {
                     params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 }
@@ -128,7 +131,8 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 params.height = WindowManager.LayoutParams.WRAP_CONTENT
                 params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-                params.flags = params.flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv()
+                params.flags =
+                    params.flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv()
             }
             windowManager.updateViewLayout(view, params)
         }
@@ -187,111 +191,128 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private fun showOverlay() {
         if (composeView != null) return
 
-        composeView = ComposeView(this).apply {
-            setViewTreeLifecycleOwner(this@OverlayService)
-            setViewTreeSavedStateRegistryOwner(this@OverlayService)
-            
-            setContent {
-                val shieldActive by isShieldActiveState.collectAsState()
-                val showingDialog by isShowingPinDialogState.collectAsState()
-                val authMethod by authMethodState.collectAsState()
-                
-                val effectiveAuthMethod = authMethod
+        composeView =
+            ComposeView(this).apply {
+                setViewTreeLifecycleOwner(this@OverlayService)
+                setViewTreeSavedStateRegistryOwner(this@OverlayService)
 
-                androidx.compose.ui.platform.LocalView.current.let { view ->
-                    LaunchedEffect(shieldActive, showingDialog, effectiveAuthMethod) {
-                        if (showingDialog || (shieldActive && effectiveAuthMethod == com.touchlock.domain.model.AuthMethod.VOLUME_DOWN)) {
-                            view.requestFocus()
-                        }
-                    }
-                }
+                setContent {
+                    val shieldActive by isShieldActiveState.collectAsState()
+                    val showingDialog by isShowingPinDialogState.collectAsState()
+                    val authMethod by authMethodState.collectAsState()
 
-                androidx.compose.ui.platform.LocalFocusManager.current.let { focusManager ->
-                    androidx.compose.ui.platform.LocalView.current.setOnKeyListener { _, keyCode, event ->
-                        if (effectiveAuthMethod == com.touchlock.domain.model.AuthMethod.VOLUME_DOWN &&
-                            keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN &&
-                            event.action == android.view.KeyEvent.ACTION_DOWN) {
-                            if (shieldActive && !showingDialog) {
-                                setShowingPinDialog(true)
-                                return@setOnKeyListener true
+                    val effectiveAuthMethod = authMethod
+
+                    androidx.compose.ui.platform.LocalView.current.let { view ->
+                        LaunchedEffect(shieldActive, showingDialog, effectiveAuthMethod) {
+                            if (
+                                showingDialog ||
+                                    (shieldActive &&
+                                        effectiveAuthMethod ==
+                                            com.touchlock.domain.model.AuthMethod.VOLUME_DOWN)
+                            ) {
+                                view.requestFocus()
                             }
                         }
-                        false
                     }
-                }
 
-                TouchLockTheme {
-                    val isSetupVisible by _isSetupVisible.collectAsState()
-                    val insets = ViewContextWrapper.getWindowInsets(this@apply)
-                    
-                    if (!showingDialog) {
-                        if (!isSetupVisible || shieldActive) {
-                            InvisibleOverlay(
-                                isShieldActive = shieldActive,
-                                topSafeArea = insets.top,
-                                bottomSafeArea = insets.bottom,
-                                onToggleShield = { 
-                                    if (shieldActive) {
-                                        setShowingPinDialog(true)
-                                    } else {
-                                        setShieldActive(true)
-                                    }
+                    androidx.compose.ui.platform.LocalFocusManager.current.let { focusManager ->
+                        androidx.compose.ui.platform.LocalView.current.setOnKeyListener {
+                            _,
+                            keyCode,
+                            event ->
+                            if (
+                                effectiveAuthMethod ==
+                                    com.touchlock.domain.model.AuthMethod.VOLUME_DOWN &&
+                                    keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN &&
+                                    event.action == android.view.KeyEvent.ACTION_DOWN
+                            ) {
+                                if (shieldActive && !showingDialog) {
+                                    setShowingPinDialog(true)
+                                    return@setOnKeyListener true
                                 }
+                            }
+                            false
+                        }
+                    }
+
+                    TouchLockTheme {
+                        val isSetupVisible by _isSetupVisible.collectAsState()
+                        val insets = ViewContextWrapper.getWindowInsets(this@apply)
+
+                        if (!showingDialog) {
+                            if (!isSetupVisible || shieldActive) {
+                                InvisibleOverlay(
+                                    isShieldActive = shieldActive,
+                                    topSafeArea = insets.top,
+                                    bottomSafeArea = insets.bottom,
+                                    onToggleShield = {
+                                        if (shieldActive) {
+                                            setShowingPinDialog(true)
+                                        } else {
+                                            setShieldActive(true)
+                                        }
+                                    },
+                                )
+                            }
+                        }
+
+                        if (showingDialog) {
+                            UnlockDialog(
+                                authMethod = effectiveAuthMethod,
+                                onUnlockSuccess = {
+                                    isShieldActiveState.value = false
+                                    isShowingPinDialogState.value = false
+                                    updateWindowLayout()
+                                },
+                                onCancel = {
+                                    setShowingPinDialog(false)
+                                },
+                                onValidatePin = { pin -> validatePinUseCase(pin) },
                             )
                         }
                     }
-                    
-                    if (showingDialog) {
-                        UnlockDialog(
-                            authMethod = effectiveAuthMethod,
-                            onUnlockSuccess = {
-                                isShieldActiveState.value = false
-                                isShowingPinDialogState.value = false
-                                updateWindowLayout()
-                            },
-                            onCancel = {
-                                setShowingPinDialog(false)
-                            },
-                            onValidatePin = { pin -> validatePinUseCase(pin) }
-                        )
-                    }
                 }
-            }
-            
-            setOnTouchListener { _, event ->
-                val shieldActive = isShieldActiveState.value
-                val showingDialog = isShowingPinDialogState.value
 
-                if (shieldActive && !showingDialog) {
-                    val x = event.rawX
-                    val y = event.rawY
-                    
-                    val screenWidth = resources.displayMetrics.widthPixels
-                    if (event.action == MotionEvent.ACTION_DOWN) {
-                        if (x > screenWidth - 300 && y < 300) {
-                            if (triggerDetector.onZoneTapped(System.currentTimeMillis())) {
-                                setShowingPinDialog(true)
+                setOnTouchListener { _, event ->
+                    val shieldActive = isShieldActiveState.value
+                    val showingDialog = isShowingPinDialogState.value
+
+                    if (shieldActive && !showingDialog) {
+                        val x = event.rawX
+                        val y = event.rawY
+
+                        val screenWidth = resources.displayMetrics.widthPixels
+                        if (event.action == MotionEvent.ACTION_DOWN) {
+                            if (x > screenWidth - 300 && y < 300) {
+                                if (triggerDetector.onZoneTapped(System.currentTimeMillis())) {
+                                    setShowingPinDialog(true)
+                                }
                             }
                         }
+                        return@setOnTouchListener true // Block touches!
                     }
-                    return@setOnTouchListener true // Block touches!
+                    false
                 }
-                false 
             }
-        }
 
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.END
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
+        val params =
+            WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    PixelFormat.TRANSLUCENT,
+                )
+                .apply {
+                    gravity = Gravity.TOP or Gravity.END
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        layoutInDisplayCutoutMode =
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    }
+                }
 
         windowManager.addView(composeView, params)
     }
@@ -299,22 +320,32 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private fun startForegroundWithNotification() {
         val channelId = "touch_lock_overlay"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_LOW)
+            val channel =
+                NotificationChannel(
+                    channelId,
+                    getString(R.string.notification_channel_name),
+                    NotificationManager.IMPORTANCE_LOW,
+                )
             val manager = getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(channel)
         }
 
-        val pendingIntent = PendingIntent.getActivity(
-            this, 0, Intent(this, SetupActivity::class.java), PendingIntent.FLAG_IMMUTABLE
-        )
+        val pendingIntent =
+            PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, SetupActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
 
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle(getString(R.string.kids_mode_active_emoji))
-            .setContentText(getString(R.string.touch_disabled))
-            .setSmallIcon(R.mipmap.ic_launcher_round)
-            .setContentIntent(pendingIntent)
-            .setOngoing(true)
-            .build()
+        val notification =
+            NotificationCompat.Builder(this, channelId)
+                .setContentTitle(getString(R.string.kids_mode_active_emoji))
+                .setContentText(getString(R.string.touch_disabled))
+                .setSmallIcon(R.mipmap.ic_launcher_round)
+                .setContentIntent(pendingIntent)
+                .setOngoing(true)
+                .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -337,10 +368,10 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
-    
+
     override val lifecycle: Lifecycle
         get() = lifecycleRegistry
-        
+
     override val savedStateRegistry: SavedStateRegistry
         get() = savedStateRegistryController.savedStateRegistry
 }

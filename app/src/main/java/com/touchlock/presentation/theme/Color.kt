@@ -1,50 +1,63 @@
 package com.touchlock.presentation.theme
 
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// ── Frosted Linen (Light Mode) ──────────────────────────────────────────────
-val SoftIndigo       = Color(0xFF5C6BC0)
-val LavenderMist     = Color(0xFFE8EAF6)
-val MutedTeal       = Color(0xFF4DB6AC)
-val WarmWhite       = Color(0xFFFAFAFA)
-val PureWhite       = Color(0xFFFFFFFF)
-val CoolGray        = Color(0xFFF0F0F5)
-val SoftSlate       = Color(0xC5C6D0FF) // Using hex format from request
-val DeepCharcoal    = Color(0xFF1A1B1E)
-
-// ── Obsidian Glass (Dark Mode) ──────────────────────────────────────────────
-val Periwinkle      = Color(0xFF8C9EFF)
-val DeepNavy        = Color(0xFF1A1F6E)
-val DarkIndigo      = Color(0xFF2C3080)
-val AquaGlow        = Color(0xFF80CBC4)
-val NearBlack       = Color(0xFF0F1013)
-val ElevatedDark    = Color(0xFF1A1B1E)
-val Graphite        = Color(0xFF2A2B30)
-val DimSlate        = Color(0xFF44464F)
-val OffWhite        = Color(0xFFE3E2E6)
-
-// ── Status (MD3 Standard) ────────────────────────────────────────────────────
-val Success         = Color(0xFF2E7D32)
-val Warning         = Color(0xFFED6C02)
-val Error           = Color(0xFFB3261E)
-
-// ── Gradients ───────────────────────────────────────────────────────────────
-val PrimaryGradient = Brush.linearGradient(
-    colors = listOf(SoftIndigo, Periwinkle)
-)
-
-val ObsidianGradient = Brush.verticalGradient(
-    colors = listOf(ElevatedDark, NearBlack)
-)
-
-val LinenGradient = Brush.verticalGradient(
-    colors = listOf(PureWhite, WarmWhite)
-)
-
-val GlassGradient = Brush.verticalGradient(
-    colors = listOf(
-        Color.White.copy(alpha = 0.5f),
-        Color.White.copy(alpha = 0.2f)
+internal val TouchLockLight =
+    lightColorScheme(
+        primary = Color(0xFF4653A1),
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFE1E5FF),
+        onPrimaryContainer = Color(0xFF202A65),
+        secondary = Color(0xFF38645F),
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFFC2ECE5),
+        onSecondaryContainer = Color(0xFF123D39),
+        background = Color(0xFFF9F9FF),
+        onBackground = Color(0xFF1B1B22),
+        surface = Color(0xFFF9F9FF),
+        onSurface = Color(0xFF1B1B22),
+        surfaceVariant = Color(0xFFE2E2EF),
+        onSurfaceVariant = Color(0xFF464654),
+        surfaceContainerLowest = Color.White,
+        surfaceContainerLow = Color(0xFFF2F2FA),
+        surfaceContainer = Color(0xFFECECF5),
+        surfaceContainerHigh = Color(0xFFE7E7F0),
+        surfaceContainerHighest = Color(0xFFE0E0E9),
+        outline = Color(0xFF717183),
+        outlineVariant = Color(0xFFC5C5D3),
+        error = Color(0xFFBA1A1A),
+        onError = Color.White,
+        errorContainer = Color(0xFFFFDAD6),
+        onErrorContainer = Color(0xFF410002),
     )
-)
+
+internal val TouchLockDark =
+    darkColorScheme(
+        primary = Color(0xFFBDC5FF),
+        onPrimary = Color(0xFF172453),
+        primaryContainer = Color(0xFF343F79),
+        onPrimaryContainer = Color(0xFFE1E5FF),
+        secondary = Color(0xFFA6D4CD),
+        onSecondary = Color(0xFF133833),
+        secondaryContainer = Color(0xFF274F49),
+        onSecondaryContainer = Color(0xFFC2ECE5),
+        background = Color(0xFF13131A),
+        onBackground = Color(0xFFE3E2EC),
+        surface = Color(0xFF13131A),
+        onSurface = Color(0xFFE3E2EC),
+        surfaceVariant = Color(0xFF454553),
+        onSurfaceVariant = Color(0xFFC7C6D6),
+        surfaceContainerLowest = Color(0xFF0E0E15),
+        surfaceContainerLow = Color(0xFF1B1B23),
+        surfaceContainer = Color(0xFF1F1F28),
+        surfaceContainerHigh = Color(0xFF292932),
+        surfaceContainerHighest = Color(0xFF34343E),
+        outline = Color(0xFF9695A6),
+        outlineVariant = Color(0xFF484858),
+        error = Color(0xFFFFB4AB),
+        onError = Color(0xFF690005),
+        errorContainer = Color(0xFF93000A),
+        onErrorContainer = Color(0xFFFFDAD6),
+    )

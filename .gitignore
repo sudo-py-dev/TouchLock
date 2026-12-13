@@ -2,6 +2,7 @@
 
 # Android / Gradle
 .gradle/
+.kotlin/
 build/
 *.apk
 *.aab

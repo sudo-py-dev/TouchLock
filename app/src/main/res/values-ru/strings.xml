@@ -83,7 +83,7 @@
 
     <!-- Information Pages -->
     <string name="about_title">О программе TouchLock</string>
-    <string name="about_description">TouchLock — это приложение премиум-класса для защиты экрана, разработанное для обеспечения безопасности вашего устройства в руках детей. Оно предотвращает случайные касания, взаимодействия с системными панелями и запуск неодобренных приложений.</string>
+    <string name="about_description">TouchLock блокирует случайные касания во время просмотра видео или работы в другом приложении. Способ разблокировки можно выбрать в настройках.</string>
     <string name="version_label">Версия: %1$s</string>
     <string name="privacy_policy_title">Политика конфиденциальности</string>
     <string name="privacy_policy_content">В TouchLock мы ценим вашу конфиденциальность. Это приложение не собирает и не передает никакие персональные данные. Все настройки и конфигурации хранятся локально на вашем устройстве. Мы используем службы специальных возможностей исключительно для блокировки элементов системного интерфейса во время активной защиты.</string>
@@ -92,4 +92,6 @@
     <string name="licenses_title">Лицензии на ПО с открытым исходным кодом</string>
     <string name="app_license_title">Лицензия TouchLock</string>
     <string name="close_button">Закрыть</string>
+    <string name="navigate_back">Назад</string>
+    <string name="challenge_answer">Ответ</string>
 </resources>

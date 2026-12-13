@@ -3,14 +3,12 @@ package com.touchlock.presentation.setup
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
-import androidx.compose.animation.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
@@ -23,31 +21,29 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.touchlock.BuildConfig
 import com.touchlock.R
+import com.touchlock.domain.model.AppLanguage
 import com.touchlock.domain.model.AuthMethod
-import com.touchlock.presentation.components.PatternLock
 import com.touchlock.presentation.overlay.OverlayService
+import com.touchlock.presentation.overlay.UnlockDialog
 import com.touchlock.presentation.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SetupScreen(
-    viewModel: SetupViewModel = hiltViewModel()
-) {
+fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val isPinSet by viewModel.isPinSet.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
-    var showAdvancedSettings by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var showAuthToProceed by remember { mutableStateOf(false) }
 
     val currentAuthMethod by viewModel.authMethod.collectAsState()
-    
+
     LaunchedEffect(Unit) {
         viewModel.onOverlayPermissionGranted(Settings.canDrawOverlays(context))
         viewModel.onOverlayActiveStatusChanged(OverlayService.isRunning)
@@ -59,10 +55,19 @@ fun SetupScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAboutScreen by remember { mutableStateOf(false) }
 
+    fun editUnlockSettings(action: () -> Unit) {
+        if (isPinSet) {
+            pendingAction = action
+            showAuthToProceed = true
+        } else {
+            action()
+        }
+    }
+
     if (showAboutScreen) {
         AboutScreen(
-            versionName = "1.0.0", // In a real app, retrieve from packageInfo
-            onBack = { showAboutScreen = false }
+            versionName = BuildConfig.VERSION_NAME,
+            onBack = { showAboutScreen = false },
         )
         return
     }
@@ -70,51 +75,70 @@ fun SetupScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { 
+                title = {
                     Text(
-                        stringResource(R.string.app_name), 
-                        fontWeight = FontWeight.ExtraBold,
-                        style = MaterialTheme.typography.titleLarge
-                    ) 
+                        stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                ),
+                colors =
+                    TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
                 actions = {
                     IconButton(onClick = { showLanguageDialog = true }) {
-                        Icon(Icons.Default.Language, contentDescription = stringResource(R.string.change_language))
+                        Icon(
+                            Icons.Default.Language,
+                            contentDescription = stringResource(R.string.change_language),
+                        )
                     }
                     val currentTheme by viewModel.appTheme.collectAsState()
-                    val icon = when (currentTheme) {
-                        com.touchlock.domain.model.AppTheme.SYSTEM -> Icons.Default.SettingsBrightness
-                        com.touchlock.domain.model.AppTheme.LIGHT -> Icons.Default.LightMode
-                        com.touchlock.domain.model.AppTheme.DARK -> Icons.Default.DarkMode
-                    }
+                    val icon =
+                        when (currentTheme) {
+                            com.touchlock.domain.model.AppTheme.SYSTEM ->
+                                Icons.Default.SettingsBrightness
+                            com.touchlock.domain.model.AppTheme.LIGHT -> Icons.Default.LightMode
+                            com.touchlock.domain.model.AppTheme.DARK -> Icons.Default.DarkMode
+                        }
                     IconButton(onClick = { viewModel.toggleTheme() }) {
                         Icon(icon, contentDescription = stringResource(R.string.toggle_theme))
                     }
                     IconButton(onClick = { showAboutScreen = true }) {
-                        Icon(Icons.Default.Info, contentDescription = stringResource(R.string.about_title))
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = stringResource(R.string.about_title),
+                        )
                     }
                 },
-                windowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout)
+                windowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout),
             )
         },
         bottomBar = {
             val isOverlayActive = uiState.isOverlayActive
             val isPinSet = isPinSet
-            val canActivate = uiState.isOverlayPermissionGranted && (isPinSet || currentAuthMethod == AuthMethod.VOLUME_DOWN)
-            val bgColor = if (isOverlayActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            val canActivate =
+                uiState.isOverlayPermissionGranted &&
+                    (isPinSet || currentAuthMethod == AuthMethod.VOLUME_DOWN)
+            val colors = MaterialTheme.colorScheme
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                tonalElevation = 8.dp,
-                shadowElevation = 8.dp
+                tonalElevation = Elevation.bottomBar,
+                shadowElevation = Elevation.bottomBar,
             ) {
-                Box(modifier = Modifier.padding(16.dp).navigationBarsPadding()) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .windowInsetsPadding(
+                                WindowInsets.navigationBars
+                                    .union(WindowInsets.displayCutout)
+                                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                            ),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Button(
-                        onClick = { 
+                        onClick = {
                             if (isOverlayActive) {
                                 showPinDialog = true
                             } else {
@@ -123,303 +147,156 @@ fun SetupScreen(
                             }
                         },
                         enabled = canActivate,
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = bgColor,
-                            contentColor = Color.White
-                        )
+                        modifier =
+                            Modifier.settingsWidth()
+                                .padding(Spacing.large)
+                                .heightIn(min = LayoutSize.primaryActionMinHeight),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor =
+                                    if (isOverlayActive) colors.error else colors.primary,
+                                contentColor =
+                                    if (isOverlayActive) colors.onError else colors.onPrimary,
+                            ),
                     ) {
                         Icon(
-                            imageVector = if (isOverlayActive) Icons.Default.LockOpen else Icons.Default.Lock,
-                            contentDescription = null
+                            imageVector =
+                                if (isOverlayActive) Icons.Default.LockOpen else Icons.Default.Lock,
+                            contentDescription = null,
                         )
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(Spacing.medium))
                         Text(
-                            if (isOverlayActive) stringResource(R.string.deactivate_shield) else stringResource(R.string.lock_my_phone),
+                            if (isOverlayActive) stringResource(R.string.deactivate_shield)
+                            else stringResource(R.string.lock_my_phone),
                             fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
                         )
                     }
                 }
             }
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Security Status Card
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (uiState.isOverlayPermissionGranted) 
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f) 
-                        else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f)
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                border = if (!uiState.isOverlayPermissionGranted) 
-                    androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
-                    else null
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (uiState.isOverlayPermissionGranted) 
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                                    else MaterialTheme.colorScheme.error.copy(alpha = 0.1f)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (uiState.isOverlayPermissionGranted) 
-                                Icons.Default.Shield else Icons.Default.GppMaybe,
-                            contentDescription = null,
-                            tint = if (uiState.isOverlayPermissionGranted) 
-                                MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(24.dp)
+            SetupContentColumn {
+                PermissionStatusCard(
+                    title = stringResource(R.string.system_status),
+                    ready = uiState.isOverlayPermissionGranted,
+                    status =
+                        stringResource(
+                            if (uiState.isOverlayPermissionGranted) R.string.protection_ready
+                            else R.string.permission_required
+                        ),
+                    icon =
+                        if (uiState.isOverlayPermissionGranted) Icons.Default.Shield
+                        else Icons.Default.GppMaybe,
+                    accent =
+                        if (uiState.isOverlayPermissionGranted) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.error,
+                    onFix = {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:${context.packageName}"),
+                            )
                         )
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.system_status),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            if (uiState.isOverlayPermissionGranted) stringResource(R.string.protection_ready) else stringResource(R.string.permission_required),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (uiState.isOverlayPermissionGranted) 
-                                MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
-                        )
-                    }
-                    if (!uiState.isOverlayPermissionGranted) {
-                        Button(
-                            onClick = {
-                                val intent = Intent(
-                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                    Uri.parse("package:${context.packageName}")
-                                )
-                                context.startActivity(intent)
-                            },
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            modifier = Modifier.height(36.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                        ) {
-                            Text(stringResource(R.string.fix_button), style = MaterialTheme.typography.labelLarge)
-                        }
-                    } else {
-                        Icon(
-                            Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
+                    },
+                )
+                PermissionStatusCard(
+                    title = stringResource(R.string.accessibility_permission),
+                    ready = uiState.isAccessibilityEnabled,
+                    status =
+                        stringResource(
+                            if (uiState.isAccessibilityEnabled) R.string.protection_ready
+                            else R.string.accessibility_not_enabled
+                        ),
+                    icon = Icons.Default.AccessibilityNew,
+                    accent = MaterialTheme.colorScheme.secondary,
+                    onFix = {
+                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    },
+                )
 
-            // Accessibility Status Card
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (uiState.isAccessibilityEnabled) 
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f) 
-                        else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.2f)
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (uiState.isAccessibilityEnabled) 
-                                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f)
-                                    else MaterialTheme.colorScheme.secondary.copy(alpha = 0.05f)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AccessibilityNew,
-                            contentDescription = null,
-                            tint = if (uiState.isAccessibilityEnabled) 
-                                MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.accessibility_permission),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            if (uiState.isAccessibilityEnabled) stringResource(R.string.protection_ready) else stringResource(R.string.accessibility_not_enabled),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    if (!uiState.isAccessibilityEnabled) {
-                        Button(
-                            onClick = {
-                                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                                context.startActivity(intent)
-                            },
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            modifier = Modifier.height(36.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
-                        ) {
-                            Text(stringResource(R.string.fix_button), style = MaterialTheme.typography.labelLarge)
-                        }
-                    } else {
-                        Icon(
-                            Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
+                Text(
+                    stringResource(R.string.unlock_method),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.small),
+                )
 
-            Text(
-                stringResource(R.string.unlock_method), 
-                style = MaterialTheme.typography.titleLarge, 
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(Spacing.large)) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                stringResource(R.string.preferred_method),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
 
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            stringResource(R.string.preferred_method), 
-                            style = MaterialTheme.typography.titleSmall, 
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        
-                        if (currentAuthMethod == AuthMethod.PIN || currentAuthMethod == AuthMethod.PATTERN) {
-                            TextButton(
-                                onClick = {
-                                    val action = {
-                                        if (currentAuthMethod == AuthMethod.PIN) showPinSetup = true
-                                        else if (currentAuthMethod == AuthMethod.PATTERN) showPatternSetup = true
-                                    }
-                                    if (isPinSet) {
-                                        pendingAction = action
-                                        showAuthToProceed = true
-                                    } else {
-                                        action()
-                                    }
-                                },
+                            if (
+                                currentAuthMethod == AuthMethod.PIN ||
+                                    currentAuthMethod == AuthMethod.PATTERN
                             ) {
-                                Text(if (isPinSet) stringResource(R.string.change_code) else stringResource(R.string.setup_code), style = MaterialTheme.typography.labelMedium)
+                                TextButton(
+                                    modifier = Modifier.align(Alignment.End),
+                                    onClick = {
+                                        editUnlockSettings {
+                                            when (currentAuthMethod) {
+                                                AuthMethod.PIN -> showPinSetup = true
+                                                AuthMethod.PATTERN -> showPatternSetup = true
+                                                AuthMethod.VOLUME_DOWN -> Unit
+                                            }
+                                        }
+                                    },
+                                ) {
+                                    Text(
+                                        if (isPinSet) stringResource(R.string.change_code)
+                                        else stringResource(R.string.setup_code),
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(Spacing.small))
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth().selectableGroup(),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+                        ) {
+                            UnlockMethodOption.entries.forEach { option ->
+                                AuthChip(
+                                    isSelected = currentAuthMethod == option.method,
+                                    icon = option.icon,
+                                    label = stringResource(option.title),
+                                    subLabel = stringResource(option.detail),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        if (currentAuthMethod != option.method) {
+                                            editUnlockSettings {
+                                                viewModel.setAuthMethod(option.method)
+                                            }
+                                        }
+                                    },
+                                )
                             }
                         }
                     }
-                    
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AuthChip(
-                            isSelected = currentAuthMethod == AuthMethod.PIN,
-                            icon = Icons.Default.Numbers,
-                            label = stringResource(R.string.method_pin),
-                            subLabel = stringResource(R.string.method_pin_sub),
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                if (currentAuthMethod != AuthMethod.PIN) {
-                                    val action = { viewModel.setAuthMethod(AuthMethod.PIN) }
-                                    if (isPinSet) {
-                                        pendingAction = action
-                                        showAuthToProceed = true
-                                    } else {
-                                        action()
-                                    }
-                                }
-                            }
-                        )
-                        AuthChip(
-                            isSelected = currentAuthMethod == AuthMethod.PATTERN,
-                            icon = Icons.Default.Gesture,
-                            label = stringResource(R.string.method_pattern),
-                            subLabel = stringResource(R.string.method_pattern_sub),
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                if (currentAuthMethod != AuthMethod.PATTERN) {
-                                    val action = { viewModel.setAuthMethod(AuthMethod.PATTERN) }
-                                    if (isPinSet) {
-                                        pendingAction = action
-                                        showAuthToProceed = true
-                                    } else {
-                                        action()
-                                    }
-                                }
-                            }
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AuthChip(
-                            isSelected = currentAuthMethod == AuthMethod.VOLUME_DOWN,
-                            icon = Icons.AutoMirrored.Filled.VolumeDown,
-                            label = stringResource(R.string.method_volume),
-                            subLabel = stringResource(R.string.method_volume_sub),
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                                if (currentAuthMethod != AuthMethod.VOLUME_DOWN) {
-                                    val action = { viewModel.setAuthMethod(AuthMethod.VOLUME_DOWN) }
-                                    if (isPinSet) {
-                                        pendingAction = action
-                                        showAuthToProceed = true
-                                    } else {
-                                        action()
-                                    }
-                                }
-                            }
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
                 }
             }
-
         }
     }
 
     if (showAuthToProceed) {
-        com.touchlock.presentation.overlay.UnlockDialog(
+        UnlockDialog(
             authMethod = currentAuthMethod,
             onUnlockSuccess = {
                 showAuthToProceed = false
@@ -430,12 +307,12 @@ fun SetupScreen(
                 showAuthToProceed = false
                 pendingAction = null
             },
-            onValidatePin = { pin -> viewModel.validatePin(pin) }
+            onValidatePin = { pin -> viewModel.validatePin(pin) },
         )
     }
 
     if (showPinDialog) {
-        com.touchlock.presentation.overlay.UnlockDialog(
+        UnlockDialog(
             authMethod = currentAuthMethod,
             onUnlockSuccess = {
                 showPinDialog = false
@@ -443,7 +320,7 @@ fun SetupScreen(
                 viewModel.onOverlayActiveStatusChanged(false)
             },
             onCancel = { showPinDialog = false },
-            onValidatePin = { pin -> viewModel.validatePin(pin) }
+            onValidatePin = { pin -> viewModel.validatePin(pin) },
         )
     }
 
@@ -453,7 +330,7 @@ fun SetupScreen(
             onConfirm = { pin ->
                 viewModel.setPin(pin)
                 showPinSetup = false
-            }
+            },
         )
     }
 
@@ -463,7 +340,7 @@ fun SetupScreen(
             onConfirm = { pattern ->
                 viewModel.setPin(pattern)
                 showPatternSetup = false
-            }
+            },
         )
     }
 
@@ -474,66 +351,165 @@ fun SetupScreen(
                 viewModel.setLanguage(language)
                 showLanguageDialog = false
             },
-            currentLanguage = viewModel.appLanguage.collectAsState().value
+            currentLanguage = viewModel.appLanguage.collectAsState().value,
         )
     }
 }
 
-@Composable
-fun AuthChip(
-    isSelected: Boolean, 
-    icon: ImageVector, 
-    label: String, 
-    subLabel: String,
-    modifier: Modifier = Modifier, 
-    onClick: () -> Unit
+private enum class UnlockMethodOption(
+    val method: AuthMethod,
+    val icon: ImageVector,
+    @androidx.annotation.StringRes val title: Int,
+    @androidx.annotation.StringRes val detail: Int,
 ) {
+    PIN(AuthMethod.PIN, Icons.Default.Numbers, R.string.method_pin, R.string.method_pin_sub),
+    PATTERN(
+        AuthMethod.PATTERN,
+        Icons.Default.Gesture,
+        R.string.method_pattern,
+        R.string.method_pattern_sub,
+    ),
+    VOLUME(
+        AuthMethod.VOLUME_DOWN,
+        Icons.AutoMirrored.Filled.VolumeDown,
+        R.string.method_volume,
+        R.string.method_volume_sub,
+    ),
+}
+
+@Composable
+internal fun SetupContentColumn(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.settingsWidth().padding(Spacing.large),
+        verticalArrangement = Arrangement.spacedBy(Spacing.large),
+        content = content,
+    )
+}
+
+@Composable
+private fun PermissionStatusCard(
+    title: String,
+    ready: Boolean,
+    status: String,
+    icon: ImageVector,
+    accent: Color,
+    onFix: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors =
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(Spacing.large),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier =
+                        Modifier.size(LayoutSize.statusIconContainer)
+                            .clip(CircleShape)
+                            .background(accent.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, tint = accent)
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(status, style = MaterialTheme.typography.titleSmall)
+                }
+                if (ready) {
+                    Icon(
+                        Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(LayoutSize.smallIcon),
+                    )
+                }
+            }
+            if (!ready) {
+                OutlinedButton(onClick = onFix, modifier = Modifier.align(Alignment.End)) {
+                    Text(stringResource(R.string.fix_button))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun AuthChip(
+    isSelected: Boolean,
+    icon: ImageVector,
+    label: String,
+    subLabel: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
     Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.height(64.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp, 
-            if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-        )
+        shape = MaterialTheme.shapes.medium,
+        color = if (isSelected) colors.primaryContainer else colors.surface,
+        contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSurface,
+        modifier = modifier,
+        border =
+            androidx.compose.foundation.BorderStroke(
+                Stroke.hairline,
+                if (isSelected) colors.primary else colors.outlineVariant,
+            ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .selectable(selected = isSelected, onClick = onClick, role = Role.RadioButton)
+                    .minimumInteractiveComponentSize()
+                    .padding(horizontal = Spacing.medium, vertical = Spacing.small),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                contentAlignment = Alignment.Center
+                modifier =
+                    Modifier.size(LayoutSize.methodIconContainer)
+                        .clip(CircleShape)
+                        .background(
+                            if (isSelected) colors.surfaceContainerLowest
+                            else colors.surfaceContainerHigh
+                        ),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    icon, 
-                    contentDescription = null, 
-                    modifier = Modifier.size(20.dp),
-                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(LayoutSize.smallIcon),
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Text(subLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    subLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                )
             }
             if (isSelected) {
-                Spacer(Modifier.weight(1f))
                 Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp)
+                    tint = colors.onPrimaryContainer,
+                    modifier = Modifier.size(LayoutSize.checkIcon),
                 )
+            } else {
+                Spacer(Modifier.width(LayoutSize.checkIcon))
             }
         }
     }
@@ -542,73 +518,75 @@ fun AuthChip(
 @Composable
 fun LanguageSelectorDialog(
     onDismiss: () -> Unit,
-    onLanguageSelected: (com.touchlock.domain.model.AppLanguage) -> Unit,
-    currentLanguage: com.touchlock.domain.model.AppLanguage
+    onLanguageSelected: (AppLanguage) -> Unit,
+    currentLanguage: AppLanguage,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.change_language)) },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier =
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(Spacing.small),
             ) {
-                LanguageOption(
-                    label = stringResource(R.string.lang_system),
-                    isSelected = currentLanguage == com.touchlock.domain.model.AppLanguage.SYSTEM,
-                    onClick = { onLanguageSelected(com.touchlock.domain.model.AppLanguage.SYSTEM) }
-                )
-                LanguageOption(
-                    label = stringResource(R.string.lang_en),
-                    isSelected = currentLanguage == com.touchlock.domain.model.AppLanguage.EN,
-                    onClick = { onLanguageSelected(com.touchlock.domain.model.AppLanguage.EN) }
-                )
-                LanguageOption(
-                    label = stringResource(R.string.lang_he),
-                    isSelected = currentLanguage == com.touchlock.domain.model.AppLanguage.HE,
-                    onClick = { onLanguageSelected(com.touchlock.domain.model.AppLanguage.HE) }
-                )
-                LanguageOption(
-                    label = stringResource(R.string.lang_ru),
-                    isSelected = currentLanguage == com.touchlock.domain.model.AppLanguage.RU,
-                    onClick = { onLanguageSelected(com.touchlock.domain.model.AppLanguage.RU) }
-                )
-                LanguageOption(
-                    label = stringResource(R.string.lang_hi),
-                    isSelected = currentLanguage == com.touchlock.domain.model.AppLanguage.HI,
-                    onClick = { onLanguageSelected(com.touchlock.domain.model.AppLanguage.HI) }
-                )
+                LanguageOptionEntry.entries.forEach { option ->
+                    LanguageOption(
+                        label = stringResource(option.title),
+                        isSelected = currentLanguage == option.language,
+                        onClick = { onLanguageSelected(option.language) },
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.cancel_button))
             }
-        }
+        },
     )
 }
 
+private enum class LanguageOptionEntry(
+    val language: AppLanguage,
+    @androidx.annotation.StringRes val title: Int,
+) {
+    SYSTEM(AppLanguage.SYSTEM, R.string.lang_system),
+    EN(AppLanguage.EN, R.string.lang_en),
+    HE(AppLanguage.HE, R.string.lang_he),
+    RU(AppLanguage.RU, R.string.lang_ru),
+    HI(AppLanguage.HI, R.string.lang_hi),
+}
+
 @Composable
-fun LanguageOption(
+internal fun LanguageOption(
     label: String,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.fillMaxWidth()
+        contentColor =
+            if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+            else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier.fillMaxWidth()
+                    .selectable(isSelected, role = Role.RadioButton, onClick = onClick)
+                    .minimumInteractiveComponentSize()
+                    .padding(horizontal = Spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             if (isSelected) {
-                Spacer(Modifier.weight(1f))
-                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(LayoutSize.smallIcon),
+                )
             }
         }
     }

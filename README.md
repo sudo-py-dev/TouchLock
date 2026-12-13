@@ -11,6 +11,7 @@
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
 - [Setup & Build](#setup--build)
+- [Quality Checks](#quality-checks)
 - [First Run](#first-run)
 - [Security Model](#security-model)
 
@@ -62,7 +63,7 @@ app/
 | Database     | Room                                     | 2.6.1       |
 | PIN Security | jBCrypt (cost 12) + EncryptedSharedPrefs | 0.4 / 1.0.0 |
 | Tests        | JUnit 4                                  | —           |
-| Build        | AGP 8.4.2, Kotlin 2.0, Gradle 8.7        | —           |
+| Build        | AGP 8.6.1, Kotlin 2.0, Gradle 8.7        | —           |
 
 ---
 
@@ -86,6 +87,14 @@ app/
 ```bash
 ./gradlew installDebug
 ```
+
+---
+
+## Quality Checks
+
+GitHub Actions checks Kotlin formatting, workflow syntax and translations, runs JVM tests and Android lint, and builds the debug app and test APK. To format Kotlin, run `bash scripts/format-kotlin.sh` with JDK 17. For emulator and physical device checks, see the [QA checklist](docs/qa.md).
+
+Dependabot is configured to propose Gradle and GitHub Actions version updates weekly once the config is on the default branch. Version updates are separate from security alerts and security-update PRs. For Gradle security alerts, GitHub also needs resolution data submitted to the dependency graph.
 
 ---
 

@@ -21,4 +21,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "TouchLock"
+
 include(":app")

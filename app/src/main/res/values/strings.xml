@@ -83,7 +83,7 @@
 
     <!-- Information Pages -->
     <string name="about_title">About TouchLock</string>
-    <string name="about_description">TouchLock is a premium screen protection app designed to keep your device safe while in the hands of children. It prevents accidental touches, system bar interactions, and unapproved app launches.</string>
+    <string name="about_description">TouchLock blocks accidental touches while you watch videos or use another app. Choose how to unlock it in Setup.</string>
     <string name="version_label">Version: %1$s</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_content">At TouchLock, we value your privacy. This app does not collect or transmit any personal data. All settings and configurations are stored locally on your device. We use accessibility services solely to block system UI elements during active protection.</string>
@@ -92,4 +92,6 @@
     <string name="licenses_title">Open Source Licenses</string>
     <string name="app_license_title">TouchLock License</string>
     <string name="close_button">Close</string>
+    <string name="navigate_back">Back</string>
+    <string name="challenge_answer">Answer</string>
 </resources>

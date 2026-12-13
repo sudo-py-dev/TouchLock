@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.touchlock.R
 import com.touchlock.presentation.theme.LayoutSize
 import com.touchlock.presentation.theme.Spacing
@@ -26,8 +27,8 @@ import com.touchlock.presentation.theme.Spacing
 @Composable
 fun InvisibleOverlay(
     isShieldActive: Boolean,
-    topSafeArea: Dp = Dp.Zero,
-    bottomSafeArea: Dp = Dp.Zero,
+    topSafeArea: Dp = 0.dp,
+    bottomSafeArea: Dp = 0.dp,
     onToggleShield: () -> Unit,
 ) {
     val bgColor by

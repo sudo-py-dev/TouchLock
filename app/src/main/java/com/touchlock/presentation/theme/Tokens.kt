@@ -24,20 +24,14 @@ internal object LayoutSize {
     val methodIconContainer = 36.dp
     val smallIcon = 20.dp
     val checkIcon = 16.dp
-    val feedbackIcon = 48.dp
-    val volumeHintIcon = 64.dp
     val overlayControl = 56.dp
     val overlayControlIcon = 28.dp
     val key = 58.dp
     val pinIndicatorHeight = 48.dp
-    val pinDotFilled = 14.dp
-    val pinDotEmpty = 10.dp
+    val pinDot = 12.dp
 }
 
 internal object Elevation {
-    val dialog = 6.dp
-    val overlay = 8.dp
-    val keypadAction = 4.dp
     val bottomBar = 3.dp
 }
 

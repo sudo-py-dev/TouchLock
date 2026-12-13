@@ -83,7 +83,7 @@
 
     <!-- Information Pages -->
     <string name="about_title">TouchLock के बारे में</string>
-    <string name="about_description">TouchLock एक प्रीमियम स्क्रीन प्रोटेक्शन ऐप है जिसे बच्चों के हाथों में आपके डिवाइस को सुरक्षित रखने के लिए डिज़ाइन किया गया है। यह अनजाने में होने वाले स्पर्श, सिस्टम बार इंटरैक्शन और अनधिकृत ऐप लॉन्च को रोकता है।</string>
+    <string name="about_description">TouchLock वीडियो देखते समय या किसी अन्य ऐप का उपयोग करते समय अनचाहे स्पर्श रोकता है। सेटअप में अनलॉक करने का तरीका चुनें।</string>
     <string name="version_label">संस्करण: %1$s</string>
     <string name="privacy_policy_title">गोपनीयता नीति</string>
     <string name="privacy_policy_content">TouchLock में, हम आपकी गोपनीयता का सम्मान करते हैं। यह ऐप कोई व्यक्तिगत डेटा एकत्र या प्रसारित नहीं करता है। सभी सेटिंग्स और कॉन्फ़िगरेशन आपके डिवाइस पर स्थानीय रूप से संग्रहीत किए जाते हैं। हम केवल सक्रिय सुरक्षा के दौरान सिस्टम UI तत्वों को ब्लॉक करने के लिए एक्सेसिबिलिटी सेवाओं का उपयोग करते हैं।</string>
@@ -92,4 +92,6 @@
     <string name="licenses_title">ओपन सोर्स लाइसेंस</string>
     <string name="app_license_title">TouchLock लाइसेंस</string>
     <string name="close_button">बंद करें</string>
+    <string name="navigate_back">वापस जाएँ</string>
+    <string name="challenge_answer">उत्तर</string>
 </resources>

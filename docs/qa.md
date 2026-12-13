@@ -12,7 +12,8 @@ Use a spare device or emulator with a known recovery method. Do not start by tes
 | Check | Pass condition |
 | --- | --- |
 | Setup layout | At 320dp and normal phone widths and a tablet-width window, all method names and help text remain readable at default and large font sizes; the primary action and scrollable content do not overlap system insets. Check the permission actions and code setup dialogs at large font sizes. |
-| Locales and themes | English and Hebrew (RTL) in light and dark; also check Russian and Hindi strings, including long labels. Check that selection and navigation mirror in Hebrew. |
+| Dialogs and About | On compact portrait and short landscape screens, all code setup/unlock and recovery actions fit or scroll above the keyboard. Language choices show and announce the selected state. The three About documents open, scroll, close, and return to About. |
+| Locales and themes | English and Hebrew (RTL) in light and dark; also check Russian and Hindi strings, including long labels. Check that selection and navigation mirror in Hebrew and that keypad digits, pattern positions, and the overlay activation point behave as before. |
 | Accessibility | TalkBack reads the label, help text, and selected state for each method. Focus order follows the visual order. Permission actions are reachable at 48dp or larger. |
 | Onboarding and permissions | Fresh install; deny, then grant, then revoke required permissions in system settings. Setup shows the current state on return and fails safely when permission is missing. |
 | Activate and unlock | On an expendable device, verify the overlay with a media app and confirm the configured parent unlock path, wrong-input handling, and cancellation. Check orientation, app switching, and both gesture and three-button system navigation. |

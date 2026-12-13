@@ -1,10 +1,6 @@
 package com.touchlock.presentation.overlay
 
-import android.content.Context
-import android.content.Intent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -17,15 +13,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -35,33 +28,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.touchlock.R
 import com.touchlock.domain.model.AuthMethod
 import com.touchlock.domain.model.PinValidationResult
+import com.touchlock.presentation.components.DialogActions
+import com.touchlock.presentation.components.DialogHeading
 import com.touchlock.presentation.components.PatternLock
 import com.touchlock.presentation.theme.*
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
 
 @Composable
 fun UnlockDialog(
-    authMethod: com.touchlock.domain.model.AuthMethod = com.touchlock.domain.model.AuthMethod.PIN,
+    authMethod: AuthMethod = AuthMethod.PIN,
     onUnlockSuccess: () -> Unit,
     onCancel: () -> Unit,
     onValidatePin: suspend (String) -> PinValidationResult,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
     var enteredPin by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
     var lockoutTimeRemaining by remember { mutableStateOf(0L) }
-    var isFallbackToPin by remember { mutableStateOf(false) }
     var showMathChallenge by remember { mutableStateOf(false) }
     var mathNumbers by remember { mutableStateOf(0 to 0) }
     var mathAnswer by remember { mutableStateOf("") }
@@ -100,8 +88,6 @@ fun UnlockDialog(
         }
     }
 
-    val effectiveAuthMethod = authMethod
-
     // Focus requester to capture hardware keys
     val focusRequester = remember { FocusRequester() }
 
@@ -112,12 +98,12 @@ fun UnlockDialog(
     Box(
         modifier =
             Modifier.fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f)) // Dim background
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.50f)) // Dim background
                 .focusRequester(focusRequester)
                 .focusable()
                 .onKeyEvent { keyEvent ->
                     if (
-                        effectiveAuthMethod == com.touchlock.domain.model.AuthMethod.VOLUME_DOWN &&
+                        authMethod == AuthMethod.VOLUME_DOWN &&
                             keyEvent.key == Key.VolumeDown &&
                             keyEvent.type == KeyEventType.KeyDown
                     ) {
@@ -150,14 +136,8 @@ fun UnlockDialog(
                     .clip(MaterialTheme.shapes.extraLarge)
                     .clickable(enabled = false) {} // Prevent click-through to background
                     .offset { IntOffset(shakeAnim.value.roundToInt(), 0) },
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = Elevation.overlay,
-            border =
-                androidx.compose.foundation.BorderStroke(
-                    Stroke.hairline,
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                ),
         ) {
             Column(
                 modifier =
@@ -183,28 +163,23 @@ fun UnlockDialog(
                         onCancel = { showMathChallenge = false },
                     )
                 } else {
-                    // Header
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text =
-                                when (effectiveAuthMethod) {
-                                    com.touchlock.domain.model.AuthMethod.PIN ->
-                                        stringResource(R.string.parent_pin_title)
-                                    com.touchlock.domain.model.AuthMethod.PATTERN ->
-                                        stringResource(R.string.unlock_pattern_title)
-                                    com.touchlock.domain.model.AuthMethod.VOLUME_DOWN ->
-                                        stringResource(R.string.volume_control_title)
-                                },
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Black,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.auth_required),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    DialogHeading(
+                        title =
+                            stringResource(
+                                when (authMethod) {
+                                    AuthMethod.PIN -> R.string.parent_pin_title
+                                    AuthMethod.PATTERN -> R.string.unlock_pattern_title
+                                    AuthMethod.VOLUME_DOWN -> R.string.volume_control_title
+                                }
+                            ),
+                        detail = stringResource(R.string.auth_required),
+                        icon =
+                            when (authMethod) {
+                                AuthMethod.PIN -> Icons.Default.Numbers
+                                AuthMethod.PATTERN -> Icons.Default.Gesture
+                                AuthMethod.VOLUME_DOWN -> Icons.AutoMirrored.Filled.VolumeDown
+                            },
+                    )
 
                     if (lockoutTimeRemaining > 0) {
                         val seconds = (lockoutTimeRemaining / 1000) % 60
@@ -212,8 +187,8 @@ fun UnlockDialog(
                         Card(
                             colors =
                                 CardDefaults.cardColors(
-                                    containerColor =
-                                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.1f)
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
                                 ),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -226,14 +201,13 @@ fun UnlockDialog(
                                     ),
                                 modifier = Modifier.padding(Spacing.large).fillMaxWidth(),
                                 textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.labelLarge,
                             )
                         }
                     }
 
-                    when (effectiveAuthMethod) {
-                        com.touchlock.domain.model.AuthMethod.PATTERN -> {
+                    when (authMethod) {
+                        AuthMethod.PATTERN -> {
                             PatternLock(
                                 modifier = Modifier.size(LayoutSize.patternUnlockSize),
                                 isError = isError,
@@ -255,20 +229,12 @@ fun UnlockDialog(
                                 },
                             )
                         }
-                        com.touchlock.domain.model.AuthMethod.VOLUME_DOWN -> {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.VolumeDown,
-                                    null,
-                                    modifier = Modifier.size(LayoutSize.volumeHintIcon),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                                Spacer(Modifier.height(Spacing.large))
-                                Text(
-                                    stringResource(R.string.click_volume_to_unlock),
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
+                        AuthMethod.VOLUME_DOWN -> {
+                            Text(
+                                stringResource(R.string.click_volume_to_unlock),
+                                style = MaterialTheme.typography.bodyLarge,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                         else -> {
                             // PIN Display
@@ -285,17 +251,11 @@ fun UnlockDialog(
                                     val active = i < enteredPin.length
                                     Box(
                                         modifier =
-                                            Modifier.size(
-                                                    if (active) LayoutSize.pinDotFilled
-                                                    else LayoutSize.pinDotEmpty
-                                                )
+                                            Modifier.size(LayoutSize.pinDot)
                                                 .clip(CircleShape)
                                                 .background(
                                                     if (active) MaterialTheme.colorScheme.primary
-                                                    else
-                                                        MaterialTheme.colorScheme.outline.copy(
-                                                            alpha = 0.2f
-                                                        )
+                                                    else MaterialTheme.colorScheme.outlineVariant
                                                 )
                                     )
                                 }
@@ -359,24 +319,21 @@ fun UnlockDialog(
                 }
 
                 if (!showMathChallenge) {
-                    Spacer(Modifier.height(Spacing.small))
-                    TextButton(
-                        onClick = {
-                            mathNumbers = (10..30).random() to (10..30).random()
-                            mathAnswer = ""
-                            mathError = false
-                            showMathChallenge = true
+                    DialogActions {
+                        TextButton(
+                            onClick = {
+                                mathNumbers = (10..30).random() to (10..30).random()
+                                mathAnswer = ""
+                                mathError = false
+                                showMathChallenge = true
+                            }
+                        ) {
+                            Text(stringResource(R.string.forgot_password))
                         }
-                    ) {
-                        Text(
-                            stringResource(R.string.forgot_password),
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                        )
-                    }
 
-                    Spacer(Modifier.height(Spacing.small))
-                    TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.cancel_button), fontWeight = FontWeight.Bold)
+                        TextButton(onClick = onCancel) {
+                            Text(stringResource(R.string.cancel_button))
+                        }
                     }
                 }
             } // End of main Column
@@ -394,25 +351,14 @@ fun AdultProofingChallenge(
     onCancel: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.padding(Spacing.large),
+        modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.large),
     ) {
-        Icon(
-            imageVector = Icons.Default.Calculate,
-            contentDescription = null,
-            modifier = Modifier.size(LayoutSize.feedbackIcon),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = stringResource(R.string.adult_proofing_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = stringResource(R.string.solve_math),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
+        DialogHeading(
+            title = stringResource(R.string.adult_proofing_title),
+            detail = stringResource(R.string.solve_math),
+            icon = Icons.Default.Calculate,
         )
         Text(
             text =
@@ -427,41 +373,24 @@ fun AdultProofingChallenge(
 
         OutlinedTextField(
             value = mathAnswer,
+            label = { Text(stringResource(R.string.challenge_answer)) },
             onValueChange = onAnswerChange,
             modifier = Modifier.fillMaxWidth(),
             textStyle = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             isError = isError,
             singleLine = true,
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                ),
+            supportingText =
+                if (isError) {
+                    { Text(stringResource(R.string.incorrect_answer)) }
+                } else null,
         )
 
-        if (isError) {
-            Text(
-                stringResource(R.string.incorrect_answer),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-        ) {
-            OutlinedButton(
-                onClick = onCancel,
-                modifier = Modifier.weight(1f),
-            ) {
+        DialogActions {
+            TextButton(onClick = onCancel) {
                 Text(stringResource(R.string.cancel_button))
             }
-            Button(
-                onClick = onConfirm,
-                modifier = Modifier.weight(1f),
-            ) {
+            Button(onClick = onConfirm) {
                 Text(stringResource(R.string.ok_button))
             }
         }
@@ -469,39 +398,32 @@ fun AdultProofingChallenge(
 }
 
 @Composable
-fun NumpadKey(text: String, enabled: Boolean, onClick: () -> Unit) {
-    val isPrimary = text == "OK"
-    val containerColor =
-        if (isPrimary) MaterialTheme.colorScheme.primary
-        else if (text == "DEL") MaterialTheme.colorScheme.surfaceVariant
-        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-    val contentColor =
-        if (isPrimary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-
+private fun NumpadKey(text: String, enabled: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val (background, foreground) =
+        when {
+            !enabled -> colors.surfaceContainerHighest to colors.onSurfaceVariant
+            text == "OK" -> colors.primary to colors.onPrimary
+            text == "DEL" -> colors.secondaryContainer to colors.onSecondaryContainer
+            else -> colors.surfaceContainerLowest to colors.onSurface
+        }
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
-        color = containerColor,
-        contentColor = contentColor,
+        color = background,
+        contentColor = foreground,
         modifier = Modifier.size(LayoutSize.key),
-        tonalElevation = if (isPrimary) Elevation.keypadAction else Dp.Zero,
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (text == "DEL") {
                 Icon(Icons.AutoMirrored.Filled.Backspace, stringResource(R.string.del_button))
             } else {
                 Text(
-                    text =
-                        when (text) {
-                            "OK" -> stringResource(R.string.ok_button)
-                            "DEL" -> stringResource(R.string.del_button)
-                            else -> text
-                        },
+                    text = if (text == "OK") stringResource(R.string.ok_button) else text,
                     style =
-                        if (text == "OK") MaterialTheme.typography.titleMedium
+                        if (text == "OK") MaterialTheme.typography.labelLarge
                         else MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
                 )
             }
         }

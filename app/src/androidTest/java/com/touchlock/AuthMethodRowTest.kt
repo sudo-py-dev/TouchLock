@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.touchlock.presentation.setup.AuthChip
+import com.touchlock.presentation.setup.LanguageOption
 import org.junit.Rule
 import org.junit.Test
 
@@ -37,6 +38,25 @@ class AuthMethodRowTest {
         }
 
         val option = compose.onNodeWithText("PIN")
+        option.assertIsNotSelected()
+        option.assertHeightIsAtLeast(48.dp)
+        option.performClick()
+        option.assertIsSelected()
+    }
+
+    @Test
+    fun languageOptionReportsSelectionAndMeetsTouchTarget() {
+        val selected = mutableStateOf(false)
+        compose.setContent {
+            MaterialTheme {
+                LanguageOption(
+                    label = "עברית",
+                    isSelected = selected.value,
+                    onClick = { selected.value = true },
+                )
+            }
+        }
+        val option = compose.onNodeWithText("עברית")
         option.assertIsNotSelected()
         option.assertHeightIsAtLeast(48.dp)
         option.performClick()

@@ -83,7 +83,7 @@
 
     <!-- Information Pages -->
     <string name="about_title">אודות TouchLock</string>
-    <string name="about_description">TouchLock היא אפליקציית הגנת מסך פרימיום שנועדה לשמור על המכשיר שלך בטוח בידיים של ילדים. היא מונעת נגיעות מקריות, אינטראקציות עם פסי מערכת והפעלת אפליקציות לא מאושרות.</string>
+    <string name="about_description">TouchLock חוסמת נגיעות לא מכוונות בזמן צפייה בסרטונים או שימוש באפליקציה אחרת. אפשר לבחור בהגדרות איך לבטל את הנעילה.</string>
     <string name="version_label">גרסה: %1$s</string>
     <string name="privacy_policy_title">מדיניות פרטיות</string>
     <string name="privacy_policy_content">ב-TouchLock, אנו מעריכים את הפרטיות שלך. אפליקציה זו אינה אוספת או מעבירה נתונים אישיים כלשהם. כל ההגדרות והתצורות מאוחסנות באופן מקומי במכשיר שלך. אנו משתמשים בשירותי נגישות אך ורק כדי לחסום אלמנטים של ממשק המערכת בזמן הגנה פעילה.</string>
@@ -92,4 +92,6 @@
     <string name="licenses_title">רישיונות קוד פתוח</string>
     <string name="app_license_title">רישיון TouchLock</string>
     <string name="close_button">סגור</string>
+    <string name="navigate_back">חזרה</string>
+    <string name="challenge_answer">תשובה</string>
 </resources>

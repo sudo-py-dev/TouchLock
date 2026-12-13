@@ -3,10 +3,7 @@ package com.touchlock.presentation.setup
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
-import androidx.compose.animation.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -30,9 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.touchlock.BuildConfig
 import com.touchlock.R
+import com.touchlock.domain.model.AppLanguage
 import com.touchlock.domain.model.AuthMethod
-import com.touchlock.presentation.components.PatternLock
 import com.touchlock.presentation.overlay.OverlayService
+import com.touchlock.presentation.overlay.UnlockDialog
 import com.touchlock.presentation.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,7 +39,6 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val isPinSet by viewModel.isPinSet.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
-    var showAdvancedSettings by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var showAuthToProceed by remember { mutableStateOf(false) }
 
@@ -58,6 +55,15 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAboutScreen by remember { mutableStateOf(false) }
 
+    fun editUnlockSettings(action: () -> Unit) {
+        if (isPinSet) {
+            pendingAction = action
+            showAuthToProceed = true
+        } else {
+            action()
+        }
+    }
+
     if (showAboutScreen) {
         AboutScreen(
             versionName = BuildConfig.VERSION_NAME,
@@ -72,7 +78,6 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                 title = {
                     Text(
                         stringResource(R.string.app_name),
-                        fontWeight = FontWeight.ExtraBold,
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
@@ -243,17 +248,12 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                                 TextButton(
                                     modifier = Modifier.align(Alignment.End),
                                     onClick = {
-                                        val action = {
-                                            if (currentAuthMethod == AuthMethod.PIN)
-                                                showPinSetup = true
-                                            else if (currentAuthMethod == AuthMethod.PATTERN)
-                                                showPatternSetup = true
-                                        }
-                                        if (isPinSet) {
-                                            pendingAction = action
-                                            showAuthToProceed = true
-                                        } else {
-                                            action()
+                                        editUnlockSettings {
+                                            when (currentAuthMethod) {
+                                                AuthMethod.PIN -> showPinSetup = true
+                                                AuthMethod.PATTERN -> showPatternSetup = true
+                                                AuthMethod.VOLUME_DOWN -> Unit
+                                            }
                                         }
                                     },
                                 ) {
@@ -272,62 +272,22 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                             modifier = Modifier.fillMaxWidth().selectableGroup(),
                             verticalArrangement = Arrangement.spacedBy(Spacing.small),
                         ) {
-                            AuthChip(
-                                isSelected = currentAuthMethod == AuthMethod.PIN,
-                                icon = Icons.Default.Numbers,
-                                label = stringResource(R.string.method_pin),
-                                subLabel = stringResource(R.string.method_pin_sub),
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    if (currentAuthMethod != AuthMethod.PIN) {
-                                        val action = { viewModel.setAuthMethod(AuthMethod.PIN) }
-                                        if (isPinSet) {
-                                            pendingAction = action
-                                            showAuthToProceed = true
-                                        } else {
-                                            action()
+                            UnlockMethodOption.entries.forEach { option ->
+                                AuthChip(
+                                    isSelected = currentAuthMethod == option.method,
+                                    icon = option.icon,
+                                    label = stringResource(option.title),
+                                    subLabel = stringResource(option.detail),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        if (currentAuthMethod != option.method) {
+                                            editUnlockSettings {
+                                                viewModel.setAuthMethod(option.method)
+                                            }
                                         }
-                                    }
-                                },
-                            )
-                            AuthChip(
-                                isSelected = currentAuthMethod == AuthMethod.PATTERN,
-                                icon = Icons.Default.Gesture,
-                                label = stringResource(R.string.method_pattern),
-                                subLabel = stringResource(R.string.method_pattern_sub),
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    if (currentAuthMethod != AuthMethod.PATTERN) {
-                                        val action = { viewModel.setAuthMethod(AuthMethod.PATTERN) }
-                                        if (isPinSet) {
-                                            pendingAction = action
-                                            showAuthToProceed = true
-                                        } else {
-                                            action()
-                                        }
-                                    }
-                                },
-                            )
-                            AuthChip(
-                                isSelected = currentAuthMethod == AuthMethod.VOLUME_DOWN,
-                                icon = Icons.AutoMirrored.Filled.VolumeDown,
-                                label = stringResource(R.string.method_volume),
-                                subLabel = stringResource(R.string.method_volume_sub),
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    if (currentAuthMethod != AuthMethod.VOLUME_DOWN) {
-                                        val action = {
-                                            viewModel.setAuthMethod(AuthMethod.VOLUME_DOWN)
-                                        }
-                                        if (isPinSet) {
-                                            pendingAction = action
-                                            showAuthToProceed = true
-                                        } else {
-                                            action()
-                                        }
-                                    }
-                                },
-                            )
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -336,7 +296,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     }
 
     if (showAuthToProceed) {
-        com.touchlock.presentation.overlay.UnlockDialog(
+        UnlockDialog(
             authMethod = currentAuthMethod,
             onUnlockSuccess = {
                 showAuthToProceed = false
@@ -352,7 +312,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     }
 
     if (showPinDialog) {
-        com.touchlock.presentation.overlay.UnlockDialog(
+        UnlockDialog(
             authMethod = currentAuthMethod,
             onUnlockSuccess = {
                 showPinDialog = false
@@ -396,6 +356,27 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     }
 }
 
+private enum class UnlockMethodOption(
+    val method: AuthMethod,
+    val icon: ImageVector,
+    @androidx.annotation.StringRes val title: Int,
+    @androidx.annotation.StringRes val detail: Int,
+) {
+    PIN(AuthMethod.PIN, Icons.Default.Numbers, R.string.method_pin, R.string.method_pin_sub),
+    PATTERN(
+        AuthMethod.PATTERN,
+        Icons.Default.Gesture,
+        R.string.method_pattern,
+        R.string.method_pattern_sub,
+    ),
+    VOLUME(
+        AuthMethod.VOLUME_DOWN,
+        Icons.AutoMirrored.Filled.VolumeDown,
+        R.string.method_volume,
+        R.string.method_volume_sub,
+    ),
+}
+
 @Composable
 internal fun SetupContentColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -414,7 +395,11 @@ private fun PermissionStatusCard(
     accent: Color,
     onFix: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors =
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(Spacing.large),
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
@@ -471,7 +456,7 @@ internal fun AuthChip(
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = if (isSelected) colors.primaryContainer else colors.surface,
-        contentColor = colors.onSurface,
+        contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSurface,
         modifier = modifier,
         border =
             androidx.compose.foundation.BorderStroke(
@@ -493,8 +478,8 @@ internal fun AuthChip(
                     Modifier.size(LayoutSize.methodIconContainer)
                         .clip(CircleShape)
                         .background(
-                            if (isSelected) colors.primary.copy(alpha = 0.2f)
-                            else colors.surfaceVariant
+                            if (isSelected) colors.surfaceContainerLowest
+                            else colors.surfaceContainerHigh
                         ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -513,14 +498,14 @@ internal fun AuthChip(
                 Text(
                     subLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
+                    color = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant,
                 )
             }
             if (isSelected) {
                 Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = colors.primary,
+                    tint = colors.onPrimaryContainer,
                     modifier = Modifier.size(LayoutSize.checkIcon),
                 )
             } else {
@@ -533,42 +518,25 @@ internal fun AuthChip(
 @Composable
 fun LanguageSelectorDialog(
     onDismiss: () -> Unit,
-    onLanguageSelected: (com.touchlock.domain.model.AppLanguage) -> Unit,
-    currentLanguage: com.touchlock.domain.model.AppLanguage,
+    onLanguageSelected: (AppLanguage) -> Unit,
+    currentLanguage: AppLanguage,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.change_language)) },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(Spacing.small),
             ) {
-                LanguageOption(
-                    label = stringResource(R.string.lang_system),
-                    isSelected = currentLanguage == com.touchlock.domain.model.AppLanguage.SYSTEM,
-                    onClick = { onLanguageSelected(com.touchlock.domain.model.AppLanguage.SYSTEM) },
-                )
-                LanguageOption(
-                    label = stringResource(R.string.lang_en),
-                    isSelected = currentLanguage == com.touchlock.domain.model.AppLanguage.EN,
-                    onClick = { onLanguageSelected(com.touchlock.domain.model.AppLanguage.EN) },
-                )
-                LanguageOption(
-                    label = stringResource(R.string.lang_he),
-                    isSelected = currentLanguage == com.touchlock.domain.model.AppLanguage.HE,
-                    onClick = { onLanguageSelected(com.touchlock.domain.model.AppLanguage.HE) },
-                )
-                LanguageOption(
-                    label = stringResource(R.string.lang_ru),
-                    isSelected = currentLanguage == com.touchlock.domain.model.AppLanguage.RU,
-                    onClick = { onLanguageSelected(com.touchlock.domain.model.AppLanguage.RU) },
-                )
-                LanguageOption(
-                    label = stringResource(R.string.lang_hi),
-                    isSelected = currentLanguage == com.touchlock.domain.model.AppLanguage.HI,
-                    onClick = { onLanguageSelected(com.touchlock.domain.model.AppLanguage.HI) },
-                )
+                LanguageOptionEntry.entries.forEach { option ->
+                    LanguageOption(
+                        label = stringResource(option.title),
+                        isSelected = currentLanguage == option.language,
+                        onClick = { onLanguageSelected(option.language) },
+                    )
+                }
             }
         },
         confirmButton = {
@@ -579,14 +547,24 @@ fun LanguageSelectorDialog(
     )
 }
 
+private enum class LanguageOptionEntry(
+    val language: AppLanguage,
+    @androidx.annotation.StringRes val title: Int,
+) {
+    SYSTEM(AppLanguage.SYSTEM, R.string.lang_system),
+    EN(AppLanguage.EN, R.string.lang_en),
+    HE(AppLanguage.HE, R.string.lang_he),
+    RU(AppLanguage.RU, R.string.lang_ru),
+    HI(AppLanguage.HI, R.string.lang_hi),
+}
+
 @Composable
-fun LanguageOption(
+internal fun LanguageOption(
     label: String,
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
     Surface(
-        onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
         contentColor =
@@ -595,12 +573,15 @@ fun LanguageOption(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(Spacing.large),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .selectable(isSelected, role = Role.RadioButton, onClick = onClick)
+                    .minimumInteractiveComponentSize()
+                    .padding(horizontal = Spacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             if (isSelected) {
-                Spacer(Modifier.weight(1f))
                 Icon(
                     Icons.Default.Check,
                     contentDescription = null,

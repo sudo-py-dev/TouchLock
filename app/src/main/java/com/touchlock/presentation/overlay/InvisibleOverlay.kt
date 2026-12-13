@@ -33,8 +33,8 @@ fun InvisibleOverlay(
     val bgColor by
         animateColorAsState(
             targetValue =
-                if (isShieldActive) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f)
-                else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
+                if (isShieldActive) MaterialTheme.colorScheme.errorContainer
+                else MaterialTheme.colorScheme.primaryContainer,
             label = "bgColor",
         )
     val iconColor by

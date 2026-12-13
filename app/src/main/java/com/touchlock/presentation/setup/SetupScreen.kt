@@ -9,6 +9,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,11 +25,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.touchlock.BuildConfig
 import com.touchlock.R
 import com.touchlock.domain.model.AuthMethod
 import com.touchlock.presentation.components.PatternLock
@@ -61,7 +65,7 @@ fun SetupScreen(
 
     if (showAboutScreen) {
         AboutScreen(
-            versionName = "1.0.0", // In a real app, retrieve from packageInfo
+            versionName = BuildConfig.VERSION_NAME,
             onBack = { showAboutScreen = false }
         )
         return
@@ -105,14 +109,14 @@ fun SetupScreen(
             val isOverlayActive = uiState.isOverlayActive
             val isPinSet = isPinSet
             val canActivate = uiState.isOverlayPermissionGranted && (isPinSet || currentAuthMethod == AuthMethod.VOLUME_DOWN)
-            val bgColor = if (isOverlayActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            val colors = MaterialTheme.colorScheme
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 tonalElevation = 8.dp,
                 shadowElevation = 8.dp
             ) {
-                Box(modifier = Modifier.padding(16.dp).navigationBarsPadding()) {
+                Box(modifier = Modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp)) {
                     Button(
                         onClick = { 
                             if (isOverlayActive) {
@@ -123,11 +127,11 @@ fun SetupScreen(
                             }
                         },
                         enabled = canActivate,
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = bgColor,
-                            contentColor = Color.White
+                            containerColor = if (isOverlayActive) colors.error else colors.primary,
+                            contentColor = if (isOverlayActive) colors.onError else colors.onPrimary
                         )
                     ) {
                         Icon(
@@ -216,7 +220,7 @@ fun SetupScreen(
                                 context.startActivity(intent)
                             },
                             contentPadding = PaddingValues(horizontal = 16.dp),
-                            modifier = Modifier.height(36.dp),
+                            modifier = Modifier.heightIn(min = 48.dp),
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                         ) {
@@ -286,7 +290,7 @@ fun SetupScreen(
                                 context.startActivity(intent)
                             },
                             contentPadding = PaddingValues(horizontal = 16.dp),
-                            modifier = Modifier.height(36.dp),
+                            modifier = Modifier.heightIn(min = 48.dp),
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                         ) {
@@ -320,11 +324,12 @@ fun SetupScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             stringResource(R.string.preferred_method), 
+                            modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleSmall, 
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -351,14 +356,17 @@ fun SetupScreen(
                     }
                     
                     Spacer(modifier = Modifier.height(8.dp))
-                    
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth().selectableGroup(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         AuthChip(
                             isSelected = currentAuthMethod == AuthMethod.PIN,
                             icon = Icons.Default.Numbers,
                             label = stringResource(R.string.method_pin),
                             subLabel = stringResource(R.string.method_pin_sub),
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 if (currentAuthMethod != AuthMethod.PIN) {
                                     val action = { viewModel.setAuthMethod(AuthMethod.PIN) }
@@ -376,7 +384,7 @@ fun SetupScreen(
                             icon = Icons.Default.Gesture,
                             label = stringResource(R.string.method_pattern),
                             subLabel = stringResource(R.string.method_pattern_sub),
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 if (currentAuthMethod != AuthMethod.PATTERN) {
                                     val action = { viewModel.setAuthMethod(AuthMethod.PATTERN) }
@@ -389,9 +397,6 @@ fun SetupScreen(
                                 }
                             }
                         )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         AuthChip(
                             isSelected = currentAuthMethod == AuthMethod.VOLUME_DOWN,
                             icon = Icons.AutoMirrored.Filled.VolumeDown,
@@ -411,7 +416,6 @@ fun SetupScreen(
                             }
                         )
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
                 }
             }
 
@@ -480,60 +484,60 @@ fun SetupScreen(
 }
 
 @Composable
-fun AuthChip(
-    isSelected: Boolean, 
-    icon: ImageVector, 
-    label: String, 
+internal fun AuthChip(
+    isSelected: Boolean,
+    icon: ImageVector,
+    label: String,
     subLabel: String,
-    modifier: Modifier = Modifier, 
-    onClick: () -> Unit
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(
-        onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.height(64.dp),
+        color = if (isSelected) colors.primaryContainer else colors.surface,
+        contentColor = colors.onSurface,
+        modifier = modifier,
         border = androidx.compose.foundation.BorderStroke(
-            1.dp, 
-            if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-        )
+            1.dp,
+            if (isSelected) colors.primary else colors.outlineVariant,
+        ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectable(selected = isSelected, onClick = onClick, role = Role.RadioButton)
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(
-                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                contentAlignment = Alignment.Center
+                    .background(if (isSelected) colors.primary.copy(alpha = 0.2f) else colors.surfaceVariant),
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    icon, 
-                    contentDescription = null, 
-                    modifier = Modifier.size(20.dp),
-                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    subLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Text(subLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
             if (isSelected) {
-                Spacer(Modifier.weight(1f))
                 Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp)
+                    tint = colors.primary,
+                    modifier = Modifier.size(16.dp),
                 )
+            } else {
+                Spacer(Modifier.width(16.dp))
             }
         }
     }

@@ -11,6 +11,7 @@
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
 - [Setup & Build](#setup--build)
+- [Quality Checks](#quality-checks)
 - [First Run](#first-run)
 - [Security Model](#security-model)
 
@@ -62,7 +63,7 @@ app/
 | Database     | Room                                     | 2.6.1       |
 | PIN Security | jBCrypt (cost 12) + EncryptedSharedPrefs | 0.4 / 1.0.0 |
 | Tests        | JUnit 4                                  | —           |
-| Build        | AGP 8.4.2, Kotlin 2.0, Gradle 8.7        | —           |
+| Build        | AGP 8.6.1, Kotlin 2.0, Gradle 8.7        | —           |
 
 ---
 
@@ -86,6 +87,12 @@ app/
 ```bash
 ./gradlew installDebug
 ```
+
+---
+
+## Quality Checks
+
+GitHub Actions checks translations, runs JVM tests and Android lint, and builds the debug app and test APK. For emulator and device checks, see the [QA checklist](docs/qa.md).
 
 ---
 

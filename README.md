@@ -96,8 +96,6 @@ GitHub Actions checks Kotlin formatting, workflow syntax and translations, runs 
 
 Dependabot is configured to propose Gradle and GitHub Actions version updates weekly once the config is on the default branch. Version updates are separate from security alerts and security-update PRs. For Gradle security alerts, GitHub also needs resolution data submitted to the dependency graph.
 
-GitHub-hosted CodeQL code scanning is not available for this private, personally owned repository. It is available on public repos or eligible organization-owned repos with GitHub Code Security.
-
 ---
 
 ## First Run

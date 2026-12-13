@@ -92,7 +92,11 @@ app/
 
 ## Quality Checks
 
-GitHub Actions checks translations, runs JVM tests and Android lint, and builds the debug app and test APK. For emulator and device checks, see the [QA checklist](docs/qa.md).
+GitHub Actions checks Kotlin formatting, workflow syntax and translations, runs JVM tests and Android lint, and builds the debug app and test APK. To format Kotlin, run `bash scripts/format-kotlin.sh` with JDK 17. For emulator and physical device checks, see the [QA checklist](docs/qa.md).
+
+Dependabot is configured to propose Gradle and GitHub Actions version updates weekly once the config is on the default branch. Version updates are separate from security alerts and security-update PRs. For Gradle security alerts, GitHub also needs resolution data submitted to the dependency graph.
+
+GitHub-hosted CodeQL code scanning is not available for this private, personally owned repository. It is available on public repos or eligible organization-owned repos with GitHub Code Security.
 
 ---
 

@@ -3,7 +3,6 @@ package com.touchlock.presentation.setup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -18,12 +17,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.touchlock.R
 import com.touchlock.presentation.components.PatternLock
+import com.touchlock.presentation.theme.Elevation
+import com.touchlock.presentation.theme.LayoutSize
+import com.touchlock.presentation.theme.Spacing
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PinSetupDialog(
     onDismiss: () -> Unit,
@@ -36,35 +38,41 @@ fun PinSetupDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(0.9f).wrapContentHeight(),
-            shape = RoundedCornerShape(28.dp),
+            modifier =
+                Modifier.padding(horizontal = Spacing.large)
+                    .widthIn(max = LayoutSize.dialogMaxWidth)
+                    .fillMaxWidth()
+                    .wrapContentHeight(),
+            shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            tonalElevation = Elevation.dialog,
         ) {
             Column(
                 modifier =
-                    Modifier.padding(24.dp).imePadding().verticalScroll(rememberScrollState()),
+                    Modifier.padding(Spacing.extraLarge)
+                        .imePadding()
+                        .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
                     Icons.Default.Numbers,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(LayoutSize.statusIconContainer),
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Spacing.medium))
                 Text(
                     stringResource(R.string.set_parent_pin),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Spacing.small))
                 Text(
                     stringResource(R.string.enter_pin_secure),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(Spacing.large))
 
                 OutlinedTextField(
                     value = pin,
@@ -73,27 +81,22 @@ fun PinSetupDialog(
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
                     singleLine = true,
                 )
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(Spacing.extraLarge))
 
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.small),
                 ) {
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
-                    ) {
+                    TextButton(onClick = onDismiss) {
                         Text(stringResource(R.string.cancel_button))
                     }
                     Button(
                         onClick = { onConfirm(pin) },
                         enabled = pin.length in 4..6,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
                     ) {
                         Text(stringResource(R.string.save_pin_button))
                     }
@@ -103,6 +106,7 @@ fun PinSetupDialog(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PatternSetupDialog(
     onDismiss: () -> Unit,
@@ -118,14 +122,19 @@ fun PatternSetupDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(0.95f).wrapContentHeight(),
-            shape = RoundedCornerShape(28.dp),
+            modifier =
+                Modifier.widthIn(max = LayoutSize.dialogMaxWidth)
+                    .fillMaxWidth(0.95f)
+                    .wrapContentHeight(),
+            shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            tonalElevation = Elevation.dialog,
         ) {
             Column(
                 modifier =
-                    Modifier.padding(24.dp).imePadding().verticalScroll(rememberScrollState()),
+                    Modifier.padding(Spacing.extraLarge)
+                        .imePadding()
+                        .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -137,11 +146,11 @@ fun PatternSetupDialog(
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                 )
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(Spacing.large))
 
                 key(step, confirmedPattern != null) {
                     PatternLock(
-                        modifier = Modifier.size(280.dp),
+                        modifier = Modifier.size(LayoutSize.patternSetupSize),
                         isError = error,
                         onPatternComplete = { nodes ->
                             if (confirmedPattern != null) return@PatternLock
@@ -169,7 +178,7 @@ fun PatternSetupDialog(
                 }
 
                 if (error) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Spacing.small))
                     Text(
                         stringResource(R.string.try_again_min_dots),
                         color = MaterialTheme.colorScheme.error,
@@ -181,24 +190,18 @@ fun PatternSetupDialog(
                     }
                 }
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(Spacing.extraLarge))
 
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.small),
                 ) {
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text("Cancel")
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.cancel_button))
                     }
                     if (confirmedPattern != null) {
-                        Button(
-                            onClick = { onConfirm(confirmedPattern!!) },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
+                        Button(onClick = { onConfirm(confirmedPattern!!) }) {
                             Text(stringResource(R.string.save_pattern_button))
                         }
                     }

@@ -18,14 +18,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import com.touchlock.R
+import com.touchlock.presentation.theme.LayoutSize
+import com.touchlock.presentation.theme.Spacing
 
 @Composable
 fun InvisibleOverlay(
     isShieldActive: Boolean,
-    topSafeArea: androidx.compose.ui.unit.Dp = 0.dp,
-    bottomSafeArea: androidx.compose.ui.unit.Dp = 0.dp,
+    topSafeArea: Dp = Dp.Zero,
+    bottomSafeArea: Dp = Dp.Zero,
     onToggleShield: () -> Unit,
 ) {
     val bgColor by
@@ -50,7 +52,8 @@ fun InvisibleOverlay(
                     .background(Color.Transparent)
                     .clickable(enabled = true, onClick = {}) // Consume all touches!
             } else {
-                Modifier.wrapContentSize().padding(top = topSafeArea + 16.dp, end = 16.dp)
+                Modifier.wrapContentSize()
+                    .padding(top = topSafeArea + Spacing.large, end = Spacing.large)
             },
         contentAlignment = Alignment.TopEnd,
     ) {
@@ -60,10 +63,11 @@ fun InvisibleOverlay(
             modifier =
                 Modifier.run {
                         if (isShieldActive)
-                            align(Alignment.TopEnd).padding(top = topSafeArea + 16.dp, end = 16.dp)
+                            align(Alignment.TopEnd)
+                                .padding(top = topSafeArea + Spacing.large, end = Spacing.large)
                         else this
                     }
-                    .size(56.dp)
+                    .size(LayoutSize.overlayControl)
                     .clip(CircleShape)
                     .background(bgColor),
         ) {
@@ -73,7 +77,7 @@ fun InvisibleOverlay(
                     if (isShieldActive) stringResource(R.string.unlock_shield)
                     else stringResource(R.string.lock_shield),
                 tint = iconColor,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(LayoutSize.overlayControlIcon),
             )
         }
     }

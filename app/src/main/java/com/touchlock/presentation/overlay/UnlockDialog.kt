@@ -11,7 +11,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,9 +35,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.touchlock.R
 import com.touchlock.domain.model.AuthMethod
 import com.touchlock.domain.model.PinValidationResult
@@ -147,24 +145,27 @@ fun UnlockDialog(
     ) {
         Surface(
             modifier =
-                Modifier.padding(24.dp)
-                    .widthIn(max = 400.dp)
-                    .clip(RoundedCornerShape(32.dp))
+                Modifier.padding(Spacing.extraLarge)
+                    .widthIn(max = LayoutSize.dialogMaxWidth)
+                    .clip(MaterialTheme.shapes.extraLarge)
                     .clickable(enabled = false) {} // Prevent click-through to background
                     .offset { IntOffset(shakeAnim.value.roundToInt(), 0) },
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-            tonalElevation = 8.dp,
+            shape = MaterialTheme.shapes.extraLarge,
+            tonalElevation = Elevation.overlay,
             border =
                 androidx.compose.foundation.BorderStroke(
-                    1.dp,
+                    Stroke.hairline,
                     MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
                 ),
         ) {
             Column(
                 modifier =
-                    Modifier.padding(16.dp).imePadding().verticalScroll(rememberScrollState()),
+                    Modifier.padding(Spacing.large)
+                        .imePadding()
+                        .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.medium),
             ) {
                 if (showMathChallenge) {
                     AdultProofingChallenge(
@@ -223,7 +224,7 @@ fun UnlockDialog(
                                         minutes,
                                         seconds,
                                     ),
-                                modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                                modifier = Modifier.padding(Spacing.large).fillMaxWidth(),
                                 textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.labelLarge,
@@ -234,7 +235,7 @@ fun UnlockDialog(
                     when (effectiveAuthMethod) {
                         com.touchlock.domain.model.AuthMethod.PATTERN -> {
                             PatternLock(
-                                modifier = Modifier.size(260.dp),
+                                modifier = Modifier.size(LayoutSize.patternUnlockSize),
                                 isError = isError,
                                 onPatternComplete = { nodes ->
                                     if (lockoutTimeRemaining > 0) return@PatternLock
@@ -259,10 +260,10 @@ fun UnlockDialog(
                                 Icon(
                                     Icons.AutoMirrored.Filled.VolumeDown,
                                     null,
-                                    modifier = Modifier.size(64.dp),
+                                    modifier = Modifier.size(LayoutSize.volumeHintIcon),
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
-                                Spacer(Modifier.height(16.dp))
+                                Spacer(Modifier.height(Spacing.large))
                                 Text(
                                     stringResource(R.string.click_volume_to_unlock),
                                     textAlign = TextAlign.Center,
@@ -273,15 +274,21 @@ fun UnlockDialog(
                             // PIN Display
                             Row(
                                 horizontalArrangement =
-                                    Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                                    Arrangement.spacedBy(
+                                        Spacing.medium,
+                                        Alignment.CenterHorizontally,
+                                    ),
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.height(48.dp),
+                                modifier = Modifier.height(LayoutSize.pinIndicatorHeight),
                             ) {
                                 repeat(6) { i ->
                                     val active = i < enteredPin.length
                                     Box(
                                         modifier =
-                                            Modifier.size(if (active) 14.dp else 10.dp)
+                                            Modifier.size(
+                                                    if (active) LayoutSize.pinDotFilled
+                                                    else LayoutSize.pinDotEmpty
+                                                )
                                                 .clip(CircleShape)
                                                 .background(
                                                     if (active) MaterialTheme.colorScheme.primary
@@ -303,9 +310,11 @@ fun UnlockDialog(
                                     listOf("DEL", "0", "OK"),
                                 )
 
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                                 keys.forEach { row ->
-                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(Spacing.medium)
+                                    ) {
                                         row.forEach { key ->
                                             NumpadKey(
                                                 text = key,
@@ -350,7 +359,7 @@ fun UnlockDialog(
                 }
 
                 if (!showMathChallenge) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Spacing.small))
                     TextButton(
                         onClick = {
                             mathNumbers = (10..30).random() to (10..30).random()
@@ -365,7 +374,7 @@ fun UnlockDialog(
                         )
                     }
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Spacing.small))
                     TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.cancel_button), fontWeight = FontWeight.Bold)
                     }
@@ -385,14 +394,14 @@ fun AdultProofingChallenge(
     onCancel: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.padding(16.dp),
+        modifier = Modifier.padding(Spacing.large),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.large),
     ) {
         Icon(
             imageVector = Icons.Default.Calculate,
             contentDescription = null,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(LayoutSize.feedbackIcon),
             tint = MaterialTheme.colorScheme.primary,
         )
         Text(
@@ -419,12 +428,11 @@ fun AdultProofingChallenge(
         OutlinedTextField(
             value = mathAnswer,
             onValueChange = onAnswerChange,
-            modifier = Modifier.width(150.dp),
+            modifier = Modifier.fillMaxWidth(),
             textStyle = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             isError = isError,
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
             colors =
                 OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -442,19 +450,17 @@ fun AdultProofingChallenge(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             OutlinedButton(
                 onClick = onCancel,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
             ) {
                 Text(stringResource(R.string.cancel_button))
             }
             Button(
                 onClick = onConfirm,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
             ) {
                 Text(stringResource(R.string.ok_button))
             }
@@ -478,12 +484,12 @@ fun NumpadKey(text: String, enabled: Boolean, onClick: () -> Unit) {
         shape = CircleShape,
         color = containerColor,
         contentColor = contentColor,
-        modifier = Modifier.size(58.dp),
-        tonalElevation = if (isPrimary) 4.dp else 0.dp,
+        modifier = Modifier.size(LayoutSize.key),
+        tonalElevation = if (isPrimary) Elevation.keypadAction else Dp.Zero,
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (text == "DEL") {
-                Icon(Icons.AutoMirrored.Filled.Backspace, null, modifier = Modifier.size(24.dp))
+                Icon(Icons.AutoMirrored.Filled.Backspace, stringResource(R.string.del_button))
             } else {
                 Text(
                     text =

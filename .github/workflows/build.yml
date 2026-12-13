@@ -14,6 +14,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check Kotlin formatting
+        run: bash scripts/format-kotlin.sh --check
+      - name: Check workflow syntax
+        env:
+          GOBIN: ${{ runner.temp }}
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$GOBIN/actionlint"
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -31,8 +51,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - name: Check translations
         run: python3 scripts/check_translations.py
-      - name: Test, build and lint
-        run: bash ./gradlew --no-daemon testDebugUnitTest assembleDebug lintDebug assembleDebugAndroidTest
+      - name: Run JVM unit tests
+        run: bash ./gradlew --no-daemon testDebugUnitTest
+      - name: Build app and instrumentation APKs and run Android lint
+        run: bash ./gradlew --no-daemon assembleDebug lintDebug assembleDebugAndroidTest
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -50,12 +72,13 @@ jobs:
           if-no-files-found: ignore
 
   ci-ok:
-    needs: build
+    needs: [format, build]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require a successful build
+      - name: Require formatting and build checks to pass
         env:
+          FORMAT_RESULT: ${{ needs.format.result }}
           BUILD_RESULT: ${{ needs.build.result }}
-        run: test "$BUILD_RESULT" = success
+        run: test "$FORMAT_RESULT" = success && test "$BUILD_RESULT" = success

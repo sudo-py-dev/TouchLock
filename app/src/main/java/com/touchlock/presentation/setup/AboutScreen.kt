@@ -11,8 +11,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.touchlock.R
+import com.touchlock.presentation.theme.Spacing
+import com.touchlock.presentation.theme.settingsWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,53 +44,58 @@ fun AboutScreen(
             modifier =
                 Modifier.fillMaxSize()
                     .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
+                    .consumeWindowInsets(padding)
+                    .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.primary,
-            )
-
-            Text(
-                stringResource(R.string.version_label, versionName),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                stringResource(R.string.about_description),
-                style = MaterialTheme.typography.bodyLarge,
-                lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.2,
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            OutlinedButton(
-                onClick = { showPrivacyPolicy = true },
-                modifier = Modifier.fillMaxWidth(),
+            Column(
+                modifier = Modifier.settingsWidth().padding(Spacing.large),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.large),
             ) {
-                Text(stringResource(R.string.privacy_policy_title))
-            }
+                Text(
+                    stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.primary,
+                )
 
-            OutlinedButton(
-                onClick = { showTermsOfService = true },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.terms_of_service_title))
-            }
+                Text(
+                    stringResource(R.string.version_label, versionName),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
 
-            OutlinedButton(
-                onClick = { showLicenses = true },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.licenses_title))
+                Spacer(Modifier.height(Spacing.small))
+
+                Text(
+                    stringResource(R.string.about_description),
+                    style = MaterialTheme.typography.bodyLarge,
+                    lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.2,
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.large))
+
+                OutlinedButton(
+                    onClick = { showPrivacyPolicy = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.privacy_policy_title))
+                }
+
+                OutlinedButton(
+                    onClick = { showTermsOfService = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.terms_of_service_title))
+                }
+
+                OutlinedButton(
+                    onClick = { showLicenses = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.licenses_title))
+                }
             }
         }
     }

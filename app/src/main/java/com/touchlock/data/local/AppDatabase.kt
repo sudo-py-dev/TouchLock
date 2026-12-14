@@ -9,7 +9,7 @@ import com.touchlock.data.local.entity.PinConfig
 
 @Database(
     entities = [PinConfig::class],
-    version = 6,
+    version = 8,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -87,7 +87,57 @@ abstract class AppDatabase : RoomDatabase() {
                 }
             }
 
+        val MIGRATION_6_7 =
+            object : Migration(6, 7) {
+                override fun migrate(database: SupportSQLiteDatabase) {
+                    database.execSQL(
+                        "ALTER TABLE pin_config ADD COLUMN shield_active INTEGER NOT NULL DEFAULT 0"
+                    )
+                    database.execSQL(
+                        "ALTER TABLE pin_config ADD COLUMN volume_shortcut INTEGER NOT NULL DEFAULT 0"
+                    )
+                    database.execSQL(
+                        """
+                        UPDATE pin_config SET authMethod = 'PIN'
+                        WHERE authMethod = 'VOLUME_DOWN' AND isPinSet = 1
+                        """
+                            .trimIndent()
+                    )
+                    database.execSQL(
+                        """
+                        UPDATE pin_config SET authMethod = 'PATTERN'
+                        WHERE authMethod = 'VOLUME_DOWN' AND isPinSet = 0 AND isPatternSet = 1
+                        """
+                            .trimIndent()
+                    )
+                    database.execSQL(
+                        """
+                        UPDATE pin_config SET authMethod = 'PIN'
+                        WHERE authMethod = 'VOLUME_DOWN'
+                        """
+                            .trimIndent()
+                    )
+                }
+            }
+
+        val MIGRATION_7_8 =
+            object : Migration(7, 8) {
+                override fun migrate(database: SupportSQLiteDatabase) {
+                    database.execSQL(
+                        "ALTER TABLE pin_config ADD COLUMN last_attempt_ms INTEGER NOT NULL DEFAULT 0"
+                    )
+                }
+            }
+
         val migrations: Array<Migration> =
-            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            arrayOf(
+                MIGRATION_1_2,
+                MIGRATION_2_3,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+                MIGRATION_5_6,
+                MIGRATION_6_7,
+                MIGRATION_7_8,
+            )
     }
 }

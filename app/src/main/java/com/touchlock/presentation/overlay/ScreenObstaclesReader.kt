@@ -5,6 +5,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.annotation.RequiresApi
+import androidx.core.view.WindowInsetsCompat
 import kotlin.math.max
 
 /** Reads gesture, status-bar, and cutout obstacles in pixels. Safe on API 26. */
@@ -98,6 +99,9 @@ private fun PxInsets.largest(other: PxInsets): PxInsets =
     )
 
 private fun statusTop(view: View): Int {
-    val resourceId = view.resources.getIdentifier("status_bar_height", "dimen", "android")
-    return if (resourceId > 0) view.resources.getDimensionPixelSize(resourceId) else 0
+    val root = view.rootWindowInsets ?: return 0
+    val insets = WindowInsetsCompat.toWindowInsetsCompat(root, view)
+    return insets
+        .getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout())
+        .top
 }

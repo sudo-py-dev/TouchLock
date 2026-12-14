@@ -58,8 +58,11 @@ class PinConfigDaoTest {
         val dao = database.pinDao()
         val config = PinConfig(appTheme = AppTheme.DARK, appLanguage = AppLanguage.HE)
         dao.upsert(config)
-        dao.updateLockout(4, 20_000L)
-        assertEquals(config.copy(failedAttempts = 4, lockoutUntilMs = 20_000L), dao.getConfig())
+        dao.updateLockout(4, 20_000L, 1_000L)
+        assertEquals(
+            config.copy(failedAttempts = 4, lockoutUntilMs = 20_000L, lastAttemptMs = 1_000L),
+            dao.getConfig(),
+        )
         dao.clearLockout()
         assertEquals(config, dao.getConfig())
     }

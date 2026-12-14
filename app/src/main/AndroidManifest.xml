@@ -12,18 +12,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
-    <!-- ── Query installed apps for whitelist ────────────────────────────── -->
-    <uses-permission
-        android:name="android.permission.QUERY_ALL_PACKAGES"
-        tools:ignore="QueryAllPackagesPermission" />
-
-    <!-- ── Emergency phone call (legal requirement) ───────────────────────── -->
-    <uses-permission android:name="android.permission.CALL_PHONE" />
-    <uses-feature android:name="android.hardware.telephony" android:required="false" />
-
-    <!-- ── Keep screen on / disable keyguard ────────────────────────────── -->
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
+    <!-- Shown while Kid Mode is on, from Android 13. The lock still works if this is denied. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".TouchLockApp"
@@ -55,6 +45,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".presentation.recovery.RecoveryActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.TouchLock.Transparent" />
+
         <service
             android:name=".presentation.overlay.OverlayService"
             android:exported="false"
@@ -81,8 +78,6 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
-                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
 

@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -24,22 +22,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import com.touchlock.R
@@ -67,28 +60,27 @@ import kotlinx.coroutines.launch
 
 private const val MinPinLength = 4
 private const val MaxPinLength = 6
-private const val MaxMathDigits = 2
 
 @Composable
 fun UnlockDialog(
     authMethod: AuthMethod = AuthMethod.PIN,
+    recoveryAvailable: Boolean = false,
     onUnlockSuccess: () -> Unit,
     onCancel: () -> Unit,
+    onRecover: () -> Unit = {},
     onValidatePin: suspend (String) -> PinValidationResult,
 ) {
     var enteredPin by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
+    var verifying by remember { mutableStateOf(false) }
     var lockoutUntil by remember { mutableLongStateOf(0L) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var showMathChallenge by remember { mutableStateOf(false) }
-    var mathNumbers by remember { mutableStateOf(0 to 0) }
-    var mathAnswer by remember { mutableStateOf("") }
-    var mathError by remember { mutableStateOf(false) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
     val shake = rememberShakeOffset(isError) { isError = false }
     val remaining = (lockoutUntil - now).coerceAtLeast(0L)
     val locked = remaining > 0L
+    val secretMethod = if (authMethod == AuthMethod.VOLUME_DOWN) AuthMethod.PIN else authMethod
 
     LaunchedEffect(lockoutUntil) {
         while (lockoutUntil > System.currentTimeMillis()) {
@@ -116,24 +108,26 @@ fun UnlockDialog(
         }
     }
 
-    Box(
-        Modifier.fillMaxSize().focusRequester(focusRequester).focusable().onKeyEvent { event ->
-            if (
-                authMethod == AuthMethod.VOLUME_DOWN &&
-                    event.key == Key.VolumeDown &&
-                    event.type == KeyEventType.KeyDown
-            ) {
-                if (!locked) {
-                    scope.launch {
-                        apply(onValidatePin("voldn"), clearEntry = false)
-                    }
-                }
-                true
-            } else {
-                false
+    fun submit(secret: String, clearEntry: Boolean) {
+        if (verifying || locked) return
+        verifying = true
+        scope.launch {
+            val result = runCatching {
+                onValidatePin(secret)
             }
+                .getOrElse {
+                    PinValidationResult(
+                        isValid = false,
+                        attemptsRemaining = 0,
+                        cooldownUntilMs = null,
+                    )
+                }
+            verifying = false
+            apply(result, clearEntry)
         }
-    ) {
+    }
+
+    Box(Modifier.fillMaxSize().focusRequester(focusRequester).focusable()) {
         Box(
             Modifier.matchParentSize().background(LocalGlassColors.current.scrim).pointerInput(
                 Unit
@@ -159,196 +153,89 @@ fun UnlockDialog(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(Spacing.medium),
                 ) {
-                    if (showMathChallenge) {
-                        AdultProofingChallenge(
-                            mathNumbers = mathNumbers,
-                            mathAnswer = mathAnswer,
-                            isError = mathError,
-                            onDigit = { digit ->
-                                if (mathAnswer.length < MaxMathDigits) {
-                                    mathAnswer += digit
-                                    mathError = false
+                    DialogHeading(
+                        title =
+                            stringResource(
+                                when (secretMethod) {
+                                    AuthMethod.PATTERN -> R.string.unlock_pattern_title
+                                    else -> R.string.parent_pin_title
                                 }
+                            ),
+                        detail = stringResource(R.string.auth_required),
+                        icon =
+                            when (secretMethod) {
+                                AuthMethod.PATTERN -> TouchLockIcons.Gesture
+                                else -> TouchLockIcons.Numbers
                             },
-                            onDelete = {
-                                if (mathAnswer.isNotEmpty()) mathAnswer = mathAnswer.dropLast(1)
-                                mathError = false
-                            },
-                            onConfirm = {
-                                val expected = mathNumbers.first + mathNumbers.second
-                                if (mathAnswer == expected.toString()) {
-                                    onUnlockSuccess()
-                                } else {
-                                    mathError = true
-                                }
-                            },
-                            onCancel = { showMathChallenge = false },
-                        )
-                    } else {
-                        DialogHeading(
-                            title =
+                    )
+                    if (locked) {
+                        val seconds = (remaining / Motion.tick) % 60
+                        val minutes = (remaining / Motion.tick) / 60
+                        ToneBanner(
+                            text =
                                 stringResource(
-                                    when (authMethod) {
-                                        AuthMethod.PIN -> R.string.parent_pin_title
-                                        AuthMethod.PATTERN -> R.string.unlock_pattern_title
-                                        AuthMethod.VOLUME_DOWN -> R.string.volume_control_title
-                                    }
+                                    R.string.too_many_attempts_formatted,
+                                    minutes,
+                                    seconds,
                                 ),
-                            detail = stringResource(R.string.auth_required),
-                            icon =
-                                when (authMethod) {
-                                    AuthMethod.PIN -> TouchLockIcons.Numbers
-                                    AuthMethod.PATTERN -> TouchLockIcons.Gesture
-                                    AuthMethod.VOLUME_DOWN -> TouchLockIcons.VolumeDown
-                                },
+                            content = LocalTextColors.current.error,
                         )
-                        if (locked) {
-                            val seconds = (remaining / Motion.tick) % 60
-                            val minutes = (remaining / Motion.tick) / 60
-                            ToneBanner(
-                                text =
-                                    stringResource(
-                                        R.string.too_many_attempts_formatted,
-                                        minutes,
-                                        seconds,
-                                    ),
-                                content = LocalTextColors.current.error,
+                    }
+                    when (secretMethod) {
+                        AuthMethod.PATTERN ->
+                            PatternLock(
+                                modifier =
+                                    Modifier.widthIn(max = LayoutSize.patternUnlockSize)
+                                        .fillMaxWidth(),
+                                isError = isError,
+                                contentDescription = stringResource(R.string.unlock_pattern_title),
+                                onPatternComplete = { nodes ->
+                                    if (locked || verifying) return@PatternLock
+                                    submit(nodes.joinToString(""), clearEntry = false)
+                                },
                             )
-                        }
-                        when (authMethod) {
-                            AuthMethod.PATTERN ->
-                                PatternLock(
-                                    modifier =
-                                        Modifier.widthIn(max = LayoutSize.patternUnlockSize)
-                                            .fillMaxWidth(),
+                        else -> {
+                            CompositionLocalProvider(
+                                LocalLayoutDirection provides LayoutDirection.Ltr
+                            ) {
+                                PinDots(
+                                    count = MaxPinLength,
+                                    filled = enteredPin.length,
                                     isError = isError,
-                                    contentDescription =
-                                        stringResource(R.string.unlock_pattern_title),
-                                    onPatternComplete = { nodes ->
-                                        if (locked) return@PatternLock
-                                        scope.launch {
-                                            apply(
-                                                onValidatePin(nodes.joinToString("")),
-                                                clearEntry = false,
-                                            )
-                                        }
-                                    },
-                                )
-                            AuthMethod.VOLUME_DOWN ->
-                                Text(
-                                    stringResource(R.string.click_volume_to_unlock),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = LocalTextColors.current.primary,
-                                    textAlign = TextAlign.Center,
-                                )
-                            else -> {
-                                CompositionLocalProvider(
-                                    LocalLayoutDirection provides LayoutDirection.Ltr
-                                ) {
-                                    PinDots(
-                                        count = MaxPinLength,
-                                        filled = enteredPin.length,
-                                        isError = isError,
-                                    )
-                                }
-                                Numpad(
-                                    enabled = !locked,
-                                    confirmEnabled = enteredPin.length >= MinPinLength,
-                                    onDigit = { digit ->
-                                        if (enteredPin.length < MaxPinLength) enteredPin += digit
-                                    },
-                                    onDelete = {
-                                        if (enteredPin.isNotEmpty()) {
-                                            enteredPin = enteredPin.dropLast(1)
-                                        }
-                                    },
-                                    onConfirm = {
-                                        scope.launch {
-                                            apply(onValidatePin(enteredPin), clearEntry = true)
-                                        }
-                                    },
                                 )
                             }
-                        }
-                        DialogActions {
-                            TouchTextButton(
-                                text = stringResource(R.string.forgot_password),
-                                accent = true,
-                                onClick = {
-                                    mathNumbers = (10..30).random() to (10..30).random()
-                                    mathAnswer = ""
-                                    mathError = false
-                                    showMathChallenge = true
+                            Numpad(
+                                enabled = !locked && !verifying,
+                                confirmEnabled = enteredPin.length >= MinPinLength && !verifying,
+                                onDigit = { digit ->
+                                    if (!verifying && enteredPin.length < MaxPinLength) {
+                                        enteredPin += digit
+                                    }
                                 },
-                            )
-                            TouchTextButton(
-                                text = stringResource(R.string.cancel_button),
-                                onClick = onCancel,
+                                onDelete = {
+                                    if (!verifying && enteredPin.isNotEmpty()) {
+                                        enteredPin = enteredPin.dropLast(1)
+                                    }
+                                },
+                                onConfirm = { submit(enteredPin, clearEntry = true) },
                             )
                         }
                     }
+                    DialogActions {
+                        if (recoveryAvailable && !locked && !verifying) {
+                            TouchTextButton(
+                                text = stringResource(R.string.forgot_password),
+                                accent = true,
+                                onClick = onRecover,
+                            )
+                        }
+                        TouchTextButton(
+                            text = stringResource(R.string.cancel_button),
+                            onClick = onCancel,
+                        )
+                    }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun AdultProofingChallenge(
-    mathNumbers: Pair<Int, Int>,
-    mathAnswer: String,
-    isError: Boolean,
-    onDigit: (String) -> Unit,
-    onDelete: () -> Unit,
-    onConfirm: () -> Unit,
-    onCancel: () -> Unit,
-) {
-    Column(
-        Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.large),
-    ) {
-        DialogHeading(
-            title = stringResource(R.string.adult_proofing_title),
-            detail = stringResource(R.string.solve_math),
-            icon = TouchLockIcons.Calculate,
-        )
-        val text = LocalTextColors.current
-        Text(
-            text =
-                stringResource(
-                    R.string.math_question_format,
-                    mathNumbers.first,
-                    mathNumbers.second,
-                ),
-            style = MaterialTheme.typography.headlineMedium,
-            color = text.primary,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = mathAnswer.ifEmpty { stringResource(R.string.challenge_answer) },
-            style = MaterialTheme.typography.headlineSmall,
-            color = if (mathAnswer.isEmpty()) text.secondary else text.primary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (isError) {
-            Text(
-                stringResource(R.string.incorrect_answer),
-                color = text.error,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
-        }
-        Numpad(
-            enabled = true,
-            confirmEnabled = mathAnswer.isNotEmpty(),
-            onDigit = onDigit,
-            onDelete = onDelete,
-            onConfirm = onConfirm,
-        )
-        DialogActions {
-            TouchTextButton(text = stringResource(R.string.cancel_button), onClick = onCancel)
         }
     }
 }

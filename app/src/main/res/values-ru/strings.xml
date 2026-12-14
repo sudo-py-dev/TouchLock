@@ -14,7 +14,6 @@
     <string name="time_remaining">Осталось %1$d мин</string>
     <string name="bedtime_message">Пора спать! До завтра 🌙</string>
     <string name="app_launch_denied">Это приложение не одобрено</string>
-    <string name="device_admin_description">TouchLock требует прав администратора устройства для обеспечения режима киоска и предотвращения обхода блокировки детьми.</string>
 
     <!-- Setup Screen -->
     <string name="system_status">Статус системы</string>
@@ -29,8 +28,6 @@
     <string name="method_pin_sub">4-6 цифр</string>
     <string name="method_pattern">Графический ключ</string>
     <string name="method_pattern_sub">Визуальный путь</string>
-    <string name="method_volume">Громкость</string>
-    <string name="method_volume_sub">Кнопка вниз</string>
     <string name="deactivate_shield">Отключить защиту</string>
     <string name="lock_my_phone">Заблокировать телефон</string>
     <string name="toggle_theme">Сменить тему</string>
@@ -51,10 +48,8 @@
     <string name="patterns_dont_match">Ключи не совпадают. Попробуйте снова.</string>
     <string name="parent_pin_title">Родительский PIN</string>
     <string name="unlock_pattern_title">Графический ключ</string>
-    <string name="volume_control_title">Управление громкостью</string>
     <string name="auth_required">Требуется аутентификация</string>
     <string name="too_many_attempts_formatted">Слишком много попыток. Подождите %1$d:%2$02d</string>
-    <string name="click_volume_to_unlock">Нажмите кнопку уменьшения громкости для разблокировки</string>
     <string name="del_button">УДАЛ</string>
     <string name="ok_button">ОК</string>
 
@@ -67,12 +62,8 @@
     <string name="lock_shield">Включить защиту</string>
     <string name="change_language">Сменить язык</string>
     <string name="forgot_password">Забыли код?</string>
-    <string name="adult_proofing_title">Проверка взрослого</string>
-    <string name="solve_math">Решите, чтобы доказать, что вы взрослый:</string>
-    <string name="math_question_format">%1$d + %2$d = ?</string>
-    <string name="incorrect_answer">Неверный ответ. Попробуйте снова.</string>
     <string name="accessibility_permission">Защита спецвозможностей</string>
-    <string name="accessibility_description">TouchLock использует спецвозможности для блокировки панели уведомлений и кнопок навигации во время активной защиты.</string>
+    <string name="accessibility_description">Пока включён детский режим, TouchLock закрывает шторку уведомлений, если она открылась. На Android 12 и новее приложение только закрывает шторку. На более старых версиях оно нажимает «Назад», чтобы уйти из шторки. Приложение не читает экран.</string>
     <string name="accessibility_not_enabled">Служба спецвозможностей не включена</string>
     <string name="enable_accessibility">Включить спецвозможности</string>
 
@@ -88,12 +79,22 @@
     <string name="about_description">TouchLock блокирует случайные касания во время просмотра видео или работы в другом приложении. Способ разблокировки можно выбрать в настройках.</string>
     <string name="version_label">Версия: %1$s</string>
     <string name="privacy_policy_title">Политика конфиденциальности</string>
-    <string name="privacy_policy_content">В TouchLock мы ценим вашу конфиденциальность. Это приложение не собирает и не передает никакие персональные данные. Все настройки и конфигурации хранятся локально на вашем устройстве. Мы используем службы специальных возможностей исключительно для блокировки элементов системного интерфейса во время активной защиты.</string>
+    <string name="privacy_policy_content">TouchLock хранит PIN или графический ключ только как хеш на этом телефоне. Приложение не собирает, не продаёт и не отправляет личные данные. Нет учётной записи и нет доступа к сети. Если включить специальные возможности, они закрывают шторку уведомлений, пока блокировка включена. На Android 12 и новее это только закрытие шторки. На более старых версиях приложение нажимает «Назад», чтобы уйти из шторки. Экран не читается. «Забыли код» запрашивает PIN, графический ключ или пароль телефона. Отпечаток пальца не принимается. Этот секрет проверяет Android, а TouchLock его не сохраняет. Резервные копии и перенос на другой телефон не включают базу блокировки.</string>
     <string name="terms_of_service_title">Условия использования</string>
-    <string name="terms_of_service_content">Используя TouchLock, вы соглашаетесь с тем, что приложение предоставляется «как есть» без каких-либо гарантий. Разработчики не несут ответственности за любую потерю данных или проблемы с оборудованием, возникшие в результате использования этого приложения. Убедитесь, что у вас настроен метод восстановления (например, PIN-код или графический ключ), чтобы избежать блокировки устройства.</string>
+    <string name="terms_of_service_content">Используя TouchLock, вы соглашаетесь с тем, что приложение предоставляется «как есть» без каких-либо гарантий. Разработчики не несут ответственности за любую потерю данных или проблемы с оборудованием, возникшие в результате использования этого приложения. Задайте PIN или графический ключ до включения блокировки. Если вы его забудете, можно использовать PIN, графический ключ или пароль телефона, когда они заданы. Отпечаток пальца не принимается.</string>
     <string name="licenses_title">Лицензии на ПО с открытым исходным кодом</string>
     <string name="app_license_title">Лицензия TouchLock</string>
     <string name="close_button">Закрыть</string>
     <string name="navigate_back">Назад</string>
-    <string name="challenge_answer">Ответ</string>
+    <string name="lock_needs_secret">Задайте PIN или графический ключ, прежде чем включать блокировку.</string>
+    <string name="accessibility_disclosure_title">Спецвозможности для детского режима</string>
+    <string name="accessibility_disclosure_body">Пока блокировка включена, TouchLock может закрывать шторку уведомлений, чтобы ребёнок не открыл быстрые настройки сверху экрана. Для этого Android просит включить службу спецвозможностей. TouchLock не читает экран и не видит пароли. На Android 12 и новее приложение только закрывает шторку. На более старых версиях оно нажимает «Назад», чтобы уйти из шторки. Это можно выключить позже в настройках Android. Блокировка работает и без этой службы.</string>
+    <string name="accessibility_disclosure_continue">Перейти в настройки</string>
+    <string name="accessibility_disclosure_dismiss">Не сейчас</string>
+    <string name="volume_shortcut_title">Кнопка громкости</string>
+    <string name="volume_shortcut_detail">Когда это включено, уменьшение громкости открывает экран кода. Само по себе это телефон не разблокирует.</string>
+    <string name="recovery_title">Подтвердите, что это вы</string>
+    <string name="recovery_detail">Введите PIN, графический ключ или пароль этого телефона. Отпечаток пальца не принимается.</string>
+    <string name="notification_permission">Уведомление о блокировке</string>
+    <string name="notification_permission_needed">Разрешите уведомление детского режима, чтобы было видно, что блокировка включена.</string>
 </resources>

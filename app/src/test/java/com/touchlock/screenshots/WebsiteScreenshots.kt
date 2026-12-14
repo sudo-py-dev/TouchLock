@@ -218,14 +218,6 @@ private fun UnlockMethodScreen() {
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {},
                         )
-                        AuthChip(
-                            isSelected = false,
-                            icon = TouchLockIcons.VolumeDown,
-                            label = stringResource(R.string.method_volume),
-                            subLabel = stringResource(R.string.method_volume_sub),
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {},
-                        )
                     }
                 }
             }

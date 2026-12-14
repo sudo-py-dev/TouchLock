@@ -1,6 +1,7 @@
 package com.touchlock
 
 import android.app.Application
+import com.touchlock.data.security.LegacySecretPrefs
 import dagger.hilt.android.HiltAndroidApp
 
 /**
@@ -9,13 +10,8 @@ import dagger.hilt.android.HiltAndroidApp
  */
 @HiltAndroidApp
 class TouchLockApp : Application() {
-    companion object {
-        lateinit var instance: TouchLockApp
-            private set
-    }
-
     override fun onCreate() {
         super.onCreate()
-        instance = this
+        LegacySecretPrefs.delete(this)
     }
 }

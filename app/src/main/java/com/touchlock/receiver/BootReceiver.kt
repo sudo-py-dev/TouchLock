@@ -3,27 +3,45 @@ package com.touchlock.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
+import com.touchlock.data.repository.PinRepository
 import com.touchlock.presentation.overlay.OverlayService
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
- * Automatically restarts the OverlayService when the device boots (if it was active before the
- * reboot).
+ * Restarts the overlay after a normal boot only when the lock was still on. QUICKBOOT_POWERON is
+ * not a protected broadcast, so it is ignored. The app is not direct-boot aware, so locked-boot is
+ * ignored too.
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (
-            intent.action == Intent.ACTION_BOOT_COMPLETED ||
-                intent.action == Intent.ACTION_LOCKED_BOOT_COMPLETED ||
-                intent.action == "android.intent.action.QUICKBOOT_POWERON"
-        ) {
-            // Because OverlayService intercepts touches, we don't strictly persist its state.
-            // In a production app, we would read a SharedPreference value here to determine
-            // if we should start it automatically. Let's just assume we want it to start on boot
-            // if we have SYSTEM_ALERT_WINDOW permissions.
-
-            if (android.provider.Settings.canDrawOverlays(context)) {
-                OverlayService.start(context)
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val pending = goAsync()
+        val repository =
+            EntryPointAccessors.fromApplication(
+                    context.applicationContext,
+                    BootEntryPoint::class.java,
+                )
+                .pinRepository()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                restoreOverlayAfterBoot(
+                    readShield = { repository.isShieldPersisted() },
+                    canDrawOverlays = { Settings.canDrawOverlays(context) },
+                    startOverlay = { OverlayService.start(context) },
+                )
+            } finally {
+                pending.finish()
             }
         }
     }
+}
+
+@dagger.hilt.EntryPoint
+@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+interface BootEntryPoint {
+    fun pinRepository(): PinRepository
 }

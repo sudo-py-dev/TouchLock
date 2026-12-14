@@ -7,6 +7,7 @@ import android.view.View
 import android.view.WindowManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowInsetsCompat
 
 data class WindowInsetsData(
     val top: Dp = Spacing.none,
@@ -39,16 +40,22 @@ object ViewContextWrapper {
             val rect = Rect()
             view.getWindowVisibleDisplayFrame(rect)
             val density = context.resources.displayMetrics.density
-            val statusBarHeight = getStatusBarHeight(context)
+            val root = view.rootWindowInsets
+            val statusBarHeight =
+                if (root == null) {
+                    0
+                } else {
+                    WindowInsetsCompat.toWindowInsetsCompat(root, view)
+                        .getInsets(
+                            WindowInsetsCompat.Type.statusBars() or
+                                WindowInsetsCompat.Type.displayCutout()
+                        )
+                        .top
+                }
             WindowInsetsData(
                 top = (statusBarHeight / density).dp,
                 bottom = Spacing.none,
             )
         }
-    }
-
-    private fun getStatusBarHeight(context: Context): Int {
-        val resourceId = context.resources.getIdentifier("status_bar_height", "dimen", "android")
-        return if (resourceId > 0) context.resources.getDimensionPixelSize(resourceId) else 0
     }
 }

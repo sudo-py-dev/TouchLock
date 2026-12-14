@@ -14,7 +14,6 @@
     <string name="time_remaining">%1$d min left</string>
     <string name="bedtime_message">Bedtime! See you tomorrow 🌙</string>
     <string name="app_launch_denied">This app is not approved</string>
-    <string name="device_admin_description">TouchLock needs Device Admin to enforce kiosk mode and prevent children from bypassing the lock screen.</string>
 
     <!-- Setup Screen -->
     <string name="system_status">System Status</string>
@@ -29,8 +28,6 @@
     <string name="method_pin_sub">4-6 digits</string>
     <string name="method_pattern">Pattern</string>
     <string name="method_pattern_sub">Visual path</string>
-    <string name="method_volume">Volume</string>
-    <string name="method_volume_sub">Click down</string>
     <string name="deactivate_shield">Deactivate Shield</string>
     <string name="lock_my_phone">Lock My Phone</string>
     <string name="toggle_theme">Toggle Theme</string>
@@ -51,10 +48,8 @@
     <string name="patterns_dont_match">Patterns don\'t match. Try again.</string>
     <string name="parent_pin_title">Parent PIN</string>
     <string name="unlock_pattern_title">Unlock Pattern</string>
-    <string name="volume_control_title">Volume Control</string>
     <string name="auth_required">Authentication required</string>
     <string name="too_many_attempts_formatted">Too many attempts. Wait %1$d:%2$02d</string>
-    <string name="click_volume_to_unlock">Click Volume Down button to unlock</string>
     <string name="del_button">DEL</string>
     <string name="ok_button">OK</string>
 
@@ -67,12 +62,8 @@
     <string name="lock_shield">Lock Shield</string>
     <string name="change_language">Change Language</string>
     <string name="forgot_password">Forgot Code?</string>
-    <string name="adult_proofing_title">Adult Proofing</string>
-    <string name="solve_math">Solve this to prove you are an adult:</string>
-    <string name="math_question_format">%1$d + %2$d = ?</string>
-    <string name="incorrect_answer">Incorrect answer. Try again.</string>
     <string name="accessibility_permission">Accessibility Protection</string>
-    <string name="accessibility_description">TouchLock uses accessibility to block status bar expansion and navigation buttons during active protection.</string>
+    <string name="accessibility_description">While Kid Mode is on, TouchLock closes the notification shade if it opens. On Android 12 and newer it only dismisses the shade. On older versions it presses Back to leave the shade. It does not read the screen.</string>
     <string name="accessibility_not_enabled">Accessibility Service not enabled</string>
     <string name="enable_accessibility">Enable Accessibility</string>
 
@@ -88,12 +79,22 @@
     <string name="about_description">TouchLock blocks accidental touches while you watch videos or use another app. Choose how to unlock it in Setup.</string>
     <string name="version_label">Version: %1$s</string>
     <string name="privacy_policy_title">Privacy Policy</string>
-    <string name="privacy_policy_content">At TouchLock, we value your privacy. This app does not collect or transmit any personal data. All settings and configurations are stored locally on your device. We use accessibility services solely to block system UI elements during active protection.</string>
+    <string name="privacy_policy_content">TouchLock stores the lock PIN or pattern only as a hash on this phone. It does not collect, sell, or send personal data. There is no account and no network connection. If you turn on accessibility, it closes the notification shade while the lock is on. On Android 12 and newer that only dismisses the shade. On older versions it presses Back to leave the shade. It does not read the screen. Forgot code asks for this phone\'s PIN, pattern, or password. A fingerprint is not accepted. Android checks that secret and TouchLock does not save it. Backups and phone-to-phone transfer do not include the lock database.</string>
     <string name="terms_of_service_title">Terms of Service</string>
-    <string name="terms_of_service_content">By using TouchLock, you agree that the app is provided \"as is\" without warranty. The developers are not liable for any data loss or hardware issues resulting from the use of this app. Ensure you have a recovery method configured (like the PIN or Pattern) to avoid being locked out of your device.</string>
+    <string name="terms_of_service_content">By using TouchLock, you agree that the app is provided \"as is\" without warranty. The developers are not liable for any data loss or hardware issues resulting from the use of this app. Set a PIN or pattern before turning the lock on. If you forget it, you can use this phone\'s PIN, pattern, or password when one is set. A fingerprint is not accepted.</string>
     <string name="licenses_title">Open Source Licenses</string>
     <string name="app_license_title">TouchLock License</string>
     <string name="close_button">Close</string>
     <string name="navigate_back">Back</string>
-    <string name="challenge_answer">Answer</string>
+    <string name="lock_needs_secret">Set a PIN or pattern before you can turn the lock on.</string>
+    <string name="accessibility_disclosure_title">Accessibility for Kid Mode</string>
+    <string name="accessibility_disclosure_body">TouchLock can close the notification shade while the lock is on, so a child cannot open quick settings from the top of the screen. Android asks you to turn on an accessibility service for that. TouchLock does not read what is on the screen and does not see passwords. On Android 12 and newer it only dismisses the shade. On older versions it presses Back to leave the shade. You can turn this off later in Android settings. The lock still works if you skip this.</string>
+    <string name="accessibility_disclosure_continue">Continue to Settings</string>
+    <string name="accessibility_disclosure_dismiss">Not now</string>
+    <string name="volume_shortcut_title">Volume button</string>
+    <string name="volume_shortcut_detail">When this is on, volume down opens the code screen. It does not unlock the phone by itself.</string>
+    <string name="recovery_title">Confirm it is you</string>
+    <string name="recovery_detail">Enter this phone\'s PIN, pattern, or password. A fingerprint is not accepted.</string>
+    <string name="notification_permission">Lock notification</string>
+    <string name="notification_permission_needed">Allow the Kid Mode notification so you can see that the lock is on.</string>
 </resources>

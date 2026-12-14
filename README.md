@@ -36,16 +36,16 @@ Clean Architecture
 app/
 ├── data/
 │   ├── local/          # Room DB (AppDatabase, PinConfig entity)
-│   └── repository/     # PinRepository (BCrypt + EncryptedSharedPrefs)
+│   └── repository/     # PinRepository (BCrypt hash in Room only)
 ├── domain/
 │   ├── model/          # Pure Kotlin domain models
 │   └── usecase/        # ValidatePinUseCase
 ├── presentation/
-│   ├── overlay/        # OverlayService, InvisibleOverlay, UnlockDialog, UnlockTriggerDetector
+│   ├── overlay/        # OverlayService, InvisibleOverlay, UnlockDialog
 │   ├── setup/          # SetupActivity, SetupViewModel, SetupScreen
 │   └── theme/          # Color.kt, Type.kt, Theme.kt (Material 3)
 ├── receiver/
-│   └── BootReceiver.kt # Restarts OverlayService on boot if permissions exist
+│   └── BootReceiver.kt # Restarts OverlayService after boot only if the lock was on
 └── di/
     └── AppModule.kt    # Hilt modules for Room, repositories, and use-cases
 ```
@@ -61,7 +61,7 @@ app/
 | Overlay      | WindowManager TYPE_APPLICATION_OVERLAY   | —           |
 | DI           | Hilt                                     | 2.61        |
 | Database     | Room                                     | 2.8.5       |
-| PIN Security | jBCrypt (cost 12) + EncryptedSharedPrefs | 0.4 / 1.0.0 |
+| PIN Security | jBCrypt (cost 12) in Room                | 0.4         |
 | Tests        | JUnit 4                                  | —           |
 | Build        | AGP 9.1.1, Kotlin 2.2.10, KSP 2.3.15, Gradle 9.9.3 | —      |
 
@@ -73,7 +73,7 @@ app/
 
 - Android Studio Panda 3 (2025.3.3) or newer
 - JDK 17
-- Android SDK 37 (compileSdk; targetSdk stays 35)
+- Android SDK 37 (compileSdk; targetSdk 36)
 - Minimum device: Android 8.0 (API 26)
 
 ### Build Debug APK
@@ -112,10 +112,11 @@ Dependabot is configured to propose Gradle and GitHub Actions version updates we
 
 | Threat              | Mitigation                                                   |
 | ------------------- | ------------------------------------------------------------ |
-| Raw PIN storage     | BCrypt hash (cost 12) + EncryptedSharedPreferences           |
-| Brute-force PIN     | 3-attempt lockout → exponential backoff (30s, 60s, 120s…)    |
-| Cloud backup of PIN | Excluded in `backup_rules.xml` + `data_extraction_rules.xml` |
-| Crash bypass        | `START_STICKY` service + `BootReceiver` auto-restart         |
+| Raw PIN storage     | BCrypt hash (cost 12) in the Room database only              |
+| Brute-force PIN     | 4 wrong attempts, then 30s, 60s, 120s… capped at about 8.5 hours |
+| Cloud backup of PIN | `touchlock_overlay.db` excluded from backup and device transfer |
+| Crash bypass        | The lock is saved before the overlay appears and restored only if it was on |
+| Forgotten code      | The phone's own screen lock, subject to the same wait. No math puzzle |
 
 ---
 

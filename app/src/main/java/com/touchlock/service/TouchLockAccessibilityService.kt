@@ -1,10 +1,11 @@
 package com.touchlock.service
 
 import android.accessibilityservice.AccessibilityService
-import android.content.Intent
+import android.os.Build
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import com.touchlock.data.repository.PinRepository
+import com.touchlock.presentation.recovery.RecoveryBroker
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +19,8 @@ import kotlinx.coroutines.launch
 class TouchLockAccessibilityService : AccessibilityService() {
 
     @Inject lateinit var pinRepository: PinRepository
+
+    @Inject lateinit var recoveryBroker: RecoveryBroker
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var isShieldActive = false
@@ -34,18 +37,14 @@ class TouchLockAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (!isShieldActive) return
 
-        // Detect if notification shade or recent apps are opened
-        if (
-            event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
-                event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
-        ) {
-            val packageName = event.packageName?.toString() ?: ""
-            if (packageName == "com.android.systemui") {
-                // If it's system UI (shade, recents, etc), we try to close it
-                performGlobalAction(GLOBAL_ACTION_BACK)
-                // For some devices, multiple backs are needed or a home action
-                // performGlobalAction(GLOBAL_ACTION_HOME) // Optional: might be too intrusive
-            }
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        val packageName = event.packageName?.toString() ?: return
+        if (packageName != "com.android.systemui") return
+        when (shadeAction(Build.VERSION.SDK_INT, event.className, recoveryBroker.inProgress)) {
+            ShadeAction.NONE -> Unit
+            ShadeAction.DISMISS_SHADE ->
+                performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+            ShadeAction.BACK -> performGlobalAction(GLOBAL_ACTION_BACK)
         }
     }
 

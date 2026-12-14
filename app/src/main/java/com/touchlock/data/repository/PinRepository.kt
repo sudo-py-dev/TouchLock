@@ -1,169 +1,186 @@
 package com.touchlock.data.repository
 
-import android.content.Context
-import android.content.SharedPreferences
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
 import com.touchlock.data.local.dao.PinDao
 import com.touchlock.data.local.entity.PinConfig
+import com.touchlock.data.security.DeviceCredentialChecker
+import com.touchlock.data.security.SecretHasher
+import com.touchlock.data.security.TimeSource
 import com.touchlock.domain.model.AuthMethod
 import com.touchlock.domain.model.PinValidationResult
 import com.touchlock.domain.model.UnlockSecrets
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.mindrot.jbcrypt.BCrypt
 
 /**
- * Repository managing all parent-PIN operations with security guarantees:
- * - PIN is BCrypt-hashed (cost factor 12) — raw PIN is never persisted
- * - Lockout: 3 wrong attempts → exponential backoff (30s, 60s, 120s…)
- * - EncryptedSharedPreferences used for PIN hash ← belt-and-suspenders (Room DB itself is not
- *   encrypted, but the hash is crypto-safe regardless)
+ * Parent secrets live only as BCrypt hashes in Room. One mutex wraps each check so a slow hash
+ * cannot be outrun, and failed attempts are incremented in SQL rather than read-modify-write.
  */
 @Singleton
 class PinRepository
 @Inject
 constructor(
     private val pinDao: PinDao,
-    @ApplicationContext private val context: Context,
+    private val deviceCredentials: DeviceCredentialChecker,
+    private val hasher: SecretHasher,
+    private val clock: TimeSource,
 ) {
 
-    companion object {
-        private const val BCRYPT_ROUNDS = 12
-        private const val MAX_ATTEMPTS = 4
-        private const val BASE_LOCKOUT_MS = 30_000L // 30 seconds
-        private const val PREF_FILE = "touchlock_secure"
-        private const val KEY_PIN_HASH = "pin_hash"
-        private const val KEY_PATTERN_HASH = "pattern_hash"
-        private const val VOLUME_CODE = "voldn"
-    }
+    private val authMutex = Mutex()
 
-    /** Lazily initialised EncryptedSharedPreferences (belt-and-suspenders storage). */
-    private val securePrefs: SharedPreferences by lazy {
-        val masterKey =
-            MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
-        EncryptedSharedPreferences.create(
-            context,
-            PREF_FILE,
-            masterKey,
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-        )
-    }
-
-    private val _isShieldActiveFlow = kotlinx.coroutines.flow.MutableStateFlow(false)
-    val isShieldActiveFlow: kotlinx.coroutines.flow.StateFlow<Boolean> = _isShieldActiveFlow
-
-    fun setShieldActive(active: Boolean) {
-        _isShieldActiveFlow.value = active
-    }
+    private val shieldMemory = MutableStateFlow(false)
+    val isShieldActiveFlow: StateFlow<Boolean> = shieldMemory
 
     val unlockSecretsFlow: Flow<UnlockSecrets> =
         pinDao.observeConfig().map { it.toSecrets().repaired() }
 
     val isPinSetFlow: Flow<Boolean> = pinDao.observeConfig().map { it?.isPinSet == true }
 
-    /** Returns true if a PIN has been configured by the parent. */
-    suspend fun isPinSet(): Boolean =
-        withContext(Dispatchers.IO) {
-            pinDao.getConfig()?.isPinSet == true
+    val lockoutUntilFlow: Flow<Long> = pinDao.observeConfig().map { it?.lockoutUntilMs ?: 0L }
+
+    val volumeShortcutFlow: Flow<Boolean> =
+        pinDao.observeConfig().map { it?.volumeShortcut == true }
+
+    val authMethodFlow: Flow<AuthMethod> = unlockSecretsFlow.map { it.active }
+
+    val themeSelectionFlow: Flow<com.touchlock.domain.model.AppTheme> =
+        pinDao.observeConfig().map { it?.appTheme ?: com.touchlock.domain.model.AppTheme.SYSTEM }
+
+    val languageSelectionFlow: Flow<com.touchlock.domain.model.AppLanguage> =
+        pinDao.observeConfig().map {
+            it?.appLanguage ?: com.touchlock.domain.model.AppLanguage.SYSTEM
         }
+
+    /**
+     * Forgot-code is offered only when the phone has its own screen lock and we are not locked out.
+     */
+    fun recoveryOffered(lockoutUntilMs: Long, nowMs: Long = clock.nowMs()): Boolean =
+        deviceCredentials.isDeviceSecure() && lockoutUntilMs <= nowMs
+
+    suspend fun isPinSet(): Boolean =
+        withContext(Dispatchers.IO) { pinDao.getConfig()?.isPinSet == true }
+
+    suspend fun isShieldPersisted(): Boolean =
+        withContext(Dispatchers.IO) { pinDao.getConfig()?.shieldActive == true }
+
+    /**
+     * Writes the shield flag before the overlay is shown. Clearing memory in [clearShieldMemory]
+     * does not touch this flag, so process death does not turn the lock off.
+     */
+    suspend fun setShieldPersisted(active: Boolean) =
+        withContext(Dispatchers.IO) {
+            ensureRow()
+            pinDao.updateShieldActive(active)
+            shieldMemory.value = active
+        }
+
+    /**
+     * Turns the persisted shield on only when a PIN or pattern is already saved. Returns false
+     * without writing when there is nothing to unlock with.
+     */
+    suspend fun engagePersistedShield(): Boolean =
+        withContext(Dispatchers.IO) {
+            val existing = pinDao.getConfig()?.toSecrets()?.repaired() ?: return@withContext false
+            if (!existing.isUsable()) return@withContext false
+            pinDao.updateShieldActive(true)
+            shieldMemory.value = true
+            true
+        }
+
+    suspend fun restoreShield(): Boolean =
+        withContext(Dispatchers.IO) {
+            val active = pinDao.getConfig()?.shieldActive == true
+            shieldMemory.value = active
+            active
+        }
+
+    /** Stops the accessibility guard when the service dies without treating that as an unlock. */
+    fun clearShieldMemory() {
+        shieldMemory.value = false
+    }
 
     /**
      * Saves a PIN or pattern and, when [activate] is true, makes that method current in the same
-     * write. Cancelling setup never calls this, so the previous method stays active.
+     * transaction. Cancelling setup never calls this, so the previous method stays active.
      */
     suspend fun saveSecret(method: AuthMethod, rawSecret: String, activate: Boolean) =
-        withContext(Dispatchers.IO) {
-            require(method == AuthMethod.PIN || method == AuthMethod.PATTERN) {
-                "Volume has no secret"
-            }
-            require(acceptableSecret(method, rawSecret)) { "Secret does not match the method" }
-            val hash = BCrypt.hashpw(rawSecret, BCrypt.gensalt(BCRYPT_ROUNDS))
-            val existing = pinDao.getConfig() ?: PinConfig()
-            val keptMethod = if (activate) method else existing.toSecrets().repaired().active
-            val updated =
-                when (method) {
-                    AuthMethod.PIN ->
-                        existing.copy(
-                            pinHash = hash,
-                            isPinSet = true,
-                            failedAttempts = 0,
-                            lockoutUntilMs = 0L,
-                            authMethod = keptMethod,
-                        )
-                    else ->
-                        existing.copy(
-                            patternHash = hash,
-                            isPatternSet = true,
-                            failedAttempts = 0,
-                            lockoutUntilMs = 0L,
-                            authMethod = keptMethod,
-                        )
+        authMutex.withLock {
+            withContext(Dispatchers.IO) {
+                require(method == AuthMethod.PIN || method == AuthMethod.PATTERN) {
+                    "Volume has no secret"
                 }
-            pinDao.upsert(updated)
-            val key = if (method == AuthMethod.PIN) KEY_PIN_HASH else KEY_PATTERN_HASH
-            securePrefs.edit().putString(key, hash).apply()
+                require(acceptableSecret(method, rawSecret)) { "Secret does not match the method" }
+                pinDao.saveSecretHash(method, hasher.hash(rawSecret), activate)
+            }
         }
 
-    /**
-     * Switches to a method that is already usable. Refuses a secret method with no saved secret.
-     */
+    /** Switches to a secret method that is already saved. Volume cannot be the lock. */
     suspend fun activate(method: AuthMethod) =
         withContext(Dispatchers.IO) {
-            val existing = pinDao.getConfig()
-            val secrets =
-                existing?.toSecrets() ?: UnlockSecrets(AuthMethod.VOLUME_DOWN, false, false)
-            val allowed = method == AuthMethod.VOLUME_DOWN || secrets.hasSecret(method)
-            if (!allowed) return@withContext
-            if (existing == null) {
-                pinDao.upsert(PinConfig(authMethod = method))
-            } else if (existing.authMethod != method) {
+            if (method == AuthMethod.VOLUME_DOWN) return@withContext
+            val existing = pinDao.getConfig() ?: return@withContext
+            if (!existing.toSecrets().hasSecret(method)) return@withContext
+            if (existing.authMethod != method) {
                 pinDao.updateAuthMethod(method)
             }
+        }
+
+    /** Volume down may open the code screen only after a PIN or pattern exists. */
+    suspend fun setVolumeShortcut(enabled: Boolean) =
+        withContext(Dispatchers.IO) {
+            val existing = pinDao.getConfig() ?: return@withContext
+            val allowed = existing.toSecrets().hasAnySecret()
+            pinDao.updateVolumeShortcut(enabled && allowed)
         }
 
     /** Rewrites a stored method that has no secret so restart cannot lock with it. */
     suspend fun repairIfUnusable() =
         withContext(Dispatchers.IO) {
             val existing = pinDao.getConfig() ?: return@withContext
-            val repaired = existing.toSecrets().repaired()
+            val secrets = existing.toSecrets()
+            val repaired = secrets.repaired()
             if (repaired.active != existing.authMethod) {
                 pinDao.updateAuthMethod(repaired.active)
             }
+            if (existing.volumeShortcut && !secrets.hasAnySecret()) {
+                pinDao.updateVolumeShortcut(false)
+            }
         }
 
-    /**
-     * Validates the supplied raw PIN. Handles lockout counting and exponential backoff internally.
-     *
-     * @return [PinValidationResult] describing success, remaining attempts, or active lockout.
-     */
-    suspend fun validatePin(rawPin: String): PinValidationResult =
+    suspend fun validatePin(rawPin: String): PinValidationResult = authMutex.withLock {
         withContext(Dispatchers.IO) {
-            val config = pinDao.getConfig()
-            if (config == null) {
-                return@withContext if (rawPin == VOLUME_CODE) {
-                    PinValidationResult(
-                        isValid = true,
-                        attemptsRemaining = MAX_ATTEMPTS,
-                        cooldownUntilMs = null,
-                    )
-                } else {
-                    PinValidationResult(
-                        isValid = false,
-                        attemptsRemaining = MAX_ATTEMPTS,
-                        cooldownUntilMs = null,
-                    )
+            runCatching { validateBody(rawPin) }
+                .getOrElse {
+                    runCatching { recordFailure() }
+                        .getOrElse {
+                            PinValidationResult(
+                                isValid = false,
+                                attemptsRemaining = 0,
+                                cooldownUntilMs = null,
+                            )
+                        }
                 }
-            }
+        }
+    }
 
-            // Check active lockout
-            val now = System.currentTimeMillis()
+    /**
+     * Device-credential recovery. Refuses when the phone has no screen lock, when no TouchLock
+     * secret exists, or while the same lockout as a wrong PIN is active.
+     */
+    suspend fun confirmDeviceRecovery(): PinValidationResult = authMutex.withLock {
+        withContext(Dispatchers.IO) {
+            if (!deviceCredentials.isDeviceSecure()) {
+                return@withContext refused()
+            }
+            val config = pinDao.getConfig() ?: return@withContext refused()
+            val now = clock.nowMs()
             if (config.lockoutUntilMs > now) {
                 return@withContext PinValidationResult(
                     isValid = false,
@@ -171,65 +188,21 @@ constructor(
                     cooldownUntilMs = config.lockoutUntilMs,
                 )
             }
-
-            val method = config.toSecrets().repaired().active
-            if (method == AuthMethod.VOLUME_DOWN) {
-                if (rawPin == VOLUME_CODE) {
-                    pinDao.clearLockout()
-                    return@withContext PinValidationResult(
-                        isValid = true,
-                        attemptsRemaining = MAX_ATTEMPTS,
-                        cooldownUntilMs = null,
-                    )
-                }
-                return@withContext recordFailure(config)
+            if (!config.toSecrets().hasAnySecret()) {
+                return@withContext refused()
             }
-
-            val saved =
-                method == AuthMethod.PIN && config.isPinSet ||
-                    method == AuthMethod.PATTERN && config.isPatternSet
-            if (!saved) {
-                return@withContext PinValidationResult(
-                    isValid = false,
-                    attemptsRemaining = MAX_ATTEMPTS,
-                    cooldownUntilMs = null,
-                )
-            }
-
-            val prefKey = if (method == AuthMethod.PIN) KEY_PIN_HASH else KEY_PATTERN_HASH
-            val roomHash = if (method == AuthMethod.PIN) config.pinHash else config.patternHash
-            val storedHash = securePrefs.getString(prefKey, null) ?: roomHash
-            val isValid =
-                storedHash.isNotBlank() &&
-                    runCatching { BCrypt.checkpw(rawPin, storedHash) }.getOrDefault(false)
-
-            if (isValid) {
-                // Reset failure counter
-                pinDao.clearLockout()
-                return@withContext PinValidationResult(
-                    isValid = true,
-                    attemptsRemaining = MAX_ATTEMPTS,
-                    cooldownUntilMs = null,
-                )
-            }
-
-            recordFailure(config)
+            pinDao.clearLockout()
+            PinValidationResult(
+                isValid = true,
+                attemptsRemaining = MAX_ATTEMPTS,
+                cooldownUntilMs = null,
+            )
         }
-
-    val authMethodFlow: Flow<AuthMethod> = unlockSecretsFlow.map { it.active }
+    }
 
     suspend fun getAuthMethod(): AuthMethod =
         withContext(Dispatchers.IO) {
-            pinDao.getConfig()?.toSecrets()?.repaired()?.active ?: AuthMethod.VOLUME_DOWN
-        }
-
-    val themeSelectionFlow: kotlinx.coroutines.flow.Flow<com.touchlock.domain.model.AppTheme> =
-        pinDao.observeConfig().map { it?.appTheme ?: com.touchlock.domain.model.AppTheme.SYSTEM }
-
-    val languageSelectionFlow:
-        kotlinx.coroutines.flow.Flow<com.touchlock.domain.model.AppLanguage> =
-        pinDao.observeConfig().map {
-            it?.appLanguage ?: com.touchlock.domain.model.AppLanguage.SYSTEM
+            pinDao.getConfig()?.toSecrets()?.repaired()?.active ?: AuthMethod.PIN
         }
 
     suspend fun setThemeSelection(theme: com.touchlock.domain.model.AppTheme) =
@@ -252,21 +225,70 @@ constructor(
             }
         }
 
-    private suspend fun recordFailure(config: PinConfig): PinValidationResult {
-        val newAttempts = config.failedAttempts + 1
+    private suspend fun validateBody(rawPin: String): PinValidationResult {
+        val config = pinDao.getConfig() ?: return refused()
+        val now = clock.nowMs()
+        if (config.lockoutUntilMs > now) {
+            return PinValidationResult(
+                isValid = false,
+                attemptsRemaining = 0,
+                cooldownUntilMs = config.lockoutUntilMs,
+            )
+        }
+        val method = config.toSecrets().repaired().active
+        val saved =
+            method == AuthMethod.PIN && config.isPinSet ||
+                method == AuthMethod.PATTERN && config.isPatternSet
+        if (!saved) return refused()
+        val storedHash = if (method == AuthMethod.PIN) config.pinHash else config.patternHash
+        if (hasher.matches(rawPin, storedHash)) {
+            pinDao.clearLockout()
+            return PinValidationResult(
+                isValid = true,
+                attemptsRemaining = MAX_ATTEMPTS,
+                cooldownUntilMs = null,
+            )
+        }
+        return recordFailure()
+    }
+
+    private suspend fun recordFailure(): PinValidationResult {
+        pinDao.incrementFailedAttempts()
+        val updated = pinDao.getConfig() ?: return refused()
+        val attempts = updated.failedAttempts
+        val now = clock.nowMs()
         val lockoutUntil =
-            if (newAttempts >= MAX_ATTEMPTS) {
-                val multiplier = 1L shl (newAttempts - MAX_ATTEMPTS)
-                System.currentTimeMillis() + BASE_LOCKOUT_MS * multiplier
+            if (attempts >= MAX_ATTEMPTS) {
+                val shift = (attempts - MAX_ATTEMPTS).coerceIn(0, MAX_LOCKOUT_SHIFT)
+                now + BASE_LOCKOUT_MS * (1L shl shift)
             } else {
                 0L
             }
-        pinDao.updateLockout(newAttempts, lockoutUntil)
+        pinDao.updateLockout(attempts, lockoutUntil, now)
         return PinValidationResult(
             isValid = false,
-            attemptsRemaining = (MAX_ATTEMPTS - newAttempts).coerceAtLeast(0),
-            cooldownUntilMs = if (lockoutUntil > 0) lockoutUntil else null,
+            attemptsRemaining = (MAX_ATTEMPTS - attempts).coerceAtLeast(0),
+            cooldownUntilMs = if (lockoutUntil > 0L) lockoutUntil else null,
         )
+    }
+
+    private suspend fun ensureRow() {
+        if (pinDao.getConfig() == null) {
+            pinDao.upsert(PinConfig())
+        }
+    }
+
+    private fun refused(): PinValidationResult =
+        PinValidationResult(
+            isValid = false,
+            attemptsRemaining = MAX_ATTEMPTS,
+            cooldownUntilMs = null,
+        )
+
+    private companion object {
+        const val MAX_ATTEMPTS = 4
+        const val MAX_LOCKOUT_SHIFT = 10
+        const val BASE_LOCKOUT_MS = 30_000L
     }
 }
 
@@ -279,7 +301,7 @@ private fun acceptableSecret(method: AuthMethod, raw: String): Boolean =
 
 private fun PinConfig?.toSecrets(): UnlockSecrets =
     if (this == null) {
-        UnlockSecrets(AuthMethod.VOLUME_DOWN, pinSaved = false, patternSaved = false)
+        UnlockSecrets(AuthMethod.PIN, pinSaved = false, patternSaved = false)
     } else {
         UnlockSecrets(
             active = authMethod,

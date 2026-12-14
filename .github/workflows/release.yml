@@ -35,6 +35,8 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager --install 'platforms;android-37.0' 'build-tools;36.0.0' 'platform-tools'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - name: Run JVM unit tests
+        run: bash ./gradlew --no-daemon testDebugUnitTest
       - name: Decode release keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -48,7 +50,6 @@ jobs:
           printf '%s' "${RELEASE_KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 -d > "${keystore}"
           test -s "${keystore}"
           chmod 600 "${keystore}"
-          echo "RELEASE_KEYSTORE_PATH=${keystore}" >> "${GITHUB_ENV}"
       - name: Resolve release tag
         id: tag
         env:
@@ -68,10 +69,9 @@ jobs:
               ;;
           esac
           echo "name=${tag}" >> "${GITHUB_OUTPUT}"
-      - name: Run JVM unit tests
-        run: bash ./gradlew --no-daemon testDebugUnitTest
       - name: Build signed release APK and AAB
         env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/touchlock-release.jks
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
@@ -81,6 +81,7 @@ jobs:
             echo "Release signing secrets are incomplete"
             exit 1
           fi
+          test -s "${RELEASE_KEYSTORE_PATH}"
           bash ./gradlew --no-daemon --no-configuration-cache assembleRelease bundleRelease
       - name: Verify signature and name artifacts
         id: artifacts

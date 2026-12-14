@@ -6,12 +6,18 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -29,6 +35,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,8 +45,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.touchlock.BuildConfig
@@ -55,10 +64,12 @@ import com.touchlock.presentation.components.GlassCard
 import com.touchlock.presentation.components.GlassDialog
 import com.touchlock.presentation.components.GlassIconButton
 import com.touchlock.presentation.components.GlassScaffold
+import com.touchlock.presentation.components.GlassTone
 import com.touchlock.presentation.components.SectionHeader
 import com.touchlock.presentation.components.SelectionRow
 import com.touchlock.presentation.components.TouchButton
 import com.touchlock.presentation.components.TouchTextButton
+import com.touchlock.presentation.components.glassMaterial
 import com.touchlock.presentation.icons.TouchLockIcons
 import com.touchlock.presentation.overlay.OverlayService
 import com.touchlock.presentation.overlay.UnlockDialog
@@ -67,6 +78,8 @@ import com.touchlock.presentation.theme.LayoutFraction
 import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
+import com.touchlock.presentation.theme.TouchLockShape
+import com.touchlock.presentation.theme.confirm
 import com.touchlock.presentation.theme.settingsWidth
 
 @Composable
@@ -387,6 +400,7 @@ private fun PermissionStatusCard(
     val statusColor = if (ready) text.primary else text.error
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         Row(
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -411,16 +425,50 @@ private fun PermissionStatusCard(
                     tint = text.accent,
                     modifier = Modifier.size(IconSize.large),
                 )
+            } else {
+                PermissionFixButton(onClick = onFix)
             }
         }
-        if (!ready) {
-            TouchTextButton(
-                text = stringResource(R.string.fix_button),
-                onClick = onFix,
-                accent = true,
-                modifier = Modifier.align(Alignment.End),
-            )
-        }
+    }
+}
+
+/** Trailing action on a permission row. A pill, not the square text-button shape. */
+@Composable
+private fun PermissionFixButton(onClick: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by
+        animateFloatAsState(
+            if (pressed) Motion.pressedScale else Motion.restScale,
+            Motion.quick(),
+            label = "permission-fix",
+        )
+    Box(Modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
+        Text(
+            stringResource(R.string.fix_button),
+            style = MaterialTheme.typography.labelLarge,
+            color = LocalTextColors.current.accent,
+            modifier =
+                Modifier.graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .glassMaterial(
+                        tone = GlassTone.Strong,
+                        shape = TouchLockShape.pill,
+                        floating = false,
+                    )
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        onClick = {
+                            haptics.confirm()
+                            onClick()
+                        },
+                    )
+                    .padding(horizontal = Spacing.medium, vertical = Spacing.small),
+        )
     }
 }
 

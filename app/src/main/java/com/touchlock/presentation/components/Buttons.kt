@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -42,6 +43,10 @@ import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.TouchLockShape
 import com.touchlock.presentation.theme.confirm
+
+@Suppress("DEPRECATION")
+@Composable
+internal fun rememberTouchRipple(color: Color) = rememberRipple(bounded = true, color = color)
 
 internal enum class ButtonTone {
     Primary,
@@ -104,7 +109,7 @@ internal fun TouchButton(
             .background(fill)
             .clickable(
                 interactionSource = interaction,
-                indication = rememberRipple(bounded = true, color = ink),
+                indication = rememberTouchRipple(ink),
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {

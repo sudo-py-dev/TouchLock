@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -122,7 +121,7 @@ private fun NumpadKey(
             .then(face)
             .clickable(
                 interactionSource = interaction,
-                indication = rememberRipple(bounded = true, color = foreground),
+                indication = rememberTouchRipple(foreground),
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {

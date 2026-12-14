@@ -19,6 +19,7 @@ internal object TouchLockColor {
     val chromeRaised = Color(0xFF3A3A3C)
     val textDark = Color(0xFFFFFFFF)
     val textMuted = Color(0xFF8E8E93)
+    val textDisabled = Color(0xFF636366)
 
     val canvasLight = Color(0xFFF5F5F7)
     val surfaceLight = Color(0xFFFFFFFF)
@@ -26,6 +27,7 @@ internal object TouchLockColor {
     val chromeRaisedLight = Color(0xFFD8D8DE)
     val textLight = Color(0xFF111111)
     val textMutedLight = Color(0xFF6E6E73)
+    val textDisabledLight = Color(0xFFAEAEB2)
 
     val accent = Color(0xFF1F7F76)
 
@@ -35,6 +37,47 @@ internal object TouchLockColor {
     val errorContainer = Color(0xFF6B3030)
     val errorContainerInk = Color(0xFFF4E4E4)
 }
+
+/**
+ * Text roles. A role has one color in each theme, so a label and the icon beside it never pick
+ * different greys.
+ *
+ * primary — titles, values, digits, icons next to those titles secondary — captions, hints,
+ * placeholders, chevrons, dismiss actions disabled — disabled controls and inactive PIN or pattern
+ * marks accent — links and selected marks onAccent — label on a turquoise fill error — error copy
+ * and the icon beside it onError — label on the destructive fill
+ */
+internal data class TextPalette(
+    val primary: Color,
+    val secondary: Color,
+    val disabled: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val error: Color,
+    val onError: Color,
+)
+
+internal val TextDark =
+    TextPalette(
+        primary = TouchLockColor.textDark,
+        secondary = TouchLockColor.textMuted,
+        disabled = TouchLockColor.textDisabled,
+        accent = TouchLockColor.accent,
+        onAccent = TouchLockColor.white,
+        error = TouchLockColor.errorDark,
+        onError = TouchLockColor.errorContainerInk,
+    )
+
+internal val TextLight =
+    TextPalette(
+        primary = TouchLockColor.textLight,
+        secondary = TouchLockColor.textMutedLight,
+        disabled = TouchLockColor.textDisabledLight,
+        accent = TouchLockColor.accent,
+        onAccent = TouchLockColor.white,
+        error = TouchLockColor.errorLight,
+        onError = TouchLockColor.errorContainerInk,
+    )
 
 internal data class GlassPalette(
     val canvas: Color,
@@ -123,7 +166,7 @@ internal val TouchLockLight =
         onError = TouchLockColor.white,
         errorContainer = TouchLockColor.errorContainer,
         onErrorContainer = TouchLockColor.errorContainerInk,
-        outline = TouchLockColor.textMutedLight,
+        outline = TouchLockColor.textDisabledLight,
         outlineVariant = TouchLockColor.chromeRaisedLight,
         scrim = TouchLockColor.black,
         surfaceBright = TouchLockColor.white,
@@ -163,7 +206,7 @@ internal val TouchLockDark =
         onError = TouchLockColor.errorDarkInk,
         errorContainer = TouchLockColor.errorContainer,
         onErrorContainer = TouchLockColor.errorContainerInk,
-        outline = TouchLockColor.textMuted,
+        outline = TouchLockColor.textDisabled,
         outlineVariant = TouchLockColor.chromeRaised,
         scrim = TouchLockColor.black,
         surfaceBright = TouchLockColor.chromeRaised,

@@ -11,8 +11,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,16 +21,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import com.touchlock.R
+import com.touchlock.presentation.icons.TouchLockIcons
+import com.touchlock.presentation.theme.Feedback
 import com.touchlock.presentation.theme.IconSize
 import com.touchlock.presentation.theme.LayoutFraction
 import com.touchlock.presentation.theme.LayoutSize
+import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.TouchLockShape
+import com.touchlock.presentation.theme.confirm
+import com.touchlock.presentation.theme.tick
 
 private val NumpadRows =
     listOf(
@@ -91,13 +97,15 @@ private fun NumpadKey(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val ink = LocalTextColors.current
+    val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
     val confirm = text == "OK" && enabled
     val foreground =
         when {
-            !enabled -> scheme.onSurfaceVariant
-            confirm -> scheme.onPrimary
-            else -> scheme.onSurface
+            !enabled -> ink.disabled
+            confirm -> ink.onAccent
+            else -> ink.primary
         }
     val face =
         if (confirm) {
@@ -114,16 +122,19 @@ private fun NumpadKey(
             .then(face)
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = rememberRipple(bounded = true, color = foreground),
                 enabled = enabled,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = {
+                    if (confirm) haptics.confirm() else haptics.tick()
+                    onClick()
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
         if (text == "DEL") {
             Icon(
-                Icons.AutoMirrored.Filled.Backspace,
+                TouchLockIcons.Backspace,
                 contentDescription = stringResource(R.string.del_button),
                 modifier = Modifier.size(IconSize.large),
                 tint = foreground,
@@ -131,10 +142,9 @@ private fun NumpadKey(
         } else {
             Text(
                 text = if (text == "OK") stringResource(R.string.ok_button) else text,
-                style =
-                    if (text == "OK") MaterialTheme.typography.labelLarge
-                    else MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 color = foreground,
             )
         }

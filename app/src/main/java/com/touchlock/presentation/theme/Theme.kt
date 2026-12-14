@@ -1,6 +1,7 @@
 package com.touchlock.presentation.theme
 
 import android.app.Activity
+import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -18,6 +19,8 @@ import com.touchlock.domain.model.AppTheme
 
 internal val LocalGlassColors = staticCompositionLocalOf { GlassDark }
 
+internal val LocalTextColors = staticCompositionLocalOf { TextDark }
+
 internal val LocalBlurEnabled = staticCompositionLocalOf { false }
 
 @Composable
@@ -34,6 +37,7 @@ fun TouchLockTheme(
         }
     val colorScheme = animateScheme(if (isDark) TouchLockDark else TouchLockLight)
     val glass = animateGlass(if (isDark) GlassDark else GlassLight)
+    val text = animateText(if (isDark) TextDark else TextLight)
     val blurEnabled = BlurCapability.renderEffectSupported()
 
     val view = LocalView.current
@@ -43,7 +47,16 @@ fun TouchLockTheme(
             if (context is Activity) {
                 val window = context.window
                 WindowCompat.setDecorFitsSystemWindows(window, false)
-                window.decorView.setBackgroundColor(glass.canvas.toArgb())
+                val canvas = glass.canvas.toArgb()
+                window.decorView.setBackgroundColor(canvas)
+                @Suppress("DEPRECATION")
+                window.statusBarColor = canvas
+                @Suppress("DEPRECATION")
+                window.navigationBarColor = canvas
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    window.isStatusBarContrastEnforced = false
+                    window.isNavigationBarContrastEnforced = false
+                }
                 val insetsController = WindowCompat.getInsetsController(window, view)
                 insetsController.isAppearanceLightStatusBars = !isDark
                 insetsController.isAppearanceLightNavigationBars = !isDark
@@ -53,6 +66,7 @@ fun TouchLockTheme(
 
     CompositionLocalProvider(
         LocalGlassColors provides glass,
+        LocalTextColors provides text,
         LocalBlurEnabled provides blurEnabled,
     ) {
         MaterialTheme(
@@ -112,6 +126,18 @@ private fun animateScheme(target: ColorScheme): ColorScheme =
         surfaceContainerHighest = anim(target.surfaceContainerHighest),
         surfaceContainerLow = anim(target.surfaceContainerLow),
         surfaceContainerLowest = anim(target.surfaceContainerLowest),
+    )
+
+@Composable
+private fun animateText(target: TextPalette): TextPalette =
+    target.copy(
+        primary = anim(target.primary),
+        secondary = anim(target.secondary),
+        disabled = anim(target.disabled),
+        accent = anim(target.accent),
+        onAccent = anim(target.onAccent),
+        error = anim(target.error),
+        onError = anim(target.onError),
     )
 
 @Composable

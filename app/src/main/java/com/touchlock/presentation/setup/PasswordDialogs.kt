@@ -2,8 +2,6 @@ package com.touchlock.presentation.setup
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +26,9 @@ import com.touchlock.presentation.components.PatternLock
 import com.touchlock.presentation.components.PinDots
 import com.touchlock.presentation.components.TouchButton
 import com.touchlock.presentation.components.TouchTextButton
+import com.touchlock.presentation.icons.TouchLockIcons
 import com.touchlock.presentation.theme.LayoutSize
+import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Motion
 import kotlinx.coroutines.delay
 
@@ -44,30 +44,78 @@ private enum class PatternError {
 
 @Composable
 fun PinSetupDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var step by remember { mutableStateOf(1) }
+    var firstPin by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
+    var confirmedPin by remember { mutableStateOf<String?>(null) }
+    var mismatch by remember { mutableStateOf(false) }
     GlassDialog(onDismissRequest = onDismiss) {
         DialogHeading(
-            title = stringResource(R.string.set_parent_pin),
+            title =
+                stringResource(
+                    when {
+                        confirmedPin != null -> R.string.set_parent_pin
+                        step == 1 -> R.string.set_parent_pin
+                        else -> R.string.confirm_pin
+                    }
+                ),
             detail = stringResource(R.string.enter_pin_secure),
-            icon = Icons.Default.Numbers,
+            icon = TouchLockIcons.Numbers,
         )
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            PinDots(count = MaxPinLength, filled = pin.length, modifier = Modifier.fillMaxWidth())
+            PinDots(
+                count = MaxPinLength,
+                filled = pin.length,
+                isError = mismatch,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (mismatch) {
+            Text(
+                stringResource(R.string.pins_dont_match),
+                color = LocalTextColors.current.error,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
         }
         Numpad(
-            enabled = true,
+            enabled = confirmedPin == null,
             confirmEnabled = pin.length in MinPinLength..MaxPinLength,
-            onDigit = { digit -> if (pin.length < MaxPinLength) pin += digit },
-            onDelete = { if (pin.isNotEmpty()) pin = pin.dropLast(1) },
-            onConfirm = { if (pin.length in MinPinLength..MaxPinLength) onConfirm(pin) },
+            onDigit = { digit ->
+                if (pin.length < MaxPinLength) {
+                    pin += digit
+                    mismatch = false
+                }
+            },
+            onDelete = {
+                if (pin.isNotEmpty()) pin = pin.dropLast(1)
+                mismatch = false
+            },
+            onConfirm = {
+                if (pin.length in MinPinLength..MaxPinLength && confirmedPin == null) {
+                    if (step == 1) {
+                        firstPin = pin
+                        pin = ""
+                        step = 2
+                    } else if (pin == firstPin) {
+                        confirmedPin = pin
+                    } else {
+                        mismatch = true
+                        pin = ""
+                        firstPin = ""
+                        step = 1
+                    }
+                }
+            },
         )
         DialogActions {
             TouchTextButton(text = stringResource(R.string.cancel_button), onClick = onDismiss)
-            TouchButton(
-                text = stringResource(R.string.save_pin_button),
-                onClick = { onConfirm(pin) },
-                enabled = pin.length in MinPinLength..MaxPinLength,
-            )
+            confirmedPin?.let { saved ->
+                TouchButton(
+                    text = stringResource(R.string.save_pin_button),
+                    onClick = { onConfirm(saved) },
+                )
+            }
         }
     }
 }
@@ -129,7 +177,7 @@ fun PatternSetupDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
                     if (error == PatternError.Mismatch) R.string.patterns_dont_match
                     else R.string.try_again_min_dots
                 ),
-                color = MaterialTheme.colorScheme.error,
+                color = LocalTextColors.current.error,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )

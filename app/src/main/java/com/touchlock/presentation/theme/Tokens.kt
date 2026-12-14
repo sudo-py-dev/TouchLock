@@ -62,6 +62,9 @@ internal object LayoutSize {
     val pinIndicatorHeight = 48.dp
     val pinDot = 12.dp
     val unlockTriggerZone = 100.dp
+    val unlockTriggerMin = 48.dp
+    val unlockTapSlop = 16.dp
+    val gestureExclusionCap = 200.dp
     val shakeDistance = 10.dp
 }
 

@@ -18,6 +18,7 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        resourceConfigurations += listOf("en", "iw", "he", "ru", "hi")
     }
 
     buildTypes {
@@ -28,6 +29,14 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+        }
+        // Minified like release, signed with the debug key so it installs over the sideload id.
+        create("preview") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".debug"
+            isDebuggable = false
         }
         debug {
             isDebuggable = true
@@ -67,6 +76,10 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "META-INF/LICENSE*"
             excludes += "META-INF/NOTICE*"
+            excludes += "META-INF/*.kotlin_module"
+            excludes += "META-INF/DEPENDENCIES"
+            excludes += "META-INF/INDEX.LIST"
+            excludes += "DebugProbesKt.bin"
         }
     }
 }
@@ -84,14 +97,11 @@ dependencies {
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
-    implementation(libs.compose.material.icons.extended)
+    implementation(libs.compose.material.icons.core)
     implementation(libs.compose.animation)
     implementation(libs.compose.ui.text.google.fonts)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
-
-    // ── Navigation ─────────────────────────────────────────────────────────
-    implementation(libs.navigation.compose)
 
     // ── Hilt ───────────────────────────────────────────────────────────────
     implementation(libs.hilt.android)
@@ -112,7 +122,6 @@ dependencies {
 
     // ── Security ───────────────────────────────────────────────────────────
     implementation(libs.security.crypto)
-    implementation(libs.biometric)
 
     // ── Password hashing ───────────────────────────────────────────────────
     implementation(libs.jbcrypt)

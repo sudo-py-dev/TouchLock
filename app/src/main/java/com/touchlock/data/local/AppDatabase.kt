@@ -9,7 +9,7 @@ import com.touchlock.data.local.entity.PinConfig
 
 @Database(
     entities = [PinConfig::class],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -56,7 +56,38 @@ abstract class AppDatabase : RoomDatabase() {
                 }
             }
 
+        val MIGRATION_5_6 =
+            object : Migration(5, 6) {
+                override fun migrate(database: SupportSQLiteDatabase) {
+                    database.execSQL(
+                        "ALTER TABLE pin_config ADD COLUMN patternHash TEXT NOT NULL DEFAULT ''"
+                    )
+                    database.execSQL(
+                        "ALTER TABLE pin_config ADD COLUMN isPatternSet INTEGER NOT NULL DEFAULT 0"
+                    )
+                    database.execSQL(
+                        """
+                        UPDATE pin_config
+                        SET patternHash = pinHash,
+                            isPatternSet = CASE WHEN isPinSet = 1 THEN 1 ELSE 0 END,
+                            pinHash = '',
+                            isPinSet = 0
+                        WHERE authMethod = 'PATTERN'
+                        """
+                            .trimIndent()
+                    )
+                    database.execSQL(
+                        """
+                        UPDATE pin_config SET authMethod = 'VOLUME_DOWN'
+                        WHERE (authMethod = 'PIN' AND isPinSet = 0)
+                           OR (authMethod = 'PATTERN' AND isPatternSet = 0)
+                        """
+                            .trimIndent()
+                    )
+                }
+            }
+
         val migrations: Array<Migration> =
-            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
     }
 }

@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,11 +18,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.touchlock.presentation.theme.Alpha
 import com.touchlock.presentation.theme.LayoutFraction
+import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.PatternMetric
+import com.touchlock.presentation.theme.confirm
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -38,8 +40,11 @@ fun PatternLock(
     isError: Boolean = false,
     contentDescription: String? = null,
 ) {
-    val dotColor = MaterialTheme.colorScheme.tertiary
-    val errorColor = MaterialTheme.colorScheme.error
+    val text = LocalTextColors.current
+    val dotColor = text.accent
+    val idleColor = text.disabled
+    val errorColor = text.error
+    val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     val strokePx = with(density) { PatternMetric.stroke.toPx() }
     val dotPx = with(density) { PatternMetric.dot.toPx() }
@@ -127,6 +132,7 @@ fun PatternLock(
                         if (drawing) {
                             drawing = false
                             currentTouch = null
+                            if (selectedDots.isNotEmpty()) haptics.confirm()
                             onComplete(selectedDots)
                         }
                     },
@@ -172,7 +178,7 @@ fun PatternLock(
                     min(dotPx, cell * PatternMetric.dotCellFraction)
                 }
             drawCircle(
-                color = if (selected) ink else ink.copy(alpha = Alpha.patternIdle),
+                color = if (selected) ink else idleColor,
                 radius = radius,
                 center = dots[index],
             )

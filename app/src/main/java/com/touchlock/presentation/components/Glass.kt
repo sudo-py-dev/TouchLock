@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextOverflow
 import com.touchlock.presentation.theme.Alpha
 import com.touchlock.presentation.theme.Blur
@@ -55,6 +56,7 @@ import com.touchlock.presentation.theme.GlassLayout
 import com.touchlock.presentation.theme.LayoutFraction
 import com.touchlock.presentation.theme.LocalBlurEnabled
 import com.touchlock.presentation.theme.LocalGlassColors
+import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Sheen
 import com.touchlock.presentation.theme.Spacing
@@ -275,7 +277,7 @@ internal fun GlassScaffold(
     GlassBackground(modifier) {
         Scaffold(
             containerColor = TouchLockColor.clear,
-            contentColor = MaterialTheme.colorScheme.onBackground,
+            contentColor = LocalTextColors.current.primary,
             contentWindowInsets =
                 WindowInsets(
                     left = Spacing.none,
@@ -323,7 +325,7 @@ internal fun GlassTopBar(
                     Modifier.glassMaterial(tone = GlassTone.Strong, shape = TouchLockShape.pill)
                         .padding(horizontal = Spacing.large, vertical = Spacing.small),
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = LocalTextColors.current.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -350,7 +352,8 @@ internal fun GlassBottomBar(content: @Composable BoxScope.() -> Unit) {
 
 @Composable
 internal fun FadeRise(index: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    var shown by remember { mutableStateOf(false) }
+    val inspection = LocalInspectionMode.current
+    var shown by remember { mutableStateOf(inspection) }
     LaunchedEffect(Unit) { shown = true }
     val progress by
         animateFloatAsState(

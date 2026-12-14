@@ -45,9 +45,11 @@ private val Title =
         letterSpacing = (-0.01).em,
     )
 
-private val Body = TextStyle(fontFamily = InterFamily, fontWeight = FontWeight.Normal)
+private val Body =
+    TextStyle(fontFamily = InterFamily, fontWeight = FontWeight.Normal, letterSpacing = 0.em)
 
-private val Label = TextStyle(fontFamily = InterFamily, fontWeight = FontWeight.Medium)
+private val Label =
+    TextStyle(fontFamily = InterFamily, fontWeight = FontWeight.Medium, letterSpacing = 0.01.em)
 
 val TouchLockTypography =
     Typography(
@@ -65,5 +67,5 @@ val TouchLockTypography =
         bodySmall = Body.copy(fontSize = 12.sp, lineHeight = 16.sp),
         labelLarge = Label.copy(fontSize = 14.sp, lineHeight = 20.sp),
         labelMedium = Label.copy(fontSize = 12.sp, lineHeight = 16.sp),
-        labelSmall = Label.copy(fontSize = 12.sp, lineHeight = 16.sp),
+        labelSmall = Label.copy(fontSize = 11.sp, lineHeight = 16.sp),
     )

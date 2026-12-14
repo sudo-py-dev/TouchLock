@@ -41,6 +41,8 @@
     <string name="enter_pin_label">पिन दर्ज करें</string>
     <string name="cancel_button">रद्द करें</string>
     <string name="save_pin_button">पिन सहेजें</string>
+    <string name="confirm_pin">पिन की पुष्टि करें</string>
+    <string name="pins_dont_match">पिन मेल नहीं खाते. फिर से कोशिश करें.</string>
     <string name="pattern_confirmed">पैटर्न की पुष्टि हो गई</string>
     <string name="draw_pattern">पैटर्न बनाएं</string>
     <string name="confirm_pattern">पैटर्न की पुष्टि करें</string>

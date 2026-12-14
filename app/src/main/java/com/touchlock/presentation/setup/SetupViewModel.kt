@@ -7,12 +7,18 @@ import androidx.lifecycle.viewModelScope
 import com.touchlock.data.repository.PinRepository
 import com.touchlock.domain.model.AuthMethod
 import com.touchlock.domain.model.PinValidationResult
+import com.touchlock.domain.model.UnlockChange
+import com.touchlock.domain.model.UnlockRequest
+import com.touchlock.domain.model.UnlockSecrets
+import com.touchlock.domain.model.advanceUnlockChange
+import com.touchlock.domain.model.planUnlockChange
 import com.touchlock.domain.usecase.ValidatePinUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -33,19 +39,21 @@ constructor(
     private val _uiState = MutableStateFlow(SetupUiState())
     val uiState = _uiState.asStateFlow()
 
-    val isPinSet =
-        pinRepository.isPinSetFlow.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = false,
-        )
+    /** Null until the database has emitted. Callers must not guess a method before that. */
+    val unlockSecrets: kotlinx.coroutines.flow.StateFlow<UnlockSecrets?> =
+        pinRepository.unlockSecretsFlow
+            .map { it.repaired() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val authMethod =
-        pinRepository.authMethodFlow.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = AuthMethod.PIN,
-        )
+    private val _changeSession = MutableStateFlow<UnlockChange>(UnlockChange.Idle)
+    val changeSession = _changeSession.asStateFlow()
+
+    private var savingSecret = false
+    private var committing = false
+
+    init {
+        viewModelScope.launch { pinRepository.repairIfUnusable() }
+    }
 
     val appTheme =
         pinRepository.themeSelectionFlow.stateIn(
@@ -93,15 +101,58 @@ constructor(
         return enabledServices?.contains(expectedComponentName.flattenToString()) == true
     }
 
-    fun setPin(pin: String) {
+    fun requestSelect(method: AuthMethod) {
+        if (_changeSession.value != UnlockChange.Idle || savingSecret || committing) return
+        val secrets = unlockSecrets.value ?: return
+        apply(planUnlockChange(secrets, UnlockRequest.Select(method)))
+    }
+
+    fun requestReplaceSecret() {
+        if (_changeSession.value != UnlockChange.Idle || savingSecret || committing) return
+        val secrets = unlockSecrets.value ?: return
+        apply(planUnlockChange(secrets, UnlockRequest.ReplaceSecret))
+    }
+
+    fun onChangeVerified() {
+        if (savingSecret) return
+        apply(advanceUnlockChange(_changeSession.value))
+    }
+
+    fun onSecretChosen(secret: String) {
+        val setup = _changeSession.value as? UnlockChange.Setup ?: return
+        if (savingSecret) return
+        savingSecret = true
         viewModelScope.launch {
-            pinRepository.setPin(pin)
+            try {
+                pinRepository.saveSecret(setup.method, secret, setup.activate)
+                _changeSession.value = UnlockChange.Idle
+            } finally {
+                savingSecret = false
+            }
         }
     }
 
-    fun setAuthMethod(method: AuthMethod) {
-        viewModelScope.launch {
-            pinRepository.setAuthMethod(method)
+    fun cancelChange() {
+        if (savingSecret) return
+        _changeSession.value = UnlockChange.Idle
+    }
+
+    private fun apply(change: UnlockChange) {
+        when (change) {
+            UnlockChange.Idle -> _changeSession.value = UnlockChange.Idle
+            is UnlockChange.Commit -> {
+                if (committing) return
+                committing = true
+                _changeSession.value = UnlockChange.Idle
+                viewModelScope.launch {
+                    try {
+                        pinRepository.activate(change.method)
+                    } finally {
+                        committing = false
+                    }
+                }
+            }
+            else -> _changeSession.value = change
         }
     }
 

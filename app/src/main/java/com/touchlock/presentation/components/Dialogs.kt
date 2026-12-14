@@ -21,10 +21,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,8 +49,10 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.touchlock.presentation.theme.Alpha
 import com.touchlock.presentation.theme.Blur
 import com.touchlock.presentation.theme.BlurCapability
+import com.touchlock.presentation.theme.IconSize
 import com.touchlock.presentation.theme.LayoutSize
 import com.touchlock.presentation.theme.LocalGlassColors
+import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.TouchLockShape
@@ -140,25 +144,31 @@ internal fun GlassDialog(
 
 @Composable
 internal fun DialogHeading(title: String, detail: String? = null, icon: ImageVector? = null) {
-    val scheme = MaterialTheme.colorScheme
+    val text = LocalTextColors.current
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
         if (icon != null) {
-            IconWell(
-                icon = icon,
-                content = scheme.primary,
-                size = LayoutSize.statusIconContainer,
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = text.primary,
+                modifier = Modifier.size(IconSize.large),
             )
         }
-        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            color = text.primary,
+            textAlign = TextAlign.Center,
+        )
         if (detail != null) {
             Text(
                 detail,
                 style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
+                color = text.secondary,
                 textAlign = TextAlign.Center,
             )
         }

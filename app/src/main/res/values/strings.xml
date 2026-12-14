@@ -41,6 +41,8 @@
     <string name="enter_pin_label">Enter PIN</string>
     <string name="cancel_button">Cancel</string>
     <string name="save_pin_button">Save PIN</string>
+    <string name="confirm_pin">Confirm PIN</string>
+    <string name="pins_dont_match">PINs don\'t match. Try again.</string>
     <string name="pattern_confirmed">Pattern Confirmed</string>
     <string name="draw_pattern">Draw Pattern</string>
     <string name="confirm_pattern">Confirm Pattern</string>

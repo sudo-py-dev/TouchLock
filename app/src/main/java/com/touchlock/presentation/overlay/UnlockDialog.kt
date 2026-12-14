@@ -15,11 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeDown
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Gesture
-import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,8 +54,10 @@ import com.touchlock.presentation.components.PatternLock
 import com.touchlock.presentation.components.PinDots
 import com.touchlock.presentation.components.ToneBanner
 import com.touchlock.presentation.components.TouchTextButton
+import com.touchlock.presentation.icons.TouchLockIcons
 import com.touchlock.presentation.theme.LayoutSize
 import com.touchlock.presentation.theme.LocalGlassColors
+import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.TouchLockShape
@@ -200,9 +197,9 @@ fun UnlockDialog(
                             detail = stringResource(R.string.auth_required),
                             icon =
                                 when (authMethod) {
-                                    AuthMethod.PIN -> Icons.Default.Numbers
-                                    AuthMethod.PATTERN -> Icons.Default.Gesture
-                                    AuthMethod.VOLUME_DOWN -> Icons.AutoMirrored.Filled.VolumeDown
+                                    AuthMethod.PIN -> TouchLockIcons.Numbers
+                                    AuthMethod.PATTERN -> TouchLockIcons.Gesture
+                                    AuthMethod.VOLUME_DOWN -> TouchLockIcons.VolumeDown
                                 },
                         )
                         if (locked) {
@@ -215,7 +212,7 @@ fun UnlockDialog(
                                         minutes,
                                         seconds,
                                     ),
-                                content = MaterialTheme.colorScheme.error,
+                                content = LocalTextColors.current.error,
                             )
                         }
                         when (authMethod) {
@@ -241,6 +238,7 @@ fun UnlockDialog(
                                 Text(
                                     stringResource(R.string.click_volume_to_unlock),
                                     style = MaterialTheme.typography.bodyLarge,
+                                    color = LocalTextColors.current.primary,
                                     textAlign = TextAlign.Center,
                                 )
                             else -> {
@@ -275,6 +273,7 @@ fun UnlockDialog(
                         DialogActions {
                             TouchTextButton(
                                 text = stringResource(R.string.forgot_password),
+                                accent = true,
                                 onClick = {
                                     mathNumbers = (10..30).random() to (10..30).random()
                                     mathAnswer = ""
@@ -312,8 +311,9 @@ private fun AdultProofingChallenge(
         DialogHeading(
             title = stringResource(R.string.adult_proofing_title),
             detail = stringResource(R.string.solve_math),
-            icon = Icons.Default.Calculate,
+            icon = TouchLockIcons.Calculate,
         )
+        val text = LocalTextColors.current
         Text(
             text =
                 stringResource(
@@ -322,21 +322,20 @@ private fun AdultProofingChallenge(
                     mathNumbers.second,
                 ),
             style = MaterialTheme.typography.headlineMedium,
+            color = text.primary,
             textAlign = TextAlign.Center,
         )
         Text(
             text = mathAnswer.ifEmpty { stringResource(R.string.challenge_answer) },
             style = MaterialTheme.typography.headlineSmall,
-            color =
-                if (mathAnswer.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
-                else MaterialTheme.colorScheme.onSurface,
+            color = if (mathAnswer.isEmpty()) text.secondary else text.primary,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
         if (isError) {
             Text(
                 stringResource(R.string.incorrect_answer),
-                color = MaterialTheme.colorScheme.error,
+                color = text.error,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )

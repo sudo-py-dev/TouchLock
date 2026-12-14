@@ -4,6 +4,4 @@
     <color name="background">#F5F5F7</color>
     <!-- Mirrors TouchLockColor.canvasDark. -->
     <color name="launcher_background">#000000</color>
-    <!-- Mirrors TouchLockColor.chromeDark. -->
-    <color name="launcher_stroke">#2C2C2E</color>
 </resources>

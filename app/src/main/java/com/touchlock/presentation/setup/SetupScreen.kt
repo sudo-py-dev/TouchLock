@@ -23,20 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeDown
-import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Gesture
-import androidx.compose.material.icons.filled.GppMaybe
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Numbers
-import androidx.compose.material.icons.filled.SettingsBrightness
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -67,15 +55,16 @@ import com.touchlock.presentation.components.GlassCard
 import com.touchlock.presentation.components.GlassDialog
 import com.touchlock.presentation.components.GlassIconButton
 import com.touchlock.presentation.components.GlassScaffold
-import com.touchlock.presentation.components.IconWell
 import com.touchlock.presentation.components.SectionHeader
 import com.touchlock.presentation.components.SelectionRow
 import com.touchlock.presentation.components.TouchButton
 import com.touchlock.presentation.components.TouchTextButton
+import com.touchlock.presentation.icons.TouchLockIcons
 import com.touchlock.presentation.overlay.OverlayService
 import com.touchlock.presentation.overlay.UnlockDialog
 import com.touchlock.presentation.theme.IconSize
 import com.touchlock.presentation.theme.LayoutFraction
+import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.settingsWidth
@@ -83,16 +72,12 @@ import com.touchlock.presentation.theme.settingsWidth
 @Composable
 fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     val context = LocalContext.current
-    val isPinSet by viewModel.isPinSet.collectAsState()
+    val unlockSecrets by viewModel.unlockSecrets.collectAsState()
+    val changeSession by viewModel.changeSession.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
-    val currentAuthMethod by viewModel.authMethod.collectAsState()
     val currentTheme by viewModel.appTheme.collectAsState()
     val currentLanguage by viewModel.appLanguage.collectAsState()
-    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var showAuthToProceed by remember { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
-    var showPinSetup by remember { mutableStateOf(false) }
-    var showPatternSetup by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAboutScreen by remember { mutableStateOf(false) }
 
@@ -103,14 +88,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
 
     BackHandler(enabled = showAboutScreen) { showAboutScreen = false }
 
-    fun editUnlockSettings(action: () -> Unit) {
-        if (isPinSet) {
-            pendingAction = action
-            showAuthToProceed = true
-        } else {
-            action()
-        }
-    }
+    val activeMethod = unlockSecrets?.active
 
     AnimatedContent(
         targetState = showAboutScreen,
@@ -131,8 +109,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
         } else {
             SetupHome(
                 uiState = uiState,
-                isPinSet = isPinSet,
-                currentAuthMethod = currentAuthMethod,
+                unlockSecrets = unlockSecrets,
                 currentTheme = currentTheme,
                 onLanguage = { showLanguageDialog = true },
                 onToggleTheme = viewModel::toggleTheme,
@@ -148,21 +125,11 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                 onFixAccessibility = {
                     context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 },
-                onEditCode = {
-                    editUnlockSettings {
-                        when (currentAuthMethod) {
-                            AuthMethod.PIN -> showPinSetup = true
-                            AuthMethod.PATTERN -> showPatternSetup = true
-                            AuthMethod.VOLUME_DOWN -> Unit
-                        }
-                    }
-                },
-                onSelectMethod = { method ->
-                    if (currentAuthMethod != method) {
-                        editUnlockSettings { viewModel.setAuthMethod(method) }
-                    }
-                },
+                onEditCode = viewModel::requestReplaceSecret,
+                onSelectMethod = viewModel::requestSelect,
                 onPrimary = {
+                    val secrets = unlockSecrets
+                    if (secrets == null || !secrets.isUsable()) return@SetupHome
                     if (uiState.isOverlayActive) {
                         showPinDialog = true
                     } else {
@@ -174,25 +141,34 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
         }
     }
 
-    if (showAuthToProceed) {
-        UnlockDialog(
-            authMethod = currentAuthMethod,
-            onUnlockSuccess = {
-                showAuthToProceed = false
-                pendingAction?.invoke()
-                pendingAction = null
-            },
-            onCancel = {
-                showAuthToProceed = false
-                pendingAction = null
-            },
-            onValidatePin = { pin -> viewModel.validatePin(pin) },
-        )
+    when (val session = changeSession) {
+        is com.touchlock.domain.model.UnlockChange.Verify ->
+            UnlockDialog(
+                authMethod = session.method,
+                onUnlockSuccess = viewModel::onChangeVerified,
+                onCancel = viewModel::cancelChange,
+                onValidatePin = { pin -> viewModel.validatePin(pin) },
+            )
+        is com.touchlock.domain.model.UnlockChange.Setup ->
+            when (session.method) {
+                AuthMethod.PIN ->
+                    PinSetupDialog(
+                        onDismiss = viewModel::cancelChange,
+                        onConfirm = viewModel::onSecretChosen,
+                    )
+                AuthMethod.PATTERN ->
+                    PatternSetupDialog(
+                        onDismiss = viewModel::cancelChange,
+                        onConfirm = viewModel::onSecretChosen,
+                    )
+                AuthMethod.VOLUME_DOWN -> Unit
+            }
+        else -> Unit
     }
 
-    if (showPinDialog) {
+    if (showPinDialog && activeMethod != null) {
         UnlockDialog(
-            authMethod = currentAuthMethod,
+            authMethod = activeMethod,
             onUnlockSuccess = {
                 showPinDialog = false
                 OverlayService.stop(context)
@@ -200,26 +176,6 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
             },
             onCancel = { showPinDialog = false },
             onValidatePin = { pin -> viewModel.validatePin(pin) },
-        )
-    }
-
-    if (showPinSetup) {
-        PinSetupDialog(
-            onDismiss = { showPinSetup = false },
-            onConfirm = { pin ->
-                viewModel.setPin(pin)
-                showPinSetup = false
-            },
-        )
-    }
-
-    if (showPatternSetup) {
-        PatternSetupDialog(
-            onDismiss = { showPatternSetup = false },
-            onConfirm = { pattern ->
-                viewModel.setPin(pattern)
-                showPatternSetup = false
-            },
         )
     }
 
@@ -238,8 +194,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
 @Composable
 private fun SetupHome(
     uiState: SetupUiState,
-    isPinSet: Boolean,
-    currentAuthMethod: AuthMethod,
+    unlockSecrets: com.touchlock.domain.model.UnlockSecrets?,
     currentTheme: AppTheme,
     onLanguage: () -> Unit,
     onToggleTheme: () -> Unit,
@@ -250,20 +205,19 @@ private fun SetupHome(
     onSelectMethod: (AuthMethod) -> Unit,
     onPrimary: () -> Unit,
 ) {
-    val canActivate =
-        uiState.isOverlayPermissionGranted &&
-            (isPinSet || currentAuthMethod == AuthMethod.VOLUME_DOWN)
+    val activeMethod = unlockSecrets?.active
+    val canActivate = uiState.isOverlayPermissionGranted && unlockSecrets?.isUsable() == true
     val themeIcon =
         when (currentTheme) {
-            AppTheme.SYSTEM -> Icons.Default.SettingsBrightness
-            AppTheme.LIGHT -> Icons.Default.LightMode
-            AppTheme.DARK -> Icons.Default.DarkMode
+            AppTheme.SYSTEM -> TouchLockIcons.SettingsBrightness
+            AppTheme.LIGHT -> TouchLockIcons.LightMode
+            AppTheme.DARK -> TouchLockIcons.DarkMode
         }
     GlassScaffold(
         title = stringResource(R.string.app_name),
         actions = {
             GlassIconButton(
-                icon = Icons.Default.Language,
+                icon = TouchLockIcons.Language,
                 contentDescription = stringResource(R.string.change_language),
                 onClick = onLanguage,
             )
@@ -287,7 +241,8 @@ private fun SetupHome(
                             else R.string.lock_my_phone
                         ),
                     icon =
-                        if (uiState.isOverlayActive) Icons.Default.LockOpen else Icons.Default.Lock,
+                        if (uiState.isOverlayActive) TouchLockIcons.LockOpen
+                        else Icons.Default.Lock,
                     onClick = onPrimary,
                     enabled = canActivate,
                     prominent = true,
@@ -313,14 +268,8 @@ private fun SetupHome(
                                 else R.string.permission_required
                             ),
                         icon =
-                            if (uiState.isOverlayPermissionGranted) Icons.Default.Shield
-                            else Icons.Default.GppMaybe,
-                        accent =
-                            if (uiState.isOverlayPermissionGranted) {
-                                MaterialTheme.colorScheme.tertiary
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            },
+                            if (uiState.isOverlayPermissionGranted) TouchLockIcons.Shield
+                            else TouchLockIcons.GppMaybe,
                         onFix = onFixOverlay,
                     )
                 }
@@ -333,13 +282,7 @@ private fun SetupHome(
                                 if (uiState.isAccessibilityEnabled) R.string.protection_ready
                                 else R.string.accessibility_not_enabled
                             ),
-                        icon = Icons.Default.AccessibilityNew,
-                        accent =
-                            if (uiState.isAccessibilityEnabled) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            },
+                        icon = TouchLockIcons.AccessibilityNew,
                         onFix = onFixAccessibility,
                     )
                 }
@@ -356,22 +299,27 @@ private fun SetupHome(
                                 stringResource(R.string.preferred_method),
                                 modifier = Modifier.weight(LayoutFraction.fill),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = LocalTextColors.current.primary,
                             )
                             AnimatedVisibility(
                                 visible =
-                                    currentAuthMethod == AuthMethod.PIN ||
-                                        currentAuthMethod == AuthMethod.PATTERN,
+                                    activeMethod == AuthMethod.PIN ||
+                                        activeMethod == AuthMethod.PATTERN,
                                 enter = fadeIn(Motion.quick()),
                                 exit = fadeOut(Motion.quick()),
                             ) {
+                                val secretSaved =
+                                    unlockSecrets?.hasSecret(
+                                        activeMethod ?: AuthMethod.VOLUME_DOWN
+                                    ) == true
                                 TouchTextButton(
                                     text =
                                         stringResource(
-                                            if (isPinSet) R.string.change_code
+                                            if (secretSaved) R.string.change_code
                                             else R.string.setup_code
                                         ),
                                     onClick = onEditCode,
+                                    accent = true,
                                 )
                             }
                         }
@@ -381,7 +329,7 @@ private fun SetupHome(
                         ) {
                             UnlockMethodOption.entries.forEach { option ->
                                 AuthChip(
-                                    isSelected = currentAuthMethod == option.method,
+                                    isSelected = activeMethod == option.method,
                                     icon = option.icon,
                                     label = stringResource(option.title),
                                     subLabel = stringResource(option.detail),
@@ -403,16 +351,16 @@ private enum class UnlockMethodOption(
     @androidx.annotation.StringRes val title: Int,
     @androidx.annotation.StringRes val detail: Int,
 ) {
-    PIN(AuthMethod.PIN, Icons.Default.Numbers, R.string.method_pin, R.string.method_pin_sub),
+    PIN(AuthMethod.PIN, TouchLockIcons.Numbers, R.string.method_pin, R.string.method_pin_sub),
     PATTERN(
         AuthMethod.PATTERN,
-        Icons.Default.Gesture,
+        TouchLockIcons.Gesture,
         R.string.method_pattern,
         R.string.method_pattern_sub,
     ),
     VOLUME(
         AuthMethod.VOLUME_DOWN,
-        Icons.AutoMirrored.Filled.VolumeDown,
+        TouchLockIcons.VolumeDown,
         R.string.method_volume,
         R.string.method_volume_sub,
     ),
@@ -433,32 +381,35 @@ private fun PermissionStatusCard(
     ready: Boolean,
     status: String,
     icon: ImageVector,
-    accent: Color,
     onFix: () -> Unit,
 ) {
+    val text = LocalTextColors.current
+    val statusColor = if (ready) text.primary else text.error
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconWell(
-                icon = icon,
-                content = if (ready) MaterialTheme.colorScheme.onSurface else accent,
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = statusColor,
+                modifier = Modifier.size(IconSize.large),
             )
             Column(Modifier.weight(LayoutFraction.fill)) {
                 Text(
                     title,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = text.secondary,
                 )
-                Text(status, style = MaterialTheme.typography.titleSmall)
+                Text(status, style = MaterialTheme.typography.titleSmall, color = statusColor)
             }
             if (ready) {
                 Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(IconSize.medium),
+                    tint = text.accent,
+                    modifier = Modifier.size(IconSize.large),
                 )
             }
         }
@@ -466,6 +417,7 @@ private fun PermissionStatusCard(
             TouchTextButton(
                 text = stringResource(R.string.fix_button),
                 onClick = onFix,
+                accent = true,
                 modifier = Modifier.align(Alignment.End),
             )
         }
@@ -498,26 +450,40 @@ fun LanguageSelectorDialog(
     currentLanguage: AppLanguage,
 ) {
     GlassDialog(onDismissRequest = onDismiss) {
-        Text(
-            stringResource(R.string.change_language),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.fillMaxWidth(),
+        LanguageSelectorContent(
+            onDismiss = onDismiss,
+            onLanguageSelected = onLanguageSelected,
+            currentLanguage = currentLanguage,
         )
-        Column(
-            Modifier.fillMaxWidth().selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small),
-        ) {
-            LanguageOptionEntry.entries.forEach { option ->
-                LanguageOption(
-                    label = stringResource(option.title),
-                    isSelected = currentLanguage == option.language,
-                    onClick = { onLanguageSelected(option.language) },
-                )
-            }
+    }
+}
+
+@Composable
+internal fun LanguageSelectorContent(
+    onDismiss: () -> Unit,
+    onLanguageSelected: (AppLanguage) -> Unit,
+    currentLanguage: AppLanguage,
+) {
+    Text(
+        stringResource(R.string.change_language),
+        style = MaterialTheme.typography.titleLarge,
+        color = LocalTextColors.current.primary,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Column(
+        Modifier.fillMaxWidth().selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.small),
+    ) {
+        LanguageOptionEntry.entries.forEach { option ->
+            LanguageOption(
+                label = stringResource(option.title),
+                isSelected = currentLanguage == option.language,
+                onClick = { onLanguageSelected(option.language) },
+            )
         }
-        DialogActions {
-            TouchTextButton(text = stringResource(R.string.cancel_button), onClick = onDismiss)
-        }
+    }
+    DialogActions {
+        TouchTextButton(text = stringResource(R.string.cancel_button), onClick = onDismiss)
     }
 }
 

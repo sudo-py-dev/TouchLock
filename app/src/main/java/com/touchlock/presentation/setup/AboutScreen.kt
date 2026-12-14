@@ -11,10 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +34,8 @@ import com.touchlock.presentation.components.GlassIconButton
 import com.touchlock.presentation.components.GlassListRow
 import com.touchlock.presentation.components.GlassScaffold
 import com.touchlock.presentation.components.TouchTextButton
+import com.touchlock.presentation.icons.TouchLockIcons
+import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.settingsWidth
 
@@ -74,6 +74,7 @@ fun AboutScreen(versionName: String, onBack: () -> Unit) {
                         Text(
                             stringResource(R.string.about_description),
                             style = MaterialTheme.typography.bodyLarge,
+                            color = LocalTextColors.current.primary,
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -108,11 +109,11 @@ private enum class AboutDocument(
     @StringRes val content: Int,
     val icon: ImageVector,
 ) {
-    PRIVACY(R.string.privacy_policy_title, R.string.privacy_policy_content, Icons.Default.Shield),
+    PRIVACY(R.string.privacy_policy_title, R.string.privacy_policy_content, TouchLockIcons.Shield),
     TERMS(
         R.string.terms_of_service_title,
         R.string.terms_of_service_content,
-        Icons.Default.Description,
+        TouchLockIcons.Description,
     ),
     LICENSES(R.string.licenses_title, R.string.apache_license_text, Icons.Default.Info),
 }
@@ -120,10 +121,17 @@ private enum class AboutDocument(
 @Composable
 private fun InformationDialog(title: String, content: String, onDismiss: () -> Unit) {
     GlassDialog(onDismissRequest = onDismiss) {
-        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Start)
+        val text = LocalTextColors.current
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            color = text.primary,
+            textAlign = TextAlign.Start,
+        )
         Text(
             content,
             style = MaterialTheme.typography.bodyMedium,
+            color = text.primary,
             textAlign = TextAlign.Start,
             modifier = Modifier.fillMaxWidth(),
         )

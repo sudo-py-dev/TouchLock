@@ -29,33 +29,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import com.touchlock.presentation.theme.Alpha
 import com.touchlock.presentation.theme.IconSize
 import com.touchlock.presentation.theme.LayoutFraction
 import com.touchlock.presentation.theme.LayoutSize
+import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.TouchLockColor
 import com.touchlock.presentation.theme.TouchLockShape
-
-@Composable
-internal fun IconWell(
-    icon: ImageVector,
-    content: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = LayoutSize.statusIconContainer,
-    contentDescription: String? = null,
-) {
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        Icon(
-            icon,
-            contentDescription = contentDescription,
-            tint = content,
-            modifier = Modifier.size(IconSize.large),
-        )
-    }
-}
 
 @Composable
 internal fun SectionHeader(text: String, modifier: Modifier = Modifier) {
@@ -63,7 +45,7 @@ internal fun SectionHeader(text: String, modifier: Modifier = Modifier) {
         text = text,
         modifier = modifier.fillMaxWidth(),
         style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = LocalTextColors.current.primary,
     )
 }
 
@@ -77,8 +59,9 @@ internal fun SelectionRow(
     icon: ImageVector? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val content = scheme.onSurface
-    val detailColor = scheme.onSurfaceVariant
+    val text = LocalTextColors.current
+    val content = text.primary
+    val detailColor = text.secondary
     val iconTint = content
     Row(
         modifier
@@ -103,7 +86,7 @@ internal fun SelectionRow(
         Column(Modifier.weight(LayoutFraction.fill)) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = content)
             if (detail != null) {
-                Text(detail, style = MaterialTheme.typography.labelSmall, color = detailColor)
+                Text(detail, style = MaterialTheme.typography.labelMedium, color = detailColor)
             }
         }
         Box(Modifier.size(IconSize.large), contentAlignment = Alignment.Center) {
@@ -111,7 +94,7 @@ internal fun SelectionRow(
                 Icon(
                     Icons.Default.Check,
                     contentDescription = null,
-                    tint = scheme.primary,
+                    tint = text.accent,
                     modifier = Modifier.size(IconSize.large),
                 )
             }
@@ -131,25 +114,27 @@ internal fun GlassListRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = LayoutSize.minTouch)
             .clickable(onClick = onClick)
-            .padding(horizontal = Spacing.large, vertical = Spacing.medium),
+            .padding(horizontal = Spacing.large, vertical = Spacing.small),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
+        val text = LocalTextColors.current
         Icon(
             icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = text.primary,
             modifier = Modifier.size(IconSize.large),
         )
         Text(
             title,
             modifier = Modifier.weight(LayoutFraction.fill),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.labelLarge,
+            color = text.primary,
         )
         Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = text.secondary,
             modifier = Modifier.size(IconSize.large),
         )
     }
@@ -191,7 +176,7 @@ internal fun PinDots(
     modifier: Modifier = Modifier,
     isError: Boolean = false,
 ) {
-    val scheme = MaterialTheme.colorScheme
+    val text = LocalTextColors.current
     Row(
         modifier.fillMaxWidth().heightIn(min = LayoutSize.pinIndicatorHeight),
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.CenterHorizontally),
@@ -200,9 +185,9 @@ internal fun PinDots(
         repeat(count) { index ->
             val target =
                 when {
-                    isError -> scheme.error
-                    index < filled -> scheme.tertiary
-                    else -> scheme.outlineVariant
+                    isError -> text.error
+                    index < filled -> text.accent
+                    else -> text.disabled
                 }
             val color by animateColorAsState(target, Motion.quick(), label = "pin-dot")
             Box(Modifier.size(LayoutSize.pinDot).clip(TouchLockShape.pill).background(color))

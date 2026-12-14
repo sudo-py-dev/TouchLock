@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,12 +32,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import com.touchlock.presentation.theme.Feedback
 import com.touchlock.presentation.theme.IconSize
 import com.touchlock.presentation.theme.LayoutSize
+import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.TouchLockShape
+import com.touchlock.presentation.theme.confirm
 
 internal enum class ButtonTone {
     Primary,
@@ -54,6 +59,8 @@ internal fun TouchButton(
     tone: ButtonTone = ButtonTone.Primary,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val roles = LocalTextColors.current
+    val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by
@@ -77,9 +84,9 @@ internal fun TouchButton(
         animateColorAsState(
             targetValue =
                 when {
-                    !enabled -> scheme.onSurfaceVariant
-                    tone == ButtonTone.Destructive -> scheme.onErrorContainer
-                    else -> scheme.onPrimary
+                    !enabled -> roles.disabled
+                    tone == ButtonTone.Destructive -> roles.onError
+                    else -> roles.onAccent
                 },
             animationSpec = Motion.gentle(),
             label = "button-ink",
@@ -97,10 +104,13 @@ internal fun TouchButton(
             .background(fill)
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = rememberRipple(bounded = true, color = ink),
                 enabled = enabled,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = {
+                    haptics.confirm()
+                    onClick()
+                },
             )
             .padding(horizontal = Spacing.large, vertical = Spacing.small),
         contentAlignment = Alignment.Center,
@@ -126,13 +136,23 @@ internal fun TouchTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    accent: Boolean = false,
 ) {
+    val colors = LocalTextColors.current
+    val haptics = LocalHapticFeedback.current
     TextButton(
-        onClick = onClick,
+        onClick = {
+            haptics.performHapticFeedback(if (accent) Feedback.confirm else Feedback.key)
+            onClick()
+        },
         enabled = enabled,
         modifier = modifier.heightIn(min = LayoutSize.minTouch),
         shape = TouchLockShape.md,
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.tertiary),
+        colors =
+            ButtonDefaults.textButtonColors(
+                contentColor = if (accent) colors.accent else colors.secondary,
+                disabledContentColor = colors.disabled,
+            ),
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge)
     }
@@ -145,6 +165,7 @@ internal fun GlassIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by
@@ -154,7 +175,10 @@ internal fun GlassIconButton(
             label = "icon-press",
         )
     IconButton(
-        onClick = onClick,
+        onClick = {
+            haptics.performHapticFeedback(Feedback.key)
+            onClick()
+        },
         modifier =
             modifier.size(LayoutSize.minTouch).graphicsLayer {
                 scaleX = scale
@@ -176,7 +200,7 @@ internal fun GlassIconButton(
                 Icon(
                     glyph,
                     contentDescription = contentDescription,
-                    tint = MaterialTheme.colorScheme.onSurface,
+                    tint = LocalTextColors.current.primary,
                     modifier = Modifier.size(IconSize.medium),
                 )
             }

@@ -205,7 +205,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun SetupHome(
+internal fun SetupHome(
     uiState: SetupUiState,
     unlockSecrets: com.touchlock.domain.model.UnlockSecrets?,
     currentTheme: AppTheme,

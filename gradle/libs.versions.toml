@@ -15,6 +15,8 @@ mockk               = "1.13.11"
 junit               = "4.13.2"
 junitExt            = "1.2.1"
 espresso            = "3.6.1"
+robolectric         = "4.18.1"
+roborazzi           = "1.82.0"
 coreKtx             = "1.13.1"
 activityCompose     = "1.9.0"
 hiltNavigationCompose = "1.2.0"
@@ -74,6 +76,9 @@ mockk                           = { group = "io.mockk",                 name = "
 junit                           = { group = "junit",                    name = "junit",         version.ref = "junit" }
 junit-ext                       = { group = "androidx.test.ext",        name = "junit",         version.ref = "junitExt" }
 espresso-core                   = { group = "androidx.test.espresso",   name = "espresso-core", version.ref = "espresso" }
+robolectric                     = { group = "org.robolectric",          name = "robolectric",   version.ref = "robolectric" }
+roborazzi                       = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
+roborazzi-compose               = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose", version.ref = "roborazzi" }
 
 [plugins]
 android-application     = { id = "com.android.application",                version.ref = "agp" }

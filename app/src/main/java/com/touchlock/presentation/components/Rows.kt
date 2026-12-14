@@ -36,6 +36,7 @@ import com.touchlock.presentation.theme.LayoutFraction
 import com.touchlock.presentation.theme.LayoutSize
 import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
+import com.touchlock.presentation.theme.TouchLockColor
 import com.touchlock.presentation.theme.TouchLockShape
 
 @Composable
@@ -46,10 +47,7 @@ internal fun IconWell(
     size: Dp = LayoutSize.statusIconContainer,
     contentDescription: String? = null,
 ) {
-    Box(
-        modifier.size(size).glassMaterial(tone = GlassTone.Regular, shape = TouchLockShape.pill),
-        contentAlignment = Alignment.Center,
-    ) {
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Icon(
             icon,
             contentDescription = contentDescription,
@@ -81,16 +79,12 @@ internal fun SelectionRow(
     val scheme = MaterialTheme.colorScheme
     val content = scheme.onSurface
     val detailColor = scheme.onSurfaceVariant
+    val iconTint = content
     Row(
         modifier
             .fillMaxWidth()
-            .glassMaterial(
-                tone = GlassTone.Regular,
-                shape = TouchLockShape.md,
-                glow = if (selected) GlassGlowKind.Accent else GlassGlowKind.None,
-                glowLevel = if (selected) Alpha.glowActive else Alpha.none,
-                rim = if (selected) scheme.primary.copy(alpha = Alpha.rimActive) else null,
-            )
+            .clip(TouchLockShape.md)
+            .background(if (selected) scheme.surfaceContainerHigh else TouchLockColor.clear)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
             .minimumInteractiveComponentSize()
             .defaultMinSize(minHeight = LayoutSize.minTouch)
@@ -99,10 +93,11 @@ internal fun SelectionRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
         if (icon != null) {
-            IconWell(
-                icon = icon,
-                content = if (selected) scheme.primary else content,
-                size = LayoutSize.methodIconContainer,
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(IconSize.large),
             )
         }
         Column(Modifier.weight(LayoutFraction.fill)) {
@@ -143,7 +138,7 @@ internal fun GlassListRow(
         Icon(
             icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(IconSize.large),
         )
         Text(
@@ -175,6 +170,7 @@ internal fun ToneBanner(
                 glow = GlassGlowKind.Critical,
                 glowLevel = Alpha.glowActive,
                 rim = content.copy(alpha = Alpha.rimActive),
+                floating = false,
             )
             .padding(Spacing.large),
         contentAlignment = Alignment.Center,

@@ -1,8 +1,8 @@
 package com.touchlock.presentation.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,16 +18,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.LayoutDirection
 import com.touchlock.R
-import com.touchlock.presentation.theme.Alpha
 import com.touchlock.presentation.theme.IconSize
 import com.touchlock.presentation.theme.LayoutFraction
 import com.touchlock.presentation.theme.LayoutSize
@@ -93,35 +92,26 @@ private fun NumpadKey(
 ) {
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val confirm = text == "OK"
-    val glowLevel =
-        if (!enabled) Alpha.none
-        else if (pressed || confirm) {
-            if (pressed) Alpha.glowPressed else Alpha.glowActive
-        } else Alpha.none
+    val confirm = text == "OK" && enabled
     val foreground =
         when {
             !enabled -> scheme.onSurfaceVariant
-            confirm -> scheme.primary
+            confirm -> scheme.onPrimary
             else -> scheme.onSurface
+        }
+    val face =
+        if (confirm) {
+            Modifier.clip(TouchLockShape.pill).background(scheme.primary)
+        } else {
+            Modifier.glassMaterial(
+                tone = GlassTone.Strong,
+                shape = TouchLockShape.pill,
+                floating = false,
+            )
         }
     Box(
         modifier
-            .glassMaterial(
-                tone = GlassTone.Regular,
-                shape = TouchLockShape.pill,
-                glow =
-                    when {
-                        !enabled -> GlassGlowKind.None
-                        confirm -> GlassGlowKind.Accent
-                        pressed -> GlassGlowKind.Accent
-                        else -> GlassGlowKind.None
-                    },
-                glowLevel = glowLevel,
-                rim =
-                    if (confirm && enabled) scheme.primary.copy(alpha = Alpha.rimActive) else null,
-            )
+            .then(face)
             .clickable(
                 interactionSource = interaction,
                 indication = null,

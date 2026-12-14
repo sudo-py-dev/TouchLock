@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -27,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -34,13 +36,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.touchlock.R
-import com.touchlock.presentation.components.GlassGlowKind
-import com.touchlock.presentation.components.GlassTone
-import com.touchlock.presentation.components.glassMaterial
-import com.touchlock.presentation.theme.Alpha
 import com.touchlock.presentation.theme.LayoutSize
+import com.touchlock.presentation.theme.LocalGlassColors
 import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
+import com.touchlock.presentation.theme.Stroke
 import com.touchlock.presentation.theme.TouchLockColor
 import com.touchlock.presentation.theme.TouchLockShape
 
@@ -51,17 +51,17 @@ fun InvisibleOverlay(
     onToggleShield: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val fill by
+        animateColorAsState(
+            if (isShieldActive) scheme.errorContainer else scheme.primary,
+            Motion.gentle(),
+            label = "overlay-fill",
+        )
     val ink by
         animateColorAsState(
-            if (isShieldActive) scheme.error else scheme.onSurface,
+            if (isShieldActive) scheme.onErrorContainer else scheme.onPrimary,
             Motion.gentle(),
             label = "overlay-ink",
-        )
-    val rim by
-        animateColorAsState(
-            (if (isShieldActive) scheme.error else scheme.primary).copy(alpha = Alpha.rimActive),
-            Motion.gentle(),
-            label = "overlay-rim",
         )
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -102,14 +102,12 @@ fun InvisibleOverlay(
                             scaleX = scale
                             scaleY = scale
                         }
-                        .glassMaterial(
-                            tone = GlassTone.Dialog,
-                            shape = TouchLockShape.pill,
-                            glow =
-                                if (isShieldActive) GlassGlowKind.Critical
-                                else GlassGlowKind.Accent,
-                            glowLevel = if (pressed) Alpha.glowPressed else Alpha.glowActive,
-                            rim = rim,
+                        .clip(TouchLockShape.pill)
+                        .background(fill)
+                        .border(
+                            Stroke.hairline,
+                            LocalGlassColors.current.rim,
+                            TouchLockShape.pill,
                         ),
             ) {
                 AnimatedContent(

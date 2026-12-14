@@ -5,39 +5,29 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Black, neutral grey, and one turquoise. Every scheme and glass color below is built from these
- * values.
+ * Grok-like palette: pure black, dark neutral greys, and one solid turquoise. Every scheme and
+ * glass color below is built from these values.
  */
 internal object TouchLockColor {
     val clear = Color.Transparent
     val white = Color(0xFFFFFFFF)
     val black = Color(0xFF000000)
 
-    val canvasDark = Color(0xFF050505)
-    val canvasLight = Color(0xFFF4F4F2)
-    val ink = Color(0xFF141414)
-    val mist = Color(0xFFF2F2F2)
-    val mistMuted = Color(0xFFA3A3A3)
-    val greySoft = Color(0xFF5C5C5C)
-    val greyLine = Color(0xFF8A8A8A)
-    val greyGlass = Color(0xFFA3A3A3)
+    val canvasDark = Color(0xFF000000)
+    val surfaceDark = Color(0xFF1C1C1E)
+    val chromeDark = Color(0xFF2C2C2E)
+    val chromeRaised = Color(0xFF3A3A3C)
+    val textDark = Color(0xFFFFFFFF)
+    val textMuted = Color(0xFF8E8E93)
 
-    val grey950 = Color(0xFF101010)
-    val grey900 = Color(0xFF161616)
-    val grey850 = Color(0xFF1A1A1A)
-    val grey800 = Color(0xFF1E1E1E)
-    val grey750 = Color(0xFF262626)
-    val grey700 = Color(0xFF2A2A2A)
-    val grey300 = Color(0xFFD4D4D2)
-    val grey200 = Color(0xFFE6E6E4)
-    val grey100 = Color(0xFFEDEDEB)
-    val grey50 = Color(0xFFF7F7F5)
+    val canvasLight = Color(0xFFF5F5F7)
+    val surfaceLight = Color(0xFFFFFFFF)
+    val chromeLight = Color(0xFFE8E8ED)
+    val chromeRaisedLight = Color(0xFFD8D8DE)
+    val textLight = Color(0xFF111111)
+    val textMutedLight = Color(0xFF6E6E73)
 
     val accent = Color(0xFF1F7F76)
-    val accentWashDark = Color(0xFF142826)
-    val accentWashInk = Color(0xFFD7EEEB)
-    val accentWashLight = Color(0xFFE5F2F0)
-    val accentWashInkLight = Color(0xFF12312E)
 
     val errorDark = Color(0xFFC47C7C)
     val errorDarkInk = Color(0xFF2A1212)
@@ -68,41 +58,41 @@ internal data class GlassPalette(
 internal val GlassDark =
     GlassPalette(
         canvas = TouchLockColor.canvasDark,
-        fill = TouchLockColor.greyGlass.copy(alpha = Alpha.glassFill),
-        fillStrong = TouchLockColor.greyGlass.copy(alpha = Alpha.glassFillStrong),
-        fillFallback = TouchLockColor.grey850.copy(alpha = Alpha.glassFallback),
-        dialog = TouchLockColor.grey850.copy(alpha = Alpha.glassShield),
-        stroke = TouchLockColor.white.copy(alpha = Alpha.glassStroke),
-        highlight = TouchLockColor.white.copy(alpha = Alpha.sheenCrest),
-        rim = TouchLockColor.white.copy(alpha = Alpha.rim),
-        sheen = TouchLockColor.white.copy(alpha = Alpha.sheenCrest),
-        glow = TouchLockColor.accent,
-        criticalGlow = TouchLockColor.errorDark,
+        fill = TouchLockColor.surfaceDark,
+        fillStrong = TouchLockColor.chromeDark,
+        fillFallback = TouchLockColor.surfaceDark,
+        dialog = TouchLockColor.surfaceDark.copy(alpha = Alpha.dialog),
+        stroke = TouchLockColor.white.copy(alpha = Alpha.hairline),
+        highlight = TouchLockColor.white.copy(alpha = Alpha.none),
+        rim = TouchLockColor.white.copy(alpha = Alpha.chromeRim),
+        sheen = TouchLockColor.white.copy(alpha = Alpha.none),
+        glow = TouchLockColor.accent.copy(alpha = Alpha.none),
+        criticalGlow = TouchLockColor.errorDark.copy(alpha = Alpha.none),
         shadow = TouchLockColor.black.copy(alpha = Alpha.shadow),
         scrim = TouchLockColor.black.copy(alpha = Alpha.scrim),
-        orbPrimary = TouchLockColor.white.copy(alpha = Alpha.orbPrimary),
-        orbSecondary = TouchLockColor.accent.copy(alpha = Alpha.orbSecondary),
-        orbTertiary = TouchLockColor.white.copy(alpha = Alpha.orbTertiary),
+        orbPrimary = TouchLockColor.white.copy(alpha = Alpha.none),
+        orbSecondary = TouchLockColor.accent.copy(alpha = Alpha.none),
+        orbTertiary = TouchLockColor.white.copy(alpha = Alpha.none),
     )
 
 internal val GlassLight =
     GlassPalette(
         canvas = TouchLockColor.canvasLight,
-        fill = TouchLockColor.white.copy(alpha = Alpha.glassFillLight),
-        fillStrong = TouchLockColor.white.copy(alpha = Alpha.glassFillStrongLight),
-        fillFallback = TouchLockColor.white.copy(alpha = Alpha.glassFallbackLight),
-        dialog = TouchLockColor.white.copy(alpha = Alpha.glassShieldLight),
-        stroke = TouchLockColor.ink.copy(alpha = Alpha.glassStrokeLight),
-        highlight = TouchLockColor.white.copy(alpha = Alpha.sheenCrestLight),
-        rim = TouchLockColor.white.copy(alpha = Alpha.rimLight),
-        sheen = TouchLockColor.white.copy(alpha = Alpha.sheenCrestLight),
-        glow = TouchLockColor.accent,
-        criticalGlow = TouchLockColor.errorLight,
+        fill = TouchLockColor.surfaceLight,
+        fillStrong = TouchLockColor.chromeLight,
+        fillFallback = TouchLockColor.surfaceLight,
+        dialog = TouchLockColor.surfaceLight.copy(alpha = Alpha.dialog),
+        stroke = TouchLockColor.textLight.copy(alpha = Alpha.hairline),
+        highlight = TouchLockColor.white.copy(alpha = Alpha.none),
+        rim = TouchLockColor.textLight.copy(alpha = Alpha.chromeRimLight),
+        sheen = TouchLockColor.white.copy(alpha = Alpha.none),
+        glow = TouchLockColor.accent.copy(alpha = Alpha.none),
+        criticalGlow = TouchLockColor.errorLight.copy(alpha = Alpha.none),
         shadow = TouchLockColor.black.copy(alpha = Alpha.shadowLight),
         scrim = TouchLockColor.black.copy(alpha = Alpha.scrimLight),
-        orbPrimary = TouchLockColor.white.copy(alpha = Alpha.orbPrimaryLight),
-        orbSecondary = TouchLockColor.accent.copy(alpha = Alpha.orbSecondaryLight),
-        orbTertiary = TouchLockColor.greyGlass.copy(alpha = Alpha.orbTertiaryLight),
+        orbPrimary = TouchLockColor.white.copy(alpha = Alpha.none),
+        orbSecondary = TouchLockColor.accent.copy(alpha = Alpha.none),
+        orbTertiary = TouchLockColor.textMutedLight.copy(alpha = Alpha.none),
     )
 
 internal val TouchLockLight =
@@ -112,37 +102,37 @@ internal val TouchLockLight =
         primaryContainer = TouchLockColor.accent,
         onPrimaryContainer = TouchLockColor.white,
         inversePrimary = TouchLockColor.accent,
-        secondary = TouchLockColor.greySoft,
+        secondary = TouchLockColor.textMutedLight,
         onSecondary = TouchLockColor.white,
-        secondaryContainer = TouchLockColor.grey200,
-        onSecondaryContainer = TouchLockColor.ink,
+        secondaryContainer = TouchLockColor.chromeLight,
+        onSecondaryContainer = TouchLockColor.textLight,
         tertiary = TouchLockColor.accent,
         onTertiary = TouchLockColor.white,
-        tertiaryContainer = TouchLockColor.accentWashLight,
-        onTertiaryContainer = TouchLockColor.accentWashInkLight,
+        tertiaryContainer = TouchLockColor.chromeLight,
+        onTertiaryContainer = TouchLockColor.textLight,
         background = TouchLockColor.canvasLight,
-        onBackground = TouchLockColor.ink,
+        onBackground = TouchLockColor.textLight,
         surface = TouchLockColor.canvasLight,
-        onSurface = TouchLockColor.ink,
-        surfaceVariant = TouchLockColor.grey200,
-        onSurfaceVariant = TouchLockColor.greySoft,
+        onSurface = TouchLockColor.textLight,
+        surfaceVariant = TouchLockColor.chromeLight,
+        onSurfaceVariant = TouchLockColor.textMutedLight,
         surfaceTint = TouchLockColor.canvasLight,
-        inverseSurface = TouchLockColor.grey850,
-        inverseOnSurface = TouchLockColor.mist,
+        inverseSurface = TouchLockColor.surfaceDark,
+        inverseOnSurface = TouchLockColor.textDark,
         error = TouchLockColor.errorLight,
         onError = TouchLockColor.white,
         errorContainer = TouchLockColor.errorContainer,
         onErrorContainer = TouchLockColor.errorContainerInk,
-        outline = TouchLockColor.greyLine,
-        outlineVariant = TouchLockColor.grey200,
+        outline = TouchLockColor.textMutedLight,
+        outlineVariant = TouchLockColor.chromeRaisedLight,
         scrim = TouchLockColor.black,
         surfaceBright = TouchLockColor.white,
-        surfaceDim = TouchLockColor.grey300,
+        surfaceDim = TouchLockColor.chromeLight,
         surfaceContainerLowest = TouchLockColor.white,
-        surfaceContainerLow = TouchLockColor.grey50,
-        surfaceContainer = TouchLockColor.grey100,
-        surfaceContainerHigh = TouchLockColor.grey200,
-        surfaceContainerHighest = TouchLockColor.grey300,
+        surfaceContainerLow = TouchLockColor.canvasLight,
+        surfaceContainer = TouchLockColor.surfaceLight,
+        surfaceContainerHigh = TouchLockColor.chromeLight,
+        surfaceContainerHighest = TouchLockColor.chromeRaisedLight,
     )
 
 internal val TouchLockDark =
@@ -152,35 +142,35 @@ internal val TouchLockDark =
         primaryContainer = TouchLockColor.accent,
         onPrimaryContainer = TouchLockColor.white,
         inversePrimary = TouchLockColor.accent,
-        secondary = TouchLockColor.mistMuted,
-        onSecondary = TouchLockColor.ink,
-        secondaryContainer = TouchLockColor.grey700,
-        onSecondaryContainer = TouchLockColor.mist,
+        secondary = TouchLockColor.textMuted,
+        onSecondary = TouchLockColor.black,
+        secondaryContainer = TouchLockColor.chromeDark,
+        onSecondaryContainer = TouchLockColor.textDark,
         tertiary = TouchLockColor.accent,
         onTertiary = TouchLockColor.white,
-        tertiaryContainer = TouchLockColor.accentWashDark,
-        onTertiaryContainer = TouchLockColor.accentWashInk,
+        tertiaryContainer = TouchLockColor.chromeDark,
+        onTertiaryContainer = TouchLockColor.textDark,
         background = TouchLockColor.canvasDark,
-        onBackground = TouchLockColor.mist,
+        onBackground = TouchLockColor.textDark,
         surface = TouchLockColor.canvasDark,
-        onSurface = TouchLockColor.mist,
-        surfaceVariant = TouchLockColor.grey800,
-        onSurfaceVariant = TouchLockColor.mistMuted,
+        onSurface = TouchLockColor.textDark,
+        surfaceVariant = TouchLockColor.chromeDark,
+        onSurfaceVariant = TouchLockColor.textMuted,
         surfaceTint = TouchLockColor.canvasDark,
-        inverseSurface = TouchLockColor.mist,
-        inverseOnSurface = TouchLockColor.ink,
+        inverseSurface = TouchLockColor.textDark,
+        inverseOnSurface = TouchLockColor.black,
         error = TouchLockColor.errorDark,
         onError = TouchLockColor.errorDarkInk,
         errorContainer = TouchLockColor.errorContainer,
         onErrorContainer = TouchLockColor.errorContainerInk,
-        outline = TouchLockColor.greyLine,
-        outlineVariant = TouchLockColor.grey700,
+        outline = TouchLockColor.textMuted,
+        outlineVariant = TouchLockColor.chromeRaised,
         scrim = TouchLockColor.black,
-        surfaceBright = TouchLockColor.grey700,
+        surfaceBright = TouchLockColor.chromeRaised,
         surfaceDim = TouchLockColor.canvasDark,
         surfaceContainerLowest = TouchLockColor.black,
-        surfaceContainerLow = TouchLockColor.grey950,
-        surfaceContainer = TouchLockColor.grey900,
-        surfaceContainerHigh = TouchLockColor.grey800,
-        surfaceContainerHighest = TouchLockColor.grey750,
+        surfaceContainerLow = TouchLockColor.surfaceDark,
+        surfaceContainer = TouchLockColor.surfaceDark,
+        surfaceContainerHigh = TouchLockColor.chromeDark,
+        surfaceContainerHighest = TouchLockColor.chromeRaised,
     )

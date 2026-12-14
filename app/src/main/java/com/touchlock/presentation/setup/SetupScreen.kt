@@ -441,7 +441,10 @@ private fun PermissionStatusCard(
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconWell(icon = icon, content = accent)
+            IconWell(
+                icon = icon,
+                content = if (ready) MaterialTheme.colorScheme.onSurface else accent,
+            )
             Column(Modifier.weight(LayoutFraction.fill)) {
                 Text(
                     title,

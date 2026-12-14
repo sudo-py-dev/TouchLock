@@ -14,13 +14,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -40,23 +40,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.touchlock.presentation.theme.Alpha
 import com.touchlock.presentation.theme.Blur
 import com.touchlock.presentation.theme.Elevation
 import com.touchlock.presentation.theme.GlassLayout
 import com.touchlock.presentation.theme.LayoutFraction
-import com.touchlock.presentation.theme.LayoutSize
 import com.touchlock.presentation.theme.LocalBlurEnabled
 import com.touchlock.presentation.theme.LocalGlassColors
 import com.touchlock.presentation.theme.Motion
@@ -106,6 +102,13 @@ internal fun GlassBackground(
 @Composable
 private fun Atmosphere(modifier: Modifier) {
     val glass = LocalGlassColors.current
+    if (
+        glass.orbPrimary.alpha <= Alpha.none &&
+            glass.orbSecondary.alpha <= Alpha.none &&
+            glass.orbTertiary.alpha <= Alpha.none
+    ) {
+        return
+    }
     Canvas(modifier.glassBlur(Blur.radiusStrong)) {
         fun field(color: Color, x: Float, y: Float, radiusFraction: Float) {
             val center = Offset(size.width * x, size.height * y)
@@ -150,10 +153,17 @@ internal fun Modifier.glassMaterial(
     glowLevel: Float = Alpha.none,
     rim: Color? = null,
     rimmed: Boolean = true,
+    floating: Boolean = tone == GlassTone.Strong,
 ): Modifier {
     val glass = LocalGlassColors.current
     val frost = glassFill(tone)
-    val rimColor = rim ?: glass.rim
+    val rimColor =
+        rim
+            ?: when (tone) {
+                GlassTone.Strong -> glass.rim
+                GlassTone.Regular,
+                GlassTone.Dialog -> glass.stroke
+            }
     val glowColor =
         when (glow) {
             GlassGlowKind.None -> glass.shadow
@@ -162,10 +172,14 @@ internal fun Modifier.glassMaterial(
         }
     val lit = glow != GlassGlowKind.None && glowLevel > Alpha.none
     val resting =
-        when (tone) {
-            GlassTone.Regular -> Elevation.card
-            GlassTone.Strong -> Elevation.bar
-            GlassTone.Dialog -> Elevation.dialog
+        if (!floating) {
+            Elevation.none
+        } else {
+            when (tone) {
+                GlassTone.Regular -> Elevation.card
+                GlassTone.Strong -> Elevation.bar
+                GlassTone.Dialog -> Elevation.dialog
+            }
         }
     val depth by
         animateDpAsState(
@@ -174,29 +188,40 @@ internal fun Modifier.glassMaterial(
             label = "glass-depth",
         )
     val sheen = glass.sheen
-    return this.shadow(
-            resting,
-            shape,
-            ambientColor = glass.shadow,
-            spotColor = glass.shadow,
-        )
-        .shadow(depth, shape, ambientColor = glowColor, spotColor = glowColor)
-        .clip(shape)
-        .background(frost)
-        .drawBehind {
-            drawRect(
-                brush =
-                    Brush.verticalGradient(
-                        colorStops =
-                            arrayOf(
-                                Sheen.origin to sheen,
-                                Sheen.crest to sheen.copy(alpha = Alpha.sheenFalloff),
-                                Sheen.fade to sheen.copy(alpha = Alpha.none),
-                            )
-                    )
+    val base =
+        this.shadow(resting, shape, ambientColor = glass.shadow, spotColor = glass.shadow)
+            .then(
+                if (lit) {
+                    Modifier.shadow(depth, shape, ambientColor = glowColor, spotColor = glowColor)
+                } else {
+                    Modifier
+                }
             )
+            .clip(shape)
+            .background(frost)
+    val withSheen =
+        if (sheen.alpha > Alpha.none) {
+            base.drawBehind {
+                drawRect(
+                    brush =
+                        Brush.verticalGradient(
+                            colorStops =
+                                arrayOf(
+                                    Sheen.origin to sheen,
+                                    Sheen.crest to sheen.copy(alpha = Alpha.sheenFalloff),
+                                    Sheen.fade to sheen.copy(alpha = Alpha.none),
+                                )
+                        )
+                )
+            }
+        } else {
+            base
         }
-        .then(if (rimmed) Modifier.border(Stroke.rim, rimColor, shape) else Modifier)
+    return if (rimmed && rimColor.alpha > Alpha.none) {
+        withSheen.border(Stroke.hairline, rimColor, shape)
+    } else {
+        withSheen
+    }
 }
 
 @Composable
@@ -280,69 +305,44 @@ internal fun GlassTopBar(
     navigation: @Composable (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val glass = LocalGlassColors.current
     Box(
         Modifier.fillMaxWidth()
-            .glassMaterial(tone = GlassTone.Strong, shape = RectangleShape, rimmed = false)
-            .drawWithContent {
-                drawContent()
-                val stroke = Stroke.rim.toPx()
-                val y = size.height - stroke / 2f
-                drawLine(glass.rim, Offset(0f, y), Offset(size.width, y), stroke)
-            }
-            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)),
+            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
+            .padding(horizontal = Spacing.screen, vertical = Spacing.small),
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.settingsWidth()
-                .heightIn(min = LayoutSize.minTouch)
-                .padding(horizontal = Spacing.medium, vertical = Spacing.xs),
+            Modifier.settingsWidth(),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             navigation?.invoke()
             Text(
                 text = title,
                 modifier =
-                    Modifier.weight(LayoutFraction.fill)
-                        .padding(
-                            start = if (navigation == null) Spacing.xs else Spacing.small,
-                            end = Spacing.small,
-                        ),
-                style = MaterialTheme.typography.titleLarge,
+                    Modifier.glassMaterial(tone = GlassTone.Strong, shape = TouchLockShape.pill)
+                        .padding(horizontal = Spacing.large, vertical = Spacing.small),
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Start,
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                content = actions,
-            )
+            Spacer(Modifier.weight(LayoutFraction.fill))
+            Row(verticalAlignment = Alignment.CenterVertically, content = actions)
         }
     }
 }
 
 @Composable
 internal fun GlassBottomBar(content: @Composable BoxScope.() -> Unit) {
-    val glass = LocalGlassColors.current
     Box(
         Modifier.fillMaxWidth()
-            .glassMaterial(tone = GlassTone.Strong, shape = RectangleShape, rimmed = false)
-            .drawWithContent {
-                drawContent()
-                val stroke = Stroke.rim.toPx()
-                drawLine(
-                    glass.rim,
-                    Offset(0f, stroke / 2f),
-                    Offset(size.width, stroke / 2f),
-                    stroke,
-                )
-            }
             .windowInsetsPadding(
                 WindowInsets.navigationBars
                     .union(WindowInsets.displayCutout)
                     .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-            ),
+            )
+            .padding(bottom = Spacing.small),
         contentAlignment = Alignment.Center,
         content = content,
     )

@@ -31,7 +31,7 @@ internal object TouchLockCorner {
     val xs = 8.dp
     val sm = 12.dp
     val md = 16.dp
-    val lg = 22.dp
+    val lg = 26.dp
     val xl = 28.dp
 }
 
@@ -67,11 +67,11 @@ internal object LayoutSize {
 
 internal object Elevation {
     val none = 0.dp
-    val card = 6.dp
-    val bar = 10.dp
-    val dialog = 16.dp
-    val glow = 20.dp
-    val bottomBar = bar
+    val card = 0.dp
+    val bar = 4.dp
+    val dialog = 8.dp
+    val glow = 0.dp
+    val bottomBar = none
 }
 
 internal object Stroke {
@@ -90,37 +90,40 @@ internal object Alpha {
     const val none = 0f
     const val opaque = 1f
     const val iconWell = 0.16f
-    const val glassFill = 0.30f
-    const val glassFillStrong = 0.46f
-    const val glassFillLight = 0.58f
-    const val glassFillStrongLight = 0.72f
-    const val glassFallback = 0.74f
-    const val glassFallbackLight = 0.84f
-    const val glassShield = 0.82f
-    const val glassShieldLight = 0.88f
+    const val hairline = 0.08f
+    const val chromeRim = 0.14f
+    const val chromeRimLight = 0.10f
+    const val glassFill = opaque
+    const val glassFillStrong = opaque
+    const val glassFillLight = opaque
+    const val glassFillStrongLight = opaque
+    const val glassFallback = opaque
+    const val glassFallbackLight = opaque
+    const val glassShield = 0.96f
+    const val glassShieldLight = 0.96f
     const val dialog = glassShield
-    const val glassStroke = 0.22f
-    const val glassStrokeLight = 0.14f
-    const val rim = 0.50f
-    const val rimLight = 0.88f
-    const val rimActive = 0.90f
-    const val sheenCrest = 0.58f
-    const val sheenCrestLight = 0.84f
-    const val sheenFalloff = 0.22f
-    const val glowActive = 0.42f
-    const val glowPressed = 0.70f
-    const val glassHighlight = sheenCrest
-    const val glassHighlightLight = sheenCrestLight
+    const val glassStroke = hairline
+    const val glassStrokeLight = hairline
+    const val rim = chromeRim
+    const val rimLight = chromeRimLight
+    const val rimActive = chromeRim
+    const val sheenCrest = none
+    const val sheenCrestLight = none
+    const val sheenFalloff = none
+    const val glowActive = none
+    const val glowPressed = none
+    const val glassHighlight = none
+    const val glassHighlightLight = none
     const val scrim = 0.62f
     const val scrimLight = 0.38f
-    const val shadow = 0.32f
-    const val shadowLight = 0.12f
-    const val orbPrimary = 0.10f
-    const val orbSecondary = 0.16f
-    const val orbTertiary = 0.05f
-    const val orbPrimaryLight = 0.22f
-    const val orbSecondaryLight = 0.10f
-    const val orbTertiaryLight = 0.08f
+    const val shadow = 0.28f
+    const val shadowLight = 0.08f
+    const val orbPrimary = none
+    const val orbSecondary = none
+    const val orbTertiary = none
+    const val orbPrimaryLight = none
+    const val orbSecondaryLight = none
+    const val orbTertiaryLight = none
     const val patternIdle = 0.34f
     const val patternTrail = 0.50f
     const val patternRing = 0.45f

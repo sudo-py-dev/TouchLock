@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -27,10 +28,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import com.touchlock.presentation.theme.Alpha
 import com.touchlock.presentation.theme.IconSize
 import com.touchlock.presentation.theme.LayoutSize
 import com.touchlock.presentation.theme.Motion
@@ -61,38 +62,27 @@ internal fun TouchButton(
             Motion.quick(),
             label = "button-press",
         )
-    val glowLevel by
-        animateFloatAsState(
+    val fill by
+        animateColorAsState(
             targetValue =
                 when {
-                    !enabled -> Alpha.none
-                    pressed -> Alpha.glowPressed
-                    else -> Alpha.glowActive
+                    !enabled -> scheme.surfaceContainerHigh
+                    tone == ButtonTone.Destructive -> scheme.errorContainer
+                    else -> scheme.primary
                 },
             animationSpec = Motion.gentle(),
-            label = "button-glow",
+            label = "button-fill",
         )
     val ink by
         animateColorAsState(
             targetValue =
                 when {
                     !enabled -> scheme.onSurfaceVariant
-                    tone == ButtonTone.Destructive -> scheme.error
-                    else -> scheme.onSurface
+                    tone == ButtonTone.Destructive -> scheme.onErrorContainer
+                    else -> scheme.onPrimary
                 },
             animationSpec = Motion.gentle(),
             label = "button-ink",
-        )
-    val rim by
-        animateColorAsState(
-            targetValue =
-                when {
-                    !enabled -> scheme.outline
-                    tone == ButtonTone.Destructive -> scheme.error
-                    else -> scheme.primary
-                }.copy(alpha = Alpha.rimActive),
-            animationSpec = Motion.gentle(),
-            label = "button-rim",
         )
     Box(
         modifier
@@ -103,16 +93,8 @@ internal fun TouchButton(
                 scaleX = scale
                 scaleY = scale
             }
-            .glassMaterial(
-                tone = if (prominent) GlassTone.Strong else GlassTone.Regular,
-                shape = TouchLockShape.pill,
-                glow =
-                    if (!enabled) GlassGlowKind.None
-                    else if (tone == ButtonTone.Destructive) GlassGlowKind.Critical
-                    else GlassGlowKind.Accent,
-                glowLevel = glowLevel,
-                rim = rim,
-            )
+            .clip(TouchLockShape.pill)
+            .background(fill)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -182,12 +164,7 @@ internal fun GlassIconButton(
     ) {
         Box(
             Modifier.size(LayoutSize.iconButtonFace)
-                .glassMaterial(
-                    tone = GlassTone.Regular,
-                    shape = TouchLockShape.pill,
-                    glow = if (pressed) GlassGlowKind.Accent else GlassGlowKind.None,
-                    glowLevel = if (pressed) Alpha.glowPressed else Alpha.none,
-                ),
+                .glassMaterial(tone = GlassTone.Strong, shape = TouchLockShape.pill),
             contentAlignment = Alignment.Center,
         ) {
             AnimatedContent(
@@ -199,6 +176,7 @@ internal fun GlassIconButton(
                 Icon(
                     glyph,
                     contentDescription = contentDescription,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(IconSize.medium),
                 )
             }

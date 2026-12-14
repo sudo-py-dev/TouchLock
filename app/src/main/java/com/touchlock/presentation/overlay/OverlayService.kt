@@ -11,11 +11,14 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,8 +35,10 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.touchlock.R
 import com.touchlock.domain.usecase.ValidatePinUseCase
 import com.touchlock.presentation.setup.SetupActivity
+import com.touchlock.presentation.theme.BlurCapability
+import com.touchlock.presentation.theme.LayoutSize
+import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.TouchLockTheme
-import com.touchlock.presentation.theme.ViewContextWrapper
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.MainScope
@@ -83,13 +88,16 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     // State machine
     private val isShieldActiveState = MutableStateFlow(false)
     private val isShowingPinDialogState = MutableStateFlow(false)
-    private val authMethodState = MutableStateFlow(com.touchlock.domain.model.AuthMethod.PIN)
+    private val authMethodState =
+        MutableStateFlow(com.touchlock.domain.model.AuthMethod.VOLUME_DOWN)
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
 
-    // Core logic components
-    private val triggerDetector = UnlockTriggerDetector()
+    // Counts completed taps. Downs that start in a gesture band are ignored.
+    private val secretTaps by lazy {
+        SecretTapTracker(slopPx = LayoutSize.unlockTapSlop.value * resources.displayMetrics.density)
+    }
 
     private fun setShieldActive(active: Boolean) {
         isShieldActiveState.value = active
@@ -134,7 +142,16 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 params.flags =
                     params.flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv()
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                params.blurBehindRadius =
+                    if (isShowingPinDialog && windowManager.isCrossWindowBlurEnabled) {
+                        BlurCapability.radiusPx(resources.displayMetrics.density)
+                    } else {
+                        0
+                    }
+            }
             windowManager.updateViewLayout(view, params)
+            view.post { applyGestureExclusion(view) }
         }
     }
 
@@ -154,6 +171,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             observeLanguageChanges()
             observeAuthMethodChanges()
             observeShieldStateChanges()
+            serviceScope.launch { pinRepository.repairIfUnusable() }
         }
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
@@ -180,8 +198,8 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
     private fun observeAuthMethodChanges() {
         serviceScope.launch {
-            pinRepository.authMethodFlow.collect { method ->
-                authMethodState.value = method
+            pinRepository.unlockSecretsFlow.collect { secrets ->
+                authMethodState.value = secrets.active
                 updateWindowLayout()
             }
         }
@@ -203,49 +221,45 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
                     val effectiveAuthMethod = authMethod
 
-                    androidx.compose.ui.platform.LocalView.current.let { view ->
-                        LaunchedEffect(shieldActive, showingDialog, effectiveAuthMethod) {
-                            if (
-                                showingDialog ||
-                                    (shieldActive &&
-                                        effectiveAuthMethod ==
-                                            com.touchlock.domain.model.AuthMethod.VOLUME_DOWN)
-                            ) {
-                                view.requestFocus()
-                            }
+                    val overlayView = androidx.compose.ui.platform.LocalView.current
+                    LaunchedEffect(shieldActive, showingDialog, effectiveAuthMethod) {
+                        if (
+                            showingDialog ||
+                                (shieldActive &&
+                                    effectiveAuthMethod ==
+                                        com.touchlock.domain.model.AuthMethod.VOLUME_DOWN)
+                        ) {
+                            overlayView.requestFocus()
                         }
                     }
-
-                    androidx.compose.ui.platform.LocalFocusManager.current.let { focusManager ->
-                        androidx.compose.ui.platform.LocalView.current.setOnKeyListener {
-                            _,
-                            keyCode,
-                            event ->
-                            if (
+                    DisposableEffect(overlayView, effectiveAuthMethod) {
+                        overlayView.setOnKeyListener { _, keyCode, event ->
+                            val volumeDown =
                                 effectiveAuthMethod ==
                                     com.touchlock.domain.model.AuthMethod.VOLUME_DOWN &&
                                     keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN &&
                                     event.action == android.view.KeyEvent.ACTION_DOWN
+                            if (
+                                volumeDown &&
+                                    isShieldActiveState.value &&
+                                    !isShowingPinDialogState.value
                             ) {
-                                if (shieldActive && !showingDialog) {
-                                    setShowingPinDialog(true)
-                                    return@setOnKeyListener true
-                                }
+                                setShowingPinDialog(true)
+                                true
+                            } else {
+                                false
                             }
-                            false
                         }
+                        onDispose { overlayView.setOnKeyListener(null) }
                     }
 
                     TouchLockTheme {
                         val isSetupVisible by _isSetupVisible.collectAsState()
-                        val insets = ViewContextWrapper.getWindowInsets(this@apply)
 
                         if (!showingDialog) {
                             if (!isSetupVisible || shieldActive) {
                                 InvisibleOverlay(
                                     isShieldActive = shieldActive,
-                                    topSafeArea = insets.top,
-                                    bottomSafeArea = insets.bottom,
                                     onToggleShield = {
                                         if (shieldActive) {
                                             setShowingPinDialog(true)
@@ -274,25 +288,49 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                     }
                 }
 
-                setOnTouchListener { _, event ->
+                var buttonGesture = false
+                addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> applyGestureExclusion(v) }
+                setOnTouchListener { view, event ->
                     val shieldActive = isShieldActiveState.value
                     val showingDialog = isShowingPinDialogState.value
-
-                    if (shieldActive && !showingDialog) {
-                        val x = event.rawX
-                        val y = event.rawY
-
-                        val screenWidth = resources.displayMetrics.widthPixels
-                        if (event.action == MotionEvent.ACTION_DOWN) {
-                            if (x > screenWidth - 300 && y < 300) {
-                                if (triggerDetector.onZoneTapped(System.currentTimeMillis())) {
-                                    setShowingPinDialog(true)
-                                }
+                    if (!shieldActive || showingDialog) {
+                        buttonGesture = false
+                        secretTaps.onCancel()
+                        return@setOnTouchListener false
+                    }
+                    when (event.actionMasked) {
+                        MotionEvent.ACTION_DOWN -> {
+                            buttonGesture = overlayButtonContains(view, event.x, event.y)
+                            if (!buttonGesture) {
+                                val screen = readScreenObstacles(view)
+                                val zone = placeZone(view, screen)
+                                secretTaps.onDown(
+                                    event.rawX,
+                                    event.rawY,
+                                    inZone = zone.bounds.contains(event.rawX, event.rawY),
+                                    onGestureEdge =
+                                        startsOnGestureEdge(event.rawX, event.rawY, screen),
+                                )
                             }
                         }
-                        return@setOnTouchListener true // Block touches!
+                        MotionEvent.ACTION_MOVE -> {
+                            if (!buttonGesture) secretTaps.onMove(event.rawX, event.rawY)
+                        }
+                        MotionEvent.ACTION_UP -> {
+                            if (
+                                !buttonGesture &&
+                                    secretTaps.onUp(event.rawX, event.rawY, event.eventTime)
+                            ) {
+                                setShowingPinDialog(true)
+                            }
+                            buttonGesture = false
+                        }
+                        MotionEvent.ACTION_CANCEL -> {
+                            secretTaps.onCancel()
+                            buttonGesture = false
+                        }
                     }
-                    false
+                    if (buttonGesture) false else true
                 }
             }
 
@@ -368,6 +406,61 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    /** Lets the visible control receive the tap while the rest of the shield swallows touches. */
+    private fun overlayButtonContains(view: View, x: Float, y: Float): Boolean {
+        if (view.width <= 0) return false
+        val density = view.resources.displayMetrics.density
+        val margin = (Spacing.large.value * density).toInt()
+        val (topPad, endPad) = overlayButtonPaddingPx(readScreenObstacles(view), margin)
+        val slop = Spacing.xs.value * density
+        val size = LayoutSize.overlayControl.value * density
+        val left = view.width - endPad - size - slop
+        val right = view.width - endPad + slop
+        val top = topPad - slop
+        val bottom = topPad + size + slop
+        return x in left..right && y in top..bottom
+    }
+
+    private fun placeZone(view: View, screen: ScreenObstacles): UnlockZonePlacement {
+        val density = view.resources.displayMetrics.density
+        return placeUnlockZone(
+            screen = screen,
+            preferredSizePx = (LayoutSize.unlockTriggerZone.value * density).toInt(),
+            minSizePx = (LayoutSize.unlockTriggerMin.value * density).toInt(),
+            exclusionCapPx = (LayoutSize.gestureExclusionCap.value * density).toInt(),
+            rtl = view.layoutDirection == View.LAYOUT_DIRECTION_RTL,
+        )
+    }
+
+    /**
+     * Best-effort exclusion for the secret zone. The system ignores exclusions outside the gesture
+     * band and refuses more than 200dp of vertical exclusion per edge, so the zone is also placed
+     * inward of the reported insets.
+     */
+    private fun applyGestureExclusion(view: View) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        if (!isShieldActiveState.value || view.width <= 0) {
+            view.systemGestureExclusionRects = emptyList()
+            return
+        }
+        val exclusion = placeZone(view, readScreenObstacles(view)).exclusion
+        if (exclusion == null) {
+            view.systemGestureExclusionRects = emptyList()
+            return
+        }
+        val origin = IntArray(2)
+        view.getLocationOnScreen(origin)
+        val local =
+            Rect(
+                (exclusion.left - origin[0]).coerceIn(0, view.width),
+                (exclusion.top - origin[1]).coerceIn(0, view.height),
+                (exclusion.right - origin[0]).coerceIn(0, view.width),
+                (exclusion.bottom - origin[1]).coerceIn(0, view.height),
+            )
+        view.systemGestureExclusionRects =
+            if (local.width() > 0 && local.height() > 0) listOf(local) else emptyList()
+    }
 
     override val lifecycle: Lifecycle
         get() = lifecycleRegistry

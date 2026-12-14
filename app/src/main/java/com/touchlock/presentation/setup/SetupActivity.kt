@@ -29,6 +29,7 @@ class SetupActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.refreshPermissions()
+        viewModel.onOverlayActiveStatusChanged(OverlayService.isRunning)
         OverlayService.setSetupVisible(true)
     }
 

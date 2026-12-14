@@ -9,10 +9,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 data class WindowInsetsData(
-    val top: Dp = 0.dp,
-    val bottom: Dp = 0.dp,
-    val left: Dp = 0.dp,
-    val right: Dp = 0.dp,
+    val top: Dp = Spacing.none,
+    val bottom: Dp = Spacing.none,
+    val left: Dp = Spacing.none,
+    val right: Dp = Spacing.none,
 )
 
 object ViewContextWrapper {
@@ -42,7 +42,7 @@ object ViewContextWrapper {
             val statusBarHeight = getStatusBarHeight(context)
             WindowInsetsData(
                 top = (statusBarHeight / density).dp,
-                bottom = 0.dp, // Harder to detect bottom nav height reliably here
+                bottom = Spacing.none,
             )
         }
     }

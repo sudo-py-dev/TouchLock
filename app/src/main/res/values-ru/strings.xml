@@ -41,6 +41,8 @@
     <string name="enter_pin_label">Введите PIN</string>
     <string name="cancel_button">Отмена</string>
     <string name="save_pin_button">Сохранить PIN</string>
+    <string name="confirm_pin">Подтвердите PIN</string>
+    <string name="pins_dont_match">PIN-коды не совпадают. Попробуйте снова.</string>
     <string name="pattern_confirmed">Ключ подтвержден</string>
     <string name="draw_pattern">Нарисуйте ключ</string>
     <string name="confirm_pattern">Подтвердите ключ</string>

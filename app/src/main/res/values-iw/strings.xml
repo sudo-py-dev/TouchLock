@@ -41,6 +41,8 @@
     <string name="enter_pin_label">הזן PIN</string>
     <string name="cancel_button">ביטול</string>
     <string name="save_pin_button">שמור PIN</string>
+    <string name="confirm_pin">אשר PIN</string>
+    <string name="pins_dont_match">קודי ה-PIN לא תואמים. נסה שוב.</string>
     <string name="pattern_confirmed">תבנית אושרה</string>
     <string name="draw_pattern">צייר תבנית</string>
     <string name="confirm_pattern">אשר תבנית</string>

@@ -9,7 +9,6 @@ navigation          = "2.10.2"
 lifecycle           = "2.11.0"
 coroutines          = "1.8.1"
 securityCrypto      = "1.1.0-alpha06"
-biometric           = "1.1.0"
 jbcrypt             = "0.4"
 turbine             = "1.1.0"
 mockk               = "1.13.11"
@@ -38,7 +37,7 @@ compose-ui-tooling-preview      = { group = "androidx.compose.ui",         name 
 compose-ui-test-manifest        = { group = "androidx.compose.ui",         name = "ui-test-manifest" }
 compose-ui-test-junit4          = { group = "androidx.compose.ui",         name = "ui-test-junit4" }
 compose-material3               = { group = "androidx.compose.material3",  name = "material3" }
-compose-material-icons-extended = { group = "androidx.compose.material",   name = "material-icons-extended" }
+compose-material-icons-core     = { group = "androidx.compose.material",   name = "material-icons-core" }
 compose-animation               = { group = "androidx.compose.animation",  name = "animation" }
 compose-ui-text-google-fonts    = { group = "androidx.compose.ui",         name = "ui-text-google-fonts",   version.ref = "googleFonts" }
 
@@ -65,7 +64,6 @@ coroutines-test                 = { group = "org.jetbrains.kotlinx",    name = "
 
 # Security
 security-crypto                 = { group = "androidx.security",    name = "security-crypto",   version.ref = "securityCrypto" }
-biometric                       = { group = "androidx.biometric",   name = "biometric",         version.ref = "biometric" }
 
 # Password hashing
 jbcrypt                         = { group = "org.mindrot",          name = "jbcrypt",           version.ref = "jbcrypt" }

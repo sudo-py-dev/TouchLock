@@ -1,178 +1,208 @@
 package com.touchlock.presentation.components
 
-import android.view.MotionEvent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.*
-import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.IntSize
-import kotlin.math.pow
-import kotlin.math.sqrt
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.touchlock.presentation.theme.Alpha
+import com.touchlock.presentation.theme.LayoutFraction
+import com.touchlock.presentation.theme.LocalTextColors
+import com.touchlock.presentation.theme.PatternMetric
+import com.touchlock.presentation.theme.confirm
+import kotlin.math.abs
+import kotlin.math.min
 
-/** A Jetpack Compose implementation of the classic Android Pattern Lock. */
+/**
+ * Classic 3×3 pattern lock. Sizes come from [PatternMetric] so density does not change the feel.
+ */
 @Composable
 fun PatternLock(
     modifier: Modifier = Modifier,
     onPatternComplete: (List<Int>) -> Unit,
-    dotColor: Color = MaterialTheme.colorScheme.primary,
-    lineColor: Color = MaterialTheme.colorScheme.secondary,
-    errorColor: Color = MaterialTheme.colorScheme.error,
+    onGestureStart: () -> Unit = {},
     isError: Boolean = false,
+    contentDescription: String? = null,
 ) {
-    var dots by remember { mutableStateOf(List(9) { Offset.Zero }) }
-    var selectedDots by remember { mutableStateOf(listOf<Int>()) }
-    var currentTouchPos by remember { mutableStateOf<Offset?>(null) }
-    var isDrawing by remember { mutableStateOf(false) }
+    val text = LocalTextColors.current
+    val dotColor = text.accent
+    val idleColor = text.disabled
+    val errorColor = text.error
+    val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val strokePx = with(density) { PatternMetric.stroke.toPx() }
+    val dotPx = with(density) { PatternMetric.dot.toPx() }
+    val dotSelectedPx = with(density) { PatternMetric.dotSelected.toPx() }
+    val ringPx = with(density) { PatternMetric.ring.toPx() }
+    val ringStrokePx = with(density) { PatternMetric.ringStroke.toPx() }
+    val hitPx = with(density) { PatternMetric.hit.toPx() }
+    val epsilonPx = with(density) { PatternMetric.centerEpsilon.toPx() }
+    val onComplete by rememberUpdatedState(onPatternComplete)
+    val onStart by rememberUpdatedState(onGestureStart)
 
-    val hitRadiusSq = 120f * 120f // Slightly larger hit area for better UX
+    var dots by remember {
+        mutableStateOf(List(PatternMetric.grid * PatternMetric.grid) { Offset.Zero })
+    }
+    var selectedDots by remember { mutableStateOf(listOf<Int>()) }
+    var currentTouch by remember { mutableStateOf<Offset?>(null) }
+    var drawing by remember { mutableStateOf(false) }
+    var seenError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isError) {
+        if (!seenError) {
+            seenError = true
+            return@LaunchedEffect
+        }
+        if (!isError) {
+            selectedDots = emptyList()
+            currentTouch = null
+            drawing = false
+        }
+    }
+
+    val described =
+        if (contentDescription == null) {
+            modifier
+        } else {
+            modifier.semantics { this.contentDescription = contentDescription }
+        }
 
     Canvas(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .aspectRatio(1f) // Square
-                .onSizeChanged { size ->
-                    val width = size.width.toFloat()
-                    val height = size.height.toFloat()
-                    val rowHeight = height / 3
-                    val colWidth = width / 3
-
-                    dots =
-                        List(9) { i ->
-                            val row = i / 3
-                            val col = i % 3
-                            Offset(
-                                col * colWidth + colWidth / 2f,
-                                row * rowHeight + rowHeight / 2f,
-                            )
+        described
+            .fillMaxWidth()
+            .aspectRatio(LayoutFraction.square)
+            .onSizeChanged { size ->
+                val row = size.height.toFloat() / PatternMetric.grid
+                val col = size.width.toFloat() / PatternMetric.grid
+                dots =
+                    List(PatternMetric.grid * PatternMetric.grid) { index ->
+                        val y = index / PatternMetric.grid
+                        val x = index % PatternMetric.grid
+                        Offset(x * col + col / 2f, y * row + row / 2f)
+                    }
+            }
+            .pointerInput(hitPx, epsilonPx) {
+                detectDragGestures(
+                    onDragStart = { offset ->
+                        onStart()
+                        drawing = true
+                        selectedDots = emptyList()
+                        currentTouch = offset
+                        val hit = hitIndex(dots, offset, hitPx)
+                        if (hit != -1) selectedDots = listOf(hit)
+                    },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        if (!drawing) return@detectDragGestures
+                        val position = change.position
+                        currentTouch = position
+                        val hit = hitIndex(dots, position, hitPx)
+                        if (hit != -1 && hit !in selectedDots) {
+                            if (selectedDots.isNotEmpty()) {
+                                val last = dots[selectedDots.last()]
+                                val next = dots[hit]
+                                val mid = Offset((last.x + next.x) / 2f, (last.y + next.y) / 2f)
+                                val bridge = dots.indexOfFirst { dot ->
+                                    (dot - mid).getDistanceSquared() <= epsilonPx * epsilonPx
+                                }
+                                if (bridge != -1 && bridge !in selectedDots) {
+                                    selectedDots = selectedDots + bridge
+                                }
+                            }
+                            selectedDots = selectedDots + hit
                         }
-                }
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragStart = { offset ->
-                            isDrawing = true
-                            selectedDots = emptyList()
-                            currentTouchPos = offset
-
-                            val hitDot = dots.indexOfFirst { dot ->
-                                (dot - offset).getDistanceSquared() <= hitRadiusSq
-                            }
-                            if (hitDot != -1) {
-                                selectedDots = listOf(hitDot)
-                            }
-                        },
-                        onDrag = { change, dragAmount ->
-                            change.consume()
-                            if (isDrawing) {
-                                val newPos = change.position
-                                currentTouchPos = newPos
-
-                                val hitDot = dots.indexOfFirst { dot ->
-                                    (dot - newPos).getDistanceSquared() <= hitRadiusSq
-                                }
-
-                                if (hitDot != -1 && hitDot !in selectedDots) {
-                                    // Intermediate dot detection
-                                    if (selectedDots.isNotEmpty()) {
-                                        val lastDotIndex = selectedDots.last()
-                                        val lastDot = dots[lastDotIndex]
-                                        val currentDot = dots[hitDot]
-
-                                        // Check if there's a dot exactly in the middle
-                                        val midX = (lastDot.x + currentDot.x) / 2
-                                        val midY = (lastDot.y + currentDot.y) / 2
-                                        val midOffset = Offset(midX, midY)
-
-                                        val midDotIndex = dots.indexOfFirst { dot ->
-                                            (dot - midOffset).getDistanceSquared() <
-                                                1f // Precise center check
-                                        }
-
-                                        if (midDotIndex != -1 && midDotIndex !in selectedDots) {
-                                            selectedDots = selectedDots + midDotIndex
-                                        }
-                                    }
-                                    selectedDots = selectedDots + hitDot
-                                }
-                            }
-                        },
-                        onDragEnd = {
-                            if (isDrawing) {
-                                isDrawing = false
-                                currentTouchPos = null
-                                onPatternComplete(selectedDots)
-                            }
-                        },
-                        onDragCancel = {
-                            isDrawing = false
-                            currentTouchPos = null
-                            selectedDots = emptyList()
-                        },
-                    )
-                }
+                    },
+                    onDragEnd = {
+                        if (drawing) {
+                            drawing = false
+                            currentTouch = null
+                            if (selectedDots.isNotEmpty()) haptics.confirm()
+                            onComplete(selectedDots)
+                        }
+                    },
+                    onDragCancel = {
+                        drawing = false
+                        currentTouch = null
+                        selectedDots = emptyList()
+                    },
+                )
+            }
     ) {
-        // Draw connecting lines
-        val effectiveLineColor = if (isError) errorColor else lineColor
+        val cell = size.width / PatternMetric.grid
+        val line = if (isError) errorColor else dotColor
+        val stroke = strokePx
         if (selectedDots.size > 1) {
-            for (i in 0 until selectedDots.size - 1) {
-                val p1 = dots[selectedDots[i]]
-                val p2 = dots[selectedDots[i + 1]]
+            for (index in 0 until selectedDots.size - 1) {
                 drawLine(
-                    color = effectiveLineColor,
-                    start = p1,
-                    end = p2,
-                    strokeWidth = 20f,
+                    color = line,
+                    start = dots[selectedDots[index]],
+                    end = dots[selectedDots[index + 1]],
+                    strokeWidth = stroke,
                     cap = StrokeCap.Round,
                 )
             }
         }
-
-        // Draw line from last selected dot to current touch position
-        if (isDrawing && currentTouchPos != null && selectedDots.isNotEmpty()) {
-            val lastDot = dots[selectedDots.last()]
+        val finger = currentTouch
+        if (drawing && finger != null && selectedDots.isNotEmpty()) {
             drawLine(
-                color = effectiveLineColor.copy(alpha = 0.5f),
-                start = lastDot,
-                end = currentTouchPos!!,
-                strokeWidth = 20f,
+                color = line.copy(alpha = Alpha.patternTrail),
+                start = dots[selectedDots.last()],
+                end = finger,
+                strokeWidth = stroke,
                 cap = StrokeCap.Round,
             )
         }
-
-        // Draw dots
-        val effectiveDotColor = if (isError) errorColor else dotColor
-        for (i in 0 until 9) {
-            val isSelected = i in selectedDots
-            val dotRadius = if (isSelected) 30f else 15f
-            val color = if (isSelected) effectiveDotColor else effectiveDotColor.copy(alpha = 0.3f)
-
+        val ink = if (isError) errorColor else dotColor
+        for (index in dots.indices) {
+            val selected = index in selectedDots
+            val radius =
+                if (selected) {
+                    min(dotSelectedPx, cell * PatternMetric.selectedCellFraction)
+                } else {
+                    min(dotPx, cell * PatternMetric.dotCellFraction)
+                }
             drawCircle(
-                color = color,
-                radius = dotRadius,
-                center = dots[i],
+                color = if (selected) ink else idleColor,
+                radius = radius,
+                center = dots[index],
             )
-
-            // Draw outer ring if selected
-            if (isSelected) {
+            if (selected) {
                 drawCircle(
-                    color = effectiveDotColor.copy(alpha = 0.5f),
-                    radius = 50f,
-                    center = dots[i],
-                    style = Stroke(width = 5f),
+                    color = ink.copy(alpha = Alpha.patternRing),
+                    radius = min(ringPx, cell * PatternMetric.ringCellFraction),
+                    center = dots[index],
+                    style = Stroke(width = ringStrokePx),
                 )
             }
         }
     }
+}
+
+private fun hitIndex(dots: List<Offset>, point: Offset, hitPx: Float): Int {
+    if (dots.isEmpty() || dots.first() == Offset.Zero) return -1
+    val cell =
+        if (dots.size >= PatternMetric.grid) {
+            abs(dots[1].x - dots[0].x)
+        } else {
+            hitPx
+        }
+    val radius = min(hitPx, cell * PatternMetric.hitCellFraction)
+    val radiusSq = radius * radius
+    return dots.indexOfFirst { (it - point).getDistanceSquared() <= radiusSq }
 }

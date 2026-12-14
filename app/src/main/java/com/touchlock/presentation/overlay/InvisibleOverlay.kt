@@ -1,85 +1,180 @@
 package com.touchlock.presentation.overlay
 
+import android.view.View
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.touchlock.R
+import com.touchlock.presentation.icons.TouchLockIcons
 import com.touchlock.presentation.theme.LayoutSize
+import com.touchlock.presentation.theme.LocalGlassColors
+import com.touchlock.presentation.theme.LocalTextColors
+import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
+import com.touchlock.presentation.theme.Stroke
+import com.touchlock.presentation.theme.TouchLockColor
+import com.touchlock.presentation.theme.TouchLockShape
+import com.touchlock.presentation.theme.confirm
 
 @Composable
-fun InvisibleOverlay(
-    isShieldActive: Boolean,
-    topSafeArea: Dp = 0.dp,
-    bottomSafeArea: Dp = 0.dp,
-    onToggleShield: () -> Unit,
-) {
-    val bgColor by
+fun InvisibleOverlay(isShieldActive: Boolean, onToggleShield: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val text = LocalTextColors.current
+    val haptics = LocalHapticFeedback.current
+    val fill by
         animateColorAsState(
-            targetValue =
-                if (isShieldActive) MaterialTheme.colorScheme.errorContainer
-                else MaterialTheme.colorScheme.primaryContainer,
-            label = "bgColor",
+            if (isShieldActive) scheme.errorContainer else scheme.primary,
+            Motion.gentle(),
+            label = "overlay-fill",
         )
-    val iconColor by
+    val ink by
         animateColorAsState(
-            targetValue =
-                if (isShieldActive) MaterialTheme.colorScheme.onErrorContainer
-                else MaterialTheme.colorScheme.onPrimaryContainer,
-            label = "iconColor",
+            if (isShieldActive) text.onError else text.onAccent,
+            Motion.gentle(),
+            label = "overlay-ink",
         )
-
-    Box(
-        modifier =
-            if (isShieldActive) {
-                Modifier.fillMaxSize()
-                    .background(Color.Transparent)
-                    .clickable(enabled = true, onClick = {}) // Consume all touches!
-            } else {
-                Modifier.wrapContentSize()
-                    .padding(top = topSafeArea + Spacing.large, end = Spacing.large)
-            },
-        contentAlignment = Alignment.TopEnd,
-    ) {
-        // Floating toggle button
-        IconButton(
-            onClick = onToggleShield,
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by
+        animateFloatAsState(
+            if (pressed) Motion.pressedScale else Motion.restScale,
+            Motion.quick(),
+            label = "overlay-press",
+        )
+    val (topPad, endPad) = rememberCornerPadding()
+    // Stay on the physical top-right so the control matches the secret tap zone.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(
             modifier =
-                Modifier.run {
-                        if (isShieldActive)
-                            align(Alignment.TopEnd)
-                                .padding(top = topSafeArea + Spacing.large, end = Spacing.large)
-                        else this
+                if (isShieldActive) {
+                    Modifier.fillMaxSize().background(TouchLockColor.clear).pointerInput(Unit) {
+                        detectTapGestures {}
                     }
-                    .size(LayoutSize.overlayControl)
-                    .clip(CircleShape)
-                    .background(bgColor),
+                } else {
+                    Modifier.wrapContentSize().padding(top = topPad, end = endPad)
+                },
+            contentAlignment = Alignment.TopEnd,
         ) {
-            Icon(
-                imageVector = if (isShieldActive) Icons.Default.Lock else Icons.Default.LockOpen,
-                contentDescription =
-                    if (isShieldActive) stringResource(R.string.unlock_shield)
-                    else stringResource(R.string.lock_shield),
-                tint = iconColor,
-                modifier = Modifier.size(LayoutSize.overlayControlIcon),
-            )
+            Box(
+                modifier =
+                    Modifier.then(
+                            if (isShieldActive) {
+                                Modifier.align(Alignment.TopEnd).padding(top = topPad, end = endPad)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .size(LayoutSize.overlayControl)
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                        .clip(TouchLockShape.pill)
+                        .background(fill)
+                        .border(
+                            Stroke.hairline,
+                            LocalGlassColors.current.rim,
+                            TouchLockShape.pill,
+                        )
+                        .combinedClickable(
+                            interactionSource = interaction,
+                            indication = LocalIndication.current,
+                            onClick = {
+                                haptics.confirm()
+                                onToggleShield()
+                            },
+                            onLongClick =
+                                if (isShieldActive) {
+                                    {
+                                        haptics.confirm()
+                                        onToggleShield()
+                                    }
+                                } else {
+                                    null
+                                },
+                        ),
+                contentAlignment = Alignment.Center,
+            ) {
+                AnimatedContent(
+                    targetState = isShieldActive,
+                    transitionSpec = {
+                        fadeIn(Motion.quick()) togetherWith fadeOut(Motion.quick())
+                    },
+                    label = "overlay-icon",
+                ) { active ->
+                    Icon(
+                        imageVector = if (active) Icons.Default.Lock else TouchLockIcons.LockOpen,
+                        contentDescription =
+                            stringResource(
+                                if (active) R.string.unlock_shield else R.string.lock_shield
+                            ),
+                        tint = ink,
+                        modifier = Modifier.size(LayoutSize.overlayControlIcon),
+                    )
+                }
+            }
         }
     }
+}
+
+/**
+ * Padding that keeps the visible control inside the same safe corner as the secret tap zone.
+ * Recomputed when the window lays out, including rotation.
+ */
+@Composable
+private fun rememberCornerPadding(): Pair<Dp, Dp> {
+    val view = LocalView.current
+    val density = LocalDensity.current
+    var paddingPx by remember { mutableStateOf(0 to 0) }
+    DisposableEffect(view) {
+        fun update(target: View) {
+            val margin = (Spacing.large.value * target.resources.displayMetrics.density).toInt()
+            paddingPx = overlayButtonPaddingPx(readScreenObstacles(target), margin)
+        }
+        update(view)
+        val listener = View.OnLayoutChangeListener { target, _, _, _, _, _, _, _, _ ->
+            update(target)
+        }
+        view.addOnLayoutChangeListener(listener)
+        onDispose { view.removeOnLayoutChangeListener(listener) }
+    }
+    return with(density) { paddingPx.first.toDp() to paddingPx.second.toDp() }
 }

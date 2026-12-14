@@ -1,179 +1,194 @@
 package com.touchlock.presentation.setup
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Numbers
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import com.touchlock.R
 import com.touchlock.presentation.components.DialogActions
 import com.touchlock.presentation.components.DialogHeading
+import com.touchlock.presentation.components.GlassDialog
+import com.touchlock.presentation.components.Numpad
 import com.touchlock.presentation.components.PatternLock
+import com.touchlock.presentation.components.PinDots
+import com.touchlock.presentation.components.TouchButton
+import com.touchlock.presentation.components.TouchTextButton
+import com.touchlock.presentation.icons.TouchLockIcons
 import com.touchlock.presentation.theme.LayoutSize
-import com.touchlock.presentation.theme.Spacing
+import com.touchlock.presentation.theme.LocalTextColors
+import com.touchlock.presentation.theme.Motion
+import kotlinx.coroutines.delay
+
+private const val MinPinLength = 4
+private const val MaxPinLength = 6
+private const val MinPatternDots = 4
+
+private enum class PatternError {
+    None,
+    TooShort,
+    Mismatch,
+}
 
 @Composable
-fun PinSetupDialog(
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
+fun PinSetupDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var step by remember { mutableStateOf(1) }
+    var firstPin by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier =
-                Modifier.padding(horizontal = Spacing.large)
-                    .widthIn(max = LayoutSize.dialogMaxWidth)
-                    .fillMaxWidth()
-                    .wrapContentHeight(),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Column(
-                modifier =
-                    Modifier.padding(Spacing.extraLarge)
-                        .imePadding()
-                        .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.large),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                DialogHeading(
-                    title = stringResource(R.string.set_parent_pin),
-                    detail = stringResource(R.string.enter_pin_secure),
-                    icon = Icons.Default.Numbers,
-                )
-
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) pin = it },
-                    label = { Text(stringResource(R.string.enter_pin_label)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-
-                DialogActions {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.cancel_button))
+    var confirmedPin by remember { mutableStateOf<String?>(null) }
+    var mismatch by remember { mutableStateOf(false) }
+    GlassDialog(onDismissRequest = onDismiss) {
+        DialogHeading(
+            title =
+                stringResource(
+                    when {
+                        confirmedPin != null -> R.string.set_parent_pin
+                        step == 1 -> R.string.set_parent_pin
+                        else -> R.string.confirm_pin
                     }
-                    Button(
-                        onClick = { onConfirm(pin) },
-                        enabled = pin.length in 4..6,
-                    ) {
-                        Text(stringResource(R.string.save_pin_button))
+                ),
+            detail = stringResource(R.string.enter_pin_secure),
+            icon = TouchLockIcons.Numbers,
+        )
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            PinDots(
+                count = MaxPinLength,
+                filled = pin.length,
+                isError = mismatch,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (mismatch) {
+            Text(
+                stringResource(R.string.pins_dont_match),
+                color = LocalTextColors.current.error,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Numpad(
+            enabled = confirmedPin == null,
+            confirmEnabled = pin.length in MinPinLength..MaxPinLength,
+            onDigit = { digit ->
+                if (pin.length < MaxPinLength) {
+                    pin += digit
+                    mismatch = false
+                }
+            },
+            onDelete = {
+                if (pin.isNotEmpty()) pin = pin.dropLast(1)
+                mismatch = false
+            },
+            onConfirm = {
+                if (pin.length in MinPinLength..MaxPinLength && confirmedPin == null) {
+                    if (step == 1) {
+                        firstPin = pin
+                        pin = ""
+                        step = 2
+                    } else if (pin == firstPin) {
+                        confirmedPin = pin
+                    } else {
+                        mismatch = true
+                        pin = ""
+                        firstPin = ""
+                        step = 1
                     }
                 }
+            },
+        )
+        DialogActions {
+            TouchTextButton(text = stringResource(R.string.cancel_button), onClick = onDismiss)
+            confirmedPin?.let { saved ->
+                TouchButton(
+                    text = stringResource(R.string.save_pin_button),
+                    onClick = { onConfirm(saved) },
+                )
             }
         }
     }
 }
 
 @Composable
-fun PatternSetupDialog(
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
+fun PatternSetupDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var step by remember { mutableStateOf(1) }
     var firstPattern by remember { mutableStateOf("") }
     var confirmedPattern by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(PatternError.None) }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier =
-                Modifier.widthIn(max = LayoutSize.dialogMaxWidth)
-                    .fillMaxWidth(0.95f)
-                    .wrapContentHeight(),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Column(
-                modifier =
-                    Modifier.padding(Spacing.extraLarge)
-                        .imePadding()
-                        .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.large),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                DialogHeading(
-                    title =
-                        stringResource(
-                            when {
-                                confirmedPattern != null -> R.string.pattern_confirmed
-                                step == 1 -> R.string.draw_pattern
-                                else -> R.string.confirm_pattern
-                            }
-                        )
+    LaunchedEffect(error) {
+        if (error != PatternError.None) {
+            delay(Motion.feedbackHold.toLong())
+            error = PatternError.None
+        }
+    }
+
+    GlassDialog(onDismissRequest = onDismiss) {
+        DialogHeading(
+            title =
+                stringResource(
+                    when {
+                        confirmedPattern != null -> R.string.pattern_confirmed
+                        step == 1 -> R.string.draw_pattern
+                        else -> R.string.confirm_pattern
+                    }
                 )
-
-                key(step, confirmedPattern != null) {
-                    PatternLock(
-                        modifier = Modifier.size(LayoutSize.patternSetupSize),
-                        isError = error,
-                        onPatternComplete = { nodes ->
-                            if (confirmedPattern != null) return@PatternLock
-
-                            val pattern = nodes.joinToString("")
-                            if (pattern.length < 4) {
-                                error = true
-                                return@PatternLock
-                            }
-
-                            if (step == 1) {
-                                firstPattern = pattern
-                                step = 2
-                            } else {
-                                if (pattern == firstPattern) {
-                                    confirmedPattern = pattern
-                                } else {
-                                    error = true
-                                    step = 1
-                                    firstPattern = ""
-                                }
-                            }
-                        },
-                    )
-                }
-
-                if (error) {
-                    Text(
-                        stringResource(R.string.try_again_min_dots),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    LaunchedEffect(error) {
-                        kotlinx.coroutines.delay(1500)
-                        error = false
+        )
+        key(step, confirmedPattern != null) {
+            PatternLock(
+                modifier = Modifier.widthIn(max = LayoutSize.patternSetupSize).fillMaxWidth(),
+                isError = error != PatternError.None,
+                contentDescription = stringResource(R.string.draw_pattern),
+                onGestureStart = { error = PatternError.None },
+                onPatternComplete = { nodes ->
+                    if (confirmedPattern != null) return@PatternLock
+                    val pattern = nodes.joinToString("")
+                    if (pattern.length < MinPatternDots) {
+                        error = PatternError.TooShort
+                        return@PatternLock
                     }
-                }
-
-                DialogActions {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.cancel_button))
+                    if (step == 1) {
+                        firstPattern = pattern
+                        step = 2
+                    } else if (pattern == firstPattern) {
+                        confirmedPattern = pattern
+                    } else {
+                        error = PatternError.Mismatch
+                        step = 1
+                        firstPattern = ""
                     }
-                    confirmedPattern?.let { pattern ->
-                        Button(onClick = { onConfirm(pattern) }) {
-                            Text(stringResource(R.string.save_pattern_button))
-                        }
-                    }
-                }
+                },
+            )
+        }
+        if (error != PatternError.None) {
+            Text(
+                stringResource(
+                    if (error == PatternError.Mismatch) R.string.patterns_dont_match
+                    else R.string.try_again_min_dots
+                ),
+                color = LocalTextColors.current.error,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
+        DialogActions {
+            TouchTextButton(text = stringResource(R.string.cancel_button), onClick = onDismiss)
+            confirmedPattern?.let { pattern ->
+                TouchButton(
+                    text = stringResource(R.string.save_pattern_button),
+                    onClick = { onConfirm(pattern) },
+                )
             }
         }
     }

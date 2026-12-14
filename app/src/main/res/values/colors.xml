@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Mirrors TouchLockColor.canvasLight in the Compose design system. -->
-    <color name="background">#F4F5F8</color>
+    <!-- Mirrors TouchLockColor.canvasLight. -->
+    <color name="background">#F4F4F2</color>
+    <!-- Mirrors TouchLockColor.canvasDark. Launcher art stays on the dark canvas. -->
+    <color name="launcher_background">#050505</color>
+    <!-- Mirrors TouchLockColor.grey700. -->
+    <color name="launcher_stroke">#2A2A2A</color>
 </resources>

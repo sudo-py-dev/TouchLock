@@ -88,8 +88,8 @@ internal object Alpha {
     const val none = 0f
     const val opaque = 1f
     const val iconWell = 0.16f
-    const val glassFill = 0.10f
-    const val glassFillStrong = 0.16f
+    const val glassFill = 0.22f
+    const val glassFillStrong = 0.34f
     const val glassFillLight = 0.64f
     const val glassFillStrongLight = 0.78f
     const val glassFallback = 0.88f
@@ -97,18 +97,18 @@ internal object Alpha {
     const val dialog = 0.94f
     const val glassStroke = 0.18f
     const val glassStrokeLight = 0.12f
-    const val glassHighlight = 0.28f
-    const val glassHighlightLight = 0.80f
+    const val glassHighlight = 0.14f
+    const val glassHighlightLight = 0.72f
     const val scrim = 0.62f
     const val scrimLight = 0.38f
     const val shadow = 0.32f
     const val shadowLight = 0.12f
-    const val orbPrimary = 0.55f
-    const val orbSecondary = 0.30f
-    const val orbTertiary = 0.24f
-    const val orbPrimaryLight = 0.34f
-    const val orbSecondaryLight = 0.26f
-    const val orbTertiaryLight = 0.22f
+    const val orbPrimary = 0.10f
+    const val orbSecondary = 0.16f
+    const val orbTertiary = 0.05f
+    const val orbPrimaryLight = 0.22f
+    const val orbSecondaryLight = 0.10f
+    const val orbTertiaryLight = 0.08f
     const val patternIdle = 0.34f
     const val patternTrail = 0.50f
     const val patternRing = 0.45f
@@ -118,13 +118,13 @@ internal object Alpha {
 internal object GlassLayout {
     const val orbPrimaryX = -0.08f
     const val orbPrimaryY = -0.04f
-    const val orbPrimaryRadius = 0.62f
+    const val orbPrimaryRadius = 0.48f
     const val orbSecondaryX = 1.02f
     const val orbSecondaryY = 0.16f
-    const val orbSecondaryRadius = 0.46f
+    const val orbSecondaryRadius = 0.32f
     const val orbTertiaryX = 0.42f
     const val orbTertiaryY = 1.05f
-    const val orbTertiaryRadius = 0.55f
+    const val orbTertiaryRadius = 0.40f
     const val sheenStart = 0f
     const val sheenMid = 0.42f
 }

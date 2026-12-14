@@ -335,7 +335,12 @@ private fun SetupHome(
                                 else R.string.accessibility_not_enabled
                             ),
                         icon = Icons.Default.AccessibilityNew,
-                        accent = MaterialTheme.colorScheme.secondary,
+                        accent =
+                            if (uiState.isAccessibilityEnabled) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            },
                         onFix = onFixAccessibility,
                     )
                 }
@@ -352,7 +357,7 @@ private fun SetupHome(
                                 stringResource(R.string.preferred_method),
                                 modifier = Modifier.weight(LayoutFraction.fill),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.tertiary,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             AnimatedVisibility(
                                 visible =

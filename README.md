@@ -56,14 +56,14 @@ app/
 
 | Layer        | Library                                  | Version     |
 | ------------ | ---------------------------------------- | ----------- |
-| UI           | Jetpack Compose + Material 3             | BOM 2024.06 |
-| State        | ViewModel + StateFlow                    | 2.8.2       |
+| UI           | Jetpack Compose + Material 3             | BOM 2026.12 |
+| State        | ViewModel + StateFlow                    | 2.11.0      |
 | Overlay      | WindowManager TYPE_APPLICATION_OVERLAY   | —           |
-| DI           | Hilt                                     | 2.51.1      |
-| Database     | Room                                     | 2.6.1       |
+| DI           | Hilt                                     | 2.61        |
+| Database     | Room                                     | 2.7.2       |
 | PIN Security | jBCrypt (cost 12) + EncryptedSharedPrefs | 0.4 / 1.0.0 |
 | Tests        | JUnit 4                                  | —           |
-| Build        | AGP 8.6.1, Kotlin 2.0, Gradle 8.7        | —           |
+| Build        | AGP 9.1.1, Kotlin 2.2.10, KSP 2.3.15, Gradle 9.3.1 | —      |
 
 ---
 
@@ -71,9 +71,9 @@ app/
 
 ### Prerequisites
 
-- Android Studio Ladybug (2024.2.1) or newer
+- Android Studio Panda 3 (2025.3.3) or newer
 - JDK 17
-- Android SDK 35 (compile target)
+- Android SDK 37 (compileSdk; targetSdk stays 35)
 - Minimum device: Android 8.0 (API 26)
 
 ### Build Debug APK

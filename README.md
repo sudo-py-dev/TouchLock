@@ -60,10 +60,10 @@ app/
 | State        | ViewModel + StateFlow                    | 2.11.0      |
 | Overlay      | WindowManager TYPE_APPLICATION_OVERLAY   | —           |
 | DI           | Hilt                                     | 2.61        |
-| Database     | Room                                     | 2.7.2       |
+| Database     | Room                                     | 2.8.5       |
 | PIN Security | jBCrypt (cost 12) + EncryptedSharedPrefs | 0.4 / 1.0.0 |
 | Tests        | JUnit 4                                  | —           |
-| Build        | AGP 9.1.1, Kotlin 2.2.10, KSP 2.3.15, Gradle 9.3.1 | —      |
+| Build        | AGP 9.1.1, Kotlin 2.2.10, KSP 2.3.15, Gradle 9.9.3 | —      |
 
 ---
 

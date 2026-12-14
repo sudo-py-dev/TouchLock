@@ -63,7 +63,7 @@
     <string name="change_language">שנה שפה</string>
     <string name="forgot_password">שכחת קוד?</string>
     <string name="accessibility_permission">הגנת נגישות</string>
-    <string name="accessibility_description">כשמצב ילדים פעיל, TouchLock סוגר את לוח ההתראות אם הוא נפתח. הוא לא קורא את המסך ולא לוחץ על כפתורי הניווט.</string>
+    <string name="accessibility_description">כשמצב ילדים פעיל, TouchLock סוגר את לוח ההתראות אם הוא נפתח. ב-Android 12 ומעלה הוא רק סוגר את הלוח. בגרסאות ישנות יותר הוא לוחץ על חזרה כדי לצאת מהלוח. הוא לא קורא את המסך.</string>
     <string name="accessibility_not_enabled">שירות נגישות לא פעיל</string>
     <string name="enable_accessibility">הפעל נגישות</string>
 
@@ -79,22 +79,22 @@
     <string name="about_description">TouchLock חוסמת נגיעות לא מכוונות בזמן צפייה בסרטונים או שימוש באפליקציה אחרת. אפשר לבחור בהגדרות איך לבטל את הנעילה.</string>
     <string name="version_label">גרסה: %1$s</string>
     <string name="privacy_policy_title">מדיניות פרטיות</string>
-    <string name="privacy_policy_content">TouchLock שומר את קוד ה-PIN או הדפוס רק כגיבוב בטלפון הזה. הוא לא אוסף, מוכר או שולח מידע אישי. אין חשבון ואין חיבור לרשת. אם מפעילים נגישות, היא משמשת רק לסגירת לוח ההתראות בזמן שהנעילה פעילה. היא לא קוראת את המסך. שכחתי קוד משתמש בנעילת המסך של הטלפון, ש-Android בודק ו-TouchLock לא שומר. גיבוי והעברה לטלפון אחר לא כוללים את מסד הנעילה.</string>
+    <string name="privacy_policy_content">TouchLock שומר את קוד ה-PIN או הדפוס רק כגיבוב בטלפון הזה. הוא לא אוסף, מוכר או שולח מידע אישי. אין חשבון ואין חיבור לרשת. אם מפעילים נגישות, היא סוגרת את לוח ההתראות בזמן שהנעילה פעילה. ב-Android 12 ומעלה היא רק סוגרת את הלוח. בגרסאות ישנות יותר היא לוחצת על חזרה כדי לצאת מהלוח. היא לא קוראת את המסך. שכחתי קוד מבקש את ה-PIN, הדפוס או הסיסמה של הטלפון. טביעת אצבע לא מתקבלת. Android בודק את הסוד הזה ו-TouchLock לא שומר אותו. גיבוי והעברה לטלפון אחר לא כוללים את מסד הנעילה.</string>
     <string name="terms_of_service_title">תנאי שימוש</string>
-    <string name="terms_of_service_content">על ידי שימוש ב-TouchLock, אתה מסכים שהאפליקציה ניתנת \"כפי שהיא\" ללא אחריות. המפתחים אינם אחראים לכל אובדן נתונים או בעיות חומרה הנובעות מהשימוש באפליקציה זו. קבעו PIN או דפוס לפני הפעלת הנעילה. אם שכחתם אותו, אפשר להשתמש בנעילת המסך של הטלפון כשהיא מוגדרת.</string>
+    <string name="terms_of_service_content">על ידי שימוש ב-TouchLock, אתה מסכים שהאפליקציה ניתנת \"כפי שהיא\" ללא אחריות. המפתחים אינם אחראים לכל אובדן נתונים או בעיות חומרה הנובעות מהשימוש באפליקציה זו. קבעו PIN או דפוס לפני הפעלת הנעילה. אם שכחתם אותו, אפשר להשתמש ב-PIN, בדפוס או בסיסמה של הטלפון כשהם מוגדרים. טביעת אצבע לא מתקבלת.</string>
     <string name="licenses_title">רישיונות קוד פתוח</string>
     <string name="app_license_title">רישיון TouchLock</string>
     <string name="close_button">סגור</string>
     <string name="navigate_back">חזרה</string>
     <string name="lock_needs_secret">קבעו PIN או דפוס לפני שאפשר להפעיל את הנעילה.</string>
     <string name="accessibility_disclosure_title">נגישות למצב ילדים</string>
-    <string name="accessibility_disclosure_body">TouchLock יכול לסגור את לוח ההתראות בזמן שהנעילה פעילה, כדי שילד לא יפתח הגדרות מהירות מראש המסך. Android מבקש להפעיל שירות נגישות בשביל זה. TouchLock לא קורא את מה שעל המסך, לא רואה סיסמאות, ולא לוחץ על כפתורי הניווט. אפשר לכבות את זה אחר כך בהגדרות Android. הנעילה עדיין עובדת אם מדלגים על זה.</string>
+    <string name="accessibility_disclosure_body">TouchLock יכול לסגור את לוח ההתראות בזמן שהנעילה פעילה, כדי שילד לא יפתח הגדרות מהירות מראש המסך. Android מבקש להפעיל שירות נגישות בשביל זה. TouchLock לא קורא את מה שעל המסך ולא רואה סיסמאות. ב-Android 12 ומעלה הוא רק סוגר את הלוח. בגרסאות ישנות יותר הוא לוחץ על חזרה כדי לצאת מהלוח. אפשר לכבות את זה אחר כך בהגדרות Android. הנעילה עדיין עובדת אם מדלגים על זה.</string>
     <string name="accessibility_disclosure_continue">המשך להגדרות</string>
     <string name="accessibility_disclosure_dismiss">לא עכשיו</string>
     <string name="volume_shortcut_title">כפתור עוצמה</string>
     <string name="volume_shortcut_detail">כשזה פועל, הנמכת עוצמה פותחת את מסך הקוד. זה לא פותח את הטלפון לבד.</string>
     <string name="recovery_title">אשרו שזה אתם</string>
-    <string name="recovery_detail">השתמשו בנעילת המסך של הטלפון. זה לא מחליף את ה-PIN או הדפוס של TouchLock.</string>
+    <string name="recovery_detail">הזינו את ה-PIN, הדפוס או הסיסמה של הטלפון. טביעת אצבע לא מתקבלת.</string>
     <string name="notification_permission">התראת נעילה</string>
     <string name="notification_permission_needed">אשרו את התראת מצב הילדים כדי לראות שהנעילה פועלת.</string>
 </resources>

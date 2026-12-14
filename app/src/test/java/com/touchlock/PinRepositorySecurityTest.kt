@@ -177,6 +177,19 @@ class PinRepositorySecurityTest {
         assertFalse(result.isValid)
         assertEquals(101, dao.row?.failedAttempts)
         assertEquals(10_000L + 30_000L * (1L shl 10), result.cooldownUntilMs)
+        assertEquals(10_000L, dao.row?.lastAttemptMs)
+    }
+
+    @Test
+    fun engageRefusesWhenNoSecretExists() = runTest {
+        val dao = FakePinDao()
+        dao.row = PinConfig(authMethod = AuthMethod.PIN)
+        val repository = repository(dao)
+        assertFalse(repository.engagePersistedShield())
+        assertFalse(dao.row?.shieldActive == true)
+        dao.row = dao.row?.copy(pinHash = "h:1234", isPinSet = true)
+        assertTrue(repository.engagePersistedShield())
+        assertTrue(dao.row?.shieldActive == true)
     }
 }
 
@@ -230,6 +243,7 @@ private class FakePinDao : PinDao {
                 isPinSet = true,
                 failedAttempts = 0,
                 lockoutUntilMs = 0L,
+                lastAttemptMs = 0L,
             )
     }
 
@@ -240,6 +254,7 @@ private class FakePinDao : PinDao {
                 isPatternSet = true,
                 failedAttempts = 0,
                 lockoutUntilMs = 0L,
+                lastAttemptMs = 0L,
             )
     }
 
@@ -255,12 +270,17 @@ private class FakePinDao : PinDao {
         row = row?.copy(volumeShortcut = enabled)
     }
 
-    override suspend fun updateLockout(attempts: Int, lockoutUntilMs: Long) {
-        row = row?.copy(failedAttempts = attempts, lockoutUntilMs = lockoutUntilMs)
+    override suspend fun updateLockout(attempts: Int, lockoutUntilMs: Long, lastAttemptMs: Long) {
+        row =
+            row?.copy(
+                failedAttempts = attempts,
+                lockoutUntilMs = lockoutUntilMs,
+                lastAttemptMs = lastAttemptMs,
+            )
     }
 
     override suspend fun clearLockout() {
-        row = row?.copy(failedAttempts = 0, lockoutUntilMs = 0L)
+        row = row?.copy(failedAttempts = 0, lockoutUntilMs = 0L, lastAttemptMs = 0L)
     }
 
     override suspend fun updateAuthMethod(method: AuthMethod) {

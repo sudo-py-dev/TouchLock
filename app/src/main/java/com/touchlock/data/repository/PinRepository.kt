@@ -81,6 +81,19 @@ constructor(
             shieldMemory.value = active
         }
 
+    /**
+     * Turns the persisted shield on only when a PIN or pattern is already saved. Returns false
+     * without writing when there is nothing to unlock with.
+     */
+    suspend fun engagePersistedShield(): Boolean =
+        withContext(Dispatchers.IO) {
+            val existing = pinDao.getConfig()?.toSecrets()?.repaired() ?: return@withContext false
+            if (!existing.isUsable()) return@withContext false
+            pinDao.updateShieldActive(true)
+            shieldMemory.value = true
+            true
+        }
+
     suspend fun restoreShield(): Boolean =
         withContext(Dispatchers.IO) {
             val active = pinDao.getConfig()?.shieldActive == true
@@ -243,14 +256,15 @@ constructor(
         pinDao.incrementFailedAttempts()
         val updated = pinDao.getConfig() ?: return refused()
         val attempts = updated.failedAttempts
+        val now = clock.nowMs()
         val lockoutUntil =
             if (attempts >= MAX_ATTEMPTS) {
                 val shift = (attempts - MAX_ATTEMPTS).coerceIn(0, MAX_LOCKOUT_SHIFT)
-                clock.nowMs() + BASE_LOCKOUT_MS * (1L shl shift)
+                now + BASE_LOCKOUT_MS * (1L shl shift)
             } else {
                 0L
             }
-        pinDao.updateLockout(attempts, lockoutUntil)
+        pinDao.updateLockout(attempts, lockoutUntil, now)
         return PinValidationResult(
             isValid = false,
             attemptsRemaining = (MAX_ATTEMPTS - attempts).coerceAtLeast(0),

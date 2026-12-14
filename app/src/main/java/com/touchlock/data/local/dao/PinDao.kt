@@ -18,12 +18,12 @@ interface PinDao {
     suspend fun updatePinHash(hash: String)
 
     @Query(
-        "UPDATE pin_config SET pinHash = :hash, isPinSet = 1, failedAttempts = 0, lockoutUntilMs = 0 WHERE id = 1"
+        "UPDATE pin_config SET pinHash = :hash, isPinSet = 1, failedAttempts = 0, lockoutUntilMs = 0, last_attempt_ms = 0 WHERE id = 1"
     )
     suspend fun writePinHash(hash: String)
 
     @Query(
-        "UPDATE pin_config SET patternHash = :hash, isPatternSet = 1, failedAttempts = 0, lockoutUntilMs = 0 WHERE id = 1"
+        "UPDATE pin_config SET patternHash = :hash, isPatternSet = 1, failedAttempts = 0, lockoutUntilMs = 0, last_attempt_ms = 0 WHERE id = 1"
     )
     suspend fun writePatternHash(hash: String)
 
@@ -56,11 +56,13 @@ interface PinDao {
     }
 
     @Query(
-        "UPDATE pin_config SET failedAttempts = :attempts, lockoutUntilMs = :lockoutUntilMs WHERE id = 1"
+        "UPDATE pin_config SET failedAttempts = :attempts, lockoutUntilMs = :lockoutUntilMs, last_attempt_ms = :lastAttemptMs WHERE id = 1"
     )
-    suspend fun updateLockout(attempts: Int, lockoutUntilMs: Long)
+    suspend fun updateLockout(attempts: Int, lockoutUntilMs: Long, lastAttemptMs: Long)
 
-    @Query("UPDATE pin_config SET failedAttempts = 0, lockoutUntilMs = 0 WHERE id = 1")
+    @Query(
+        "UPDATE pin_config SET failedAttempts = 0, lockoutUntilMs = 0, last_attempt_ms = 0 WHERE id = 1"
+    )
     suspend fun clearLockout()
 
     @Query("UPDATE pin_config SET authMethod = :method WHERE id = 1")

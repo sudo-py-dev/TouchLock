@@ -5,6 +5,7 @@ import android.os.Build
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import com.touchlock.data.repository.PinRepository
+import com.touchlock.presentation.recovery.RecoveryBroker
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +19,8 @@ import kotlinx.coroutines.launch
 class TouchLockAccessibilityService : AccessibilityService() {
 
     @Inject lateinit var pinRepository: PinRepository
+
+    @Inject lateinit var recoveryBroker: RecoveryBroker
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var isShieldActive = false
@@ -37,10 +40,12 @@ class TouchLockAccessibilityService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val packageName = event.packageName?.toString() ?: return
         if (packageName != "com.android.systemui") return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+        when (shadeAction(Build.VERSION.SDK_INT, event.className, recoveryBroker.inProgress)) {
+            ShadeAction.NONE -> Unit
+            ShadeAction.DISMISS_SHADE ->
+                performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+            ShadeAction.BACK -> performGlobalAction(GLOBAL_ACTION_BACK)
         }
-        performGlobalAction(GLOBAL_ACTION_BACK)
     }
 
     override fun onInterrupt() {

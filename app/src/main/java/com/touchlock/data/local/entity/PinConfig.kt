@@ -26,13 +26,6 @@ data class PinConfig(
     val lockoutUntilMs: Long = 0L,
     /** Active method. A secret must exist before the lock can turn on. */
     val authMethod: AuthMethod = AuthMethod.PIN,
-    /** True only after a successful engage, cleared only after a successful unlock. */
-    @ColumnInfo(name = "shield_active", defaultValue = "0") val shieldActive: Boolean = false,
-    /**
-     * Opt-in. When true, volume down opens the code screen. It never unlocks by itself, and it
-     * cannot be enabled until a PIN or pattern exists.
-     */
-    @ColumnInfo(name = "volume_shortcut", defaultValue = "0") val volumeShortcut: Boolean = false,
     /** The user-selected app theme */
     @ColumnInfo(name = "app_theme")
     val appTheme: com.touchlock.domain.model.AppTheme = com.touchlock.domain.model.AppTheme.SYSTEM,
@@ -40,4 +33,13 @@ data class PinConfig(
     @ColumnInfo(name = "app_language")
     val appLanguage: com.touchlock.domain.model.AppLanguage =
         com.touchlock.domain.model.AppLanguage.SYSTEM,
+    /** True only after a successful engage, cleared only after a successful unlock. */
+    @ColumnInfo(name = "shield_active", defaultValue = "0") val shieldActive: Boolean = false,
+    /**
+     * Opt-in. When true, volume down opens the code screen. It never unlocks by itself, and it
+     * cannot be enabled until a PIN or pattern exists.
+     */
+    @ColumnInfo(name = "volume_shortcut", defaultValue = "0") val volumeShortcut: Boolean = false,
+    /** Epoch ms of the latest failed attempt. 0 when the lockout counter is clear. */
+    @ColumnInfo(name = "last_attempt_ms", defaultValue = "0") val lastAttemptMs: Long = 0L,
 )

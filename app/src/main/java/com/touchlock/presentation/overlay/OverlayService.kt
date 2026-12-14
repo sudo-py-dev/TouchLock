@@ -36,6 +36,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.touchlock.R
 import com.touchlock.data.security.DeviceCredentialChecker
 import com.touchlock.domain.model.AuthMethod
+import com.touchlock.domain.model.UnlockSecrets
 import com.touchlock.domain.usecase.ValidatePinUseCase
 import com.touchlock.presentation.recovery.RecoveryActivity
 import com.touchlock.presentation.recovery.RecoveryBroker
@@ -46,12 +47,16 @@ import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.TouchLockTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 @AndroidEntryPoint
 class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
@@ -80,6 +85,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             val intent = Intent(context, OverlayService::class.java)
             context.stopService(intent)
         }
+
+        /** Restores a shrunk shield if the credential screen disappears without a callback. */
+        const val RECOVERY_TIMEOUT_MS = 60_000L
     }
 
     @Inject lateinit var validatePinUseCase: ValidatePinUseCase
@@ -98,7 +106,11 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private val isShieldActiveState = MutableStateFlow(false)
     private val isShowingPinDialogState = MutableStateFlow(false)
     private val authMethodState = MutableStateFlow(AuthMethod.PIN)
+    private val unlockSecretsState =
+        MutableStateFlow(UnlockSecrets(AuthMethod.PIN, pinSaved = false, patternSaved = false))
     private val volumeShortcutState = MutableStateFlow(false)
+    private var recoveryToken = 0L
+    private var recoveryTimeout: Job? = null
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
@@ -175,6 +187,10 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             return START_NOT_STICKY
         }
         if (!isRunning) {
+            val shieldOn = shieldBeforeFirstFrame {
+                runBlocking(Dispatchers.IO) { pinRepository.restoreShield() }
+            }
+            if (shieldOn) isShieldActiveState.value = true
             isRunning = true
             if (!showOverlay()) {
                 isRunning = false
@@ -186,12 +202,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             observeVolumeShortcut()
             observeRecovery()
             serviceScope.launch { pinRepository.repairIfUnusable() }
-            serviceScope.launch {
-                if (pinRepository.restoreShield()) {
-                    isShieldActiveState.value = true
-                    updateWindowLayout()
-                }
-            }
+            if (shieldOn) updateWindowLayout()
         }
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
@@ -209,8 +220,10 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
     private fun observeRecovery() {
         serviceScope.launch {
-            recoveryBroker.results.collect { success ->
-                if (success && isShowingPinDialogState.value) {
+            recoveryBroker.results.collect { outcome ->
+                if (outcome.token != recoveryToken) return@collect
+                recoveryTimeout?.cancel()
+                if (outcome.success && isShowingPinDialogState.value) {
                     disarmShield()
                 } else {
                     updateWindowLayout()
@@ -221,7 +234,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
     private fun engageShield() {
         serviceScope.launch {
-            pinRepository.setShieldPersisted(true)
+            if (!pinRepository.engagePersistedShield()) return@launch
             isShieldActiveState.value = true
             updateWindowLayout()
         }
@@ -237,6 +250,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     }
 
     private fun beginRecovery() {
+        recoveryTimeout?.cancel()
+        val token = recoveryBroker.begin()
+        recoveryToken = token
         composeView?.let { view ->
             val params = view.layoutParams as WindowManager.LayoutParams
             params.alpha = 0f
@@ -245,7 +261,12 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
             runCatching { windowManager.updateViewLayout(view, params) }
         }
-        RecoveryActivity.start(this)
+        RecoveryActivity.start(this, token)
+        recoveryTimeout = serviceScope.launch {
+            delay(RECOVERY_TIMEOUT_MS)
+            recoveryBroker.publish(token, false)
+            updateWindowLayout()
+        }
     }
 
     private fun observeLanguageChanges() {
@@ -260,6 +281,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private fun observeAuthMethodChanges() {
         serviceScope.launch {
             pinRepository.unlockSecretsFlow.collect { secrets ->
+                unlockSecretsState.value = secrets
                 authMethodState.value = secrets.active
                 updateWindowLayout()
             }
@@ -323,7 +345,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                                     onToggleShield = {
                                         if (shieldActive) {
                                             setShowingPinDialog(true)
-                                        } else {
+                                        } else if (unlockSecretsState.value.isUsable()) {
                                             engageShield()
                                         }
                                     },
@@ -467,6 +489,10 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
     override fun onDestroy() {
         super.onDestroy()
+        recoveryTimeout?.cancel()
+        if (recoveryToken != 0L && ::recoveryBroker.isInitialized) {
+            recoveryBroker.publish(recoveryToken, false)
+        }
         if (::pinRepository.isInitialized) {
             pinRepository.clearShieldMemory()
         }

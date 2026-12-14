@@ -28,9 +28,11 @@ class BootReceiver : BroadcastReceiver() {
                 .pinRepository()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                if (repository.isShieldPersisted() && Settings.canDrawOverlays(context)) {
-                    OverlayService.start(context)
-                }
+                restoreOverlayAfterBoot(
+                    readShield = { repository.isShieldPersisted() },
+                    canDrawOverlays = { Settings.canDrawOverlays(context) },
+                    startOverlay = { OverlayService.start(context) },
+                )
             } finally {
                 pending.finish()
             }

@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -119,9 +120,14 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
 
     val pinDialogOpen by rememberUpdatedState(showPinDialog)
     val session by rememberUpdatedState(changeSession)
+    var recoveryToken by remember { mutableLongStateOf(0L) }
+    val requestRecovery = {
+        recoveryToken = viewModel.beginRecovery()
+        RecoveryActivity.start(context, recoveryToken)
+    }
     LaunchedEffect(Unit) {
-        viewModel.recoveryResults.collect { success ->
-            if (!success) return@collect
+        viewModel.recoveryResults.collect { outcome ->
+            if (outcome.token != recoveryToken || !outcome.success) return@collect
             if (session is UnlockChange.Verify) {
                 viewModel.onChangeVerified()
             }
@@ -215,7 +221,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                 recoveryAvailable = recoveryAvailable,
                 onUnlockSuccess = viewModel::onChangeVerified,
                 onCancel = viewModel::cancelChange,
-                onRecover = { RecoveryActivity.start(context) },
+                onRecover = requestRecovery,
                 onValidatePin = { pin -> viewModel.validatePin(pin) },
             )
         is com.touchlock.domain.model.UnlockChange.Setup ->
@@ -247,7 +253,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                 }
             },
             onCancel = { showPinDialog = false },
-            onRecover = { RecoveryActivity.start(context) },
+            onRecover = requestRecovery,
             onValidatePin = { pin -> viewModel.validatePin(pin) },
         )
     }

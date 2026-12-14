@@ -62,6 +62,8 @@ constructor(
 
     val recoveryResults = recoveryBroker.results
 
+    fun beginRecovery(): Long = recoveryBroker.begin()
+
     val lockoutUntil =
         pinRepository.lockoutUntilFlow.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
 

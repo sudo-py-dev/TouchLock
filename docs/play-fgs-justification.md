@@ -16,7 +16,7 @@ The ongoing notification is titled "Kid Mode Active" and says that touch is disa
 
 ## What it does not do
 
-The service does not read the screen, record audio, or upload anything. The app has no network permission. Accessibility is a separate, optional service used only to close the notification shade, and it is explained in the app before Android's accessibility settings are opened.
+The service does not read the screen, record audio, or upload anything. The app has no network permission. Accessibility is a separate, optional service used only to close the notification shade. On Android 12 and newer it only dismisses the shade. On older versions it presses Back to leave the shade. It is explained in the app before Android's accessibility settings are opened.
 
 ## Remaining limit
 

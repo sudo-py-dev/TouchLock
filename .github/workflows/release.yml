@@ -1,0 +1,133 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to publish (v*)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+      - name: Install Android SDK packages
+        run: sdkmanager --install 'platforms;android-37.0' 'build-tools;36.0.0' 'platform-tools'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - name: Decode release keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RELEASE_KEYSTORE_BASE64}" ]; then
+            echo "RELEASE_KEYSTORE_BASE64 is not set"
+            exit 1
+          fi
+          keystore="${RUNNER_TEMP}/touchlock-release.jks"
+          printf '%s' "${RELEASE_KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 -d > "${keystore}"
+          test -s "${keystore}"
+          chmod 600 "${keystore}"
+          echo "RELEASE_KEYSTORE_PATH=${keystore}" >> "${GITHUB_ENV}"
+      - name: Resolve release tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            tag="${INPUT_TAG}"
+          else
+            tag="${GITHUB_REF_NAME}"
+          fi
+          case "${tag}" in
+            v*) ;;
+            *)
+              echo "Tag must match v*"
+              exit 1
+              ;;
+          esac
+          echo "name=${tag}" >> "${GITHUB_OUTPUT}"
+      - name: Run JVM unit tests
+        run: bash ./gradlew --no-daemon testDebugUnitTest
+      - name: Build signed release APK and AAB
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RELEASE_KEYSTORE_PASSWORD}" ] || [ -z "${RELEASE_KEY_ALIAS}" ] || [ -z "${RELEASE_KEY_PASSWORD}" ]; then
+            echo "Release signing secrets are incomplete"
+            exit 1
+          fi
+          bash ./gradlew --no-daemon --no-configuration-cache assembleRelease bundleRelease
+      - name: Verify signature and name artifacts
+        id: artifacts
+        run: |
+          set -euo pipefail
+          export PATH="${ANDROID_SDK_ROOT}/build-tools/36.0.0:${PATH}"
+          apk="$(find app/build/outputs/apk/release -name '*.apk' -print -quit)"
+          aab="$(find app/build/outputs/bundle/release -name '*.aab' -print -quit)"
+          test -n "${apk}"
+          test -n "${aab}"
+          apksigner verify --verbose --print-certs "${apk}"
+          digest="$(apksigner verify --print-certs "${apk}" | sed -n 's/.*SHA-256 digest: //p' | head -n 1 | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          expected="f78938a0ee7437e244e4c1bd8c1844349cdf1648bc9d8a1113b891a58a518023"
+          if [ "${digest}" != "${expected}" ]; then
+            echo "Unexpected release certificate SHA-256"
+            exit 1
+          fi
+          badging="$(aapt dump badging "${apk}")"
+          printf '%s\n' "${badging}" | grep -q "package: name='com.touchlock' "
+          version="$(printf '%s\n' "${badging}" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -n 1)"
+          test -n "${version}"
+          jarsigner -verify "${aab}" > "${RUNNER_TEMP}/aab-verify.txt"
+          grep -q "jar verified" "${RUNNER_TEMP}/aab-verify.txt"
+          mkdir -p dist
+          cp "${apk}" "dist/TouchLock-${version}.apk"
+          cp "${aab}" "dist/TouchLock-${version}.aab"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: TouchLock ${{ steps.artifacts.outputs.version }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/TouchLock-${{ steps.artifacts.outputs.version }}.apk
+            dist/TouchLock-${{ steps.artifacts.outputs.version }}.aab
+          body: |
+            ## Glass redesign
+
+            TouchLock 1.0.0 replaces the old screens with one dark glass system.
+
+            - Pure black canvas, dark grey cards, and a single turquoise accent
+            - Shared type, spacing, and controls across setup, permissions, and unlock
+            - Unlock method choice for PIN, pattern, and volume down, including changing an existing method
+            - Permission rows with a centered fix action when something still needs to be granted
+            - Secret corner unlock that sits inside system gesture insets, with a long-press fallback on the shield
+            - Release builds are minified with R8 and signed with the release key
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

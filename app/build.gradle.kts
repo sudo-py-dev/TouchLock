@@ -7,6 +7,32 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Present only when a release keystore is configured. Local and PR builds leave these unset.
+fun optionalSetting(name: String): String? =
+    providers.environmentVariable(name).orElse(providers.gradleProperty(name)).orNull?.takeIf {
+        it.isNotBlank()
+    }
+
+val releaseKeystorePath = optionalSetting("RELEASE_KEYSTORE_PATH")
+val releaseKeystorePassword = optionalSetting("RELEASE_KEYSTORE_PASSWORD")
+val releaseKeyAlias = optionalSetting("RELEASE_KEY_ALIAS")
+val releaseKeyPassword = optionalSetting("RELEASE_KEY_PASSWORD")
+val releaseSigningValues =
+    listOf(releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword)
+
+if (releaseSigningValues.any { it != null } && releaseSigningValues.any { it == null }) {
+    error(
+        "Release signing is incomplete. Set RELEASE_KEYSTORE_PATH, " +
+            "RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD together."
+    )
+}
+
+val releaseKeystore = releaseKeystorePath?.let { file(it) }
+
+if (releaseKeystore != null && !releaseKeystore.isFile) {
+    error("Release keystore not found at ${releaseKeystore.path}")
+}
+
 android {
     namespace = "com.touchlock"
     compileSdk = 37
@@ -22,6 +48,22 @@ android {
         resourceConfigurations += listOf("en", "iw", "he", "ru", "hi")
     }
 
+    signingConfigs {
+        if (
+            releaseKeystore != null &&
+                releaseKeystorePassword != null &&
+                releaseKeyAlias != null &&
+                releaseKeyPassword != null
+        ) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -30,6 +72,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
         // Minified like release, signed with the debug key so it installs over the sideload id.
         create("preview") {
@@ -86,6 +129,12 @@ kotlin {
     }
 }
 
+tasks.withType<Test>().configureEach {
+    if (!project.hasProperty("screenshots")) {
+        filter { excludeTestsMatching("com.touchlock.screenshots.*") }
+    }
+}
+
 dependencies {
     // ── Core ───────────────────────────────────────────────────────────────
     implementation(libs.androidx.core.ktx)
@@ -133,6 +182,10 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.room.testing)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
 
     // ── Instrumented Tests ─────────────────────────────────────────────────
     androidTestImplementation(libs.junit.ext)

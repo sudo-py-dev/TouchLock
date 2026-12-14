@@ -10,11 +10,11 @@ TouchLock is a local Kid Mode touch lock. It does not have an account, a server,
 
 ## Device screen lock
 
-"Forgot code?" is shown only when this phone already has a PIN, pattern, or password. Android checks that PIN, pattern, or password. A fingerprint is not accepted. TouchLock does not read the secret, copy it, or store it. The same wrong-attempt lockout that applies to the TouchLock code also blocks this recovery until the wait is over.
+"Forgot code?" is shown only when this phone already has a PIN, pattern, or password. Android checks that PIN, pattern, or password. A fingerprint is not accepted. TouchLock does not read the secret, copy it, or store it. The same wrong-attempt lockout that applies to the TouchLock code also blocks this recovery until the wait is over. Setting the clock earlier than the last wrong attempt does not shorten that wait. If the lock database cannot be read, the shield stays on, and the same phone PIN, pattern, or password can dismiss it.
 
 ## Accessibility
 
-The accessibility service is optional. The lock can be turned on without it. If you enable it, TouchLock uses it only while the lock is on, and only to close the notification shade when that shade opens. On Android 12 and newer it only dismisses the shade. On older versions it presses Back to leave the shade. It does not do that while "Forgot code?" is waiting for the phone PIN, pattern, or password, and it does not treat the volume panel as the shade. The service does not read the screen and does not receive window content. You can turn it off in Android settings.
+The accessibility service is optional. The lock can be turned on without it. If you enable it, TouchLock uses it only while the lock is on, and only to close the notification shade when that shade opens. On Android 12 and newer it only dismisses the shade. On older versions it presses Back to leave the shade. It does not do that while "Forgot code?" is waiting for the phone PIN, pattern, or password. A SystemUI window whose class name contains "volume" is left alone. SystemUI does not promise that name: a volume panel that reports a different class, or none, is not recognized, and on older Android versions Back can dismiss it. On Android 12 and newer the unrecognized case still only dismisses the shade. The service does not read the screen and does not receive window content. You can turn it off in Android settings.
 
 ## Notifications and overlay
 

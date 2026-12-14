@@ -40,7 +40,14 @@ class TouchLockAccessibilityService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val packageName = event.packageName?.toString() ?: return
         if (packageName != "com.android.systemui") return
-        when (shadeAction(Build.VERSION.SDK_INT, event.className, recoveryBroker.inProgress)) {
+        when (
+            shadeAction(
+                Build.VERSION.SDK_INT,
+                event.packageName,
+                event.className,
+                recoveryBroker.inProgress,
+            )
+        ) {
             ShadeAction.NONE -> Unit
             ShadeAction.DISMISS_SHADE ->
                 performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)

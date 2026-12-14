@@ -47,7 +47,7 @@ import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.TouchLockTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -56,7 +56,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 @AndroidEntryPoint
 class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
@@ -87,7 +86,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
 
         /** Restores a shrunk shield if the credential screen disappears without a callback. */
-        const val RECOVERY_TIMEOUT_MS = 60_000L
+        const val RECOVERY_TIMEOUT_MS = RecoveryBroker.LIFETIME_MS
     }
 
     @Inject lateinit var validatePinUseCase: ValidatePinUseCase
@@ -111,6 +110,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private val volumeShortcutState = MutableStateFlow(false)
     private var recoveryToken = 0L
     private var recoveryTimeout: Job? = null
+    private var suppressRecoveryResults = false
+    private val recoveryBusy = MutableStateFlow(false)
+    private val databaseUnreadable = MutableStateFlow(false)
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
@@ -187,13 +189,11 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             return START_NOT_STICKY
         }
         if (!isRunning) {
-            val shieldOn = shieldBeforeFirstFrame {
-                runBlocking(Dispatchers.IO) { pinRepository.restoreShield() }
-            }
-            if (shieldOn) isShieldActiveState.value = true
+            isShieldActiveState.value = true
             isRunning = true
             if (!showOverlay()) {
                 isRunning = false
+                isShieldActiveState.value = false
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -202,7 +202,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             observeVolumeShortcut()
             observeRecovery()
             serviceScope.launch { pinRepository.repairIfUnusable() }
-            if (shieldOn) updateWindowLayout()
+            serviceScope.launch { applyPersistedShield() }
         }
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
@@ -221,8 +221,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private fun observeRecovery() {
         serviceScope.launch {
             recoveryBroker.results.collect { outcome ->
-                if (outcome.token != recoveryToken) return@collect
+                if (suppressRecoveryResults || outcome.token != recoveryToken) return@collect
                 recoveryTimeout?.cancel()
+                recoveryBusy.value = false
                 if (outcome.success && isShowingPinDialogState.value) {
                     disarmShield()
                 } else {
@@ -240,19 +241,42 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
     }
 
+    private suspend fun applyPersistedShield() {
+        val read =
+            try {
+                shieldBeforeFirstFrame { pinRepository.restoreShield() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ShieldRead.UNREADABLE
+            }
+        databaseUnreadable.value = read == ShieldRead.UNREADABLE
+        if (read == ShieldRead.UNREADABLE) pinRepository.holdShieldInMemory()
+        isShieldActiveState.value = read != ShieldRead.OFF
+        updateWindowLayout()
+    }
+
     private fun disarmShield() {
         serviceScope.launch {
-            pinRepository.setShieldPersisted(false)
-            isShieldActiveState.value = false
-            isShowingPinDialogState.value = false
-            updateWindowLayout()
+            val persisted = runCatching { pinRepository.setShieldPersisted(false) }.isSuccess
+            if (!persisted) pinRepository.clearShieldMemory()
+            if (persisted || databaseUnreadable.value) {
+                databaseUnreadable.value = false
+                isShieldActiveState.value = false
+                isShowingPinDialogState.value = false
+                updateWindowLayout()
+            }
         }
     }
 
     private fun beginRecovery() {
+        if (recoveryBusy.value) return
+        recoveryBusy.value = true
         recoveryTimeout?.cancel()
+        suppressRecoveryResults = true
         val token = recoveryBroker.begin()
         recoveryToken = token
+        suppressRecoveryResults = false
         composeView?.let { view ->
             val params = view.layoutParams as WindowManager.LayoutParams
             params.alpha = 0f
@@ -306,9 +330,11 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
                     val shortcut by volumeShortcutState.collectAsState()
                     val lockoutUntil by pinRepository.lockoutUntilFlow.collectAsState(initial = 0L)
+                    val unreadable by databaseUnreadable.collectAsState()
+                    val recoveryInProgress by recoveryBusy.collectAsState()
                     val recoveryAvailable =
                         deviceCredentials.isDeviceSecure() &&
-                            lockoutUntil <= System.currentTimeMillis()
+                            (unreadable || lockoutUntil <= System.currentTimeMillis())
                     val overlayView = androidx.compose.ui.platform.LocalView.current
                     LaunchedEffect(shieldActive, showingDialog, shortcut) {
                         if (showingDialog || (shieldActive && shortcut)) {
@@ -362,6 +388,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                                         effectiveAuthMethod
                                     },
                                 recoveryAvailable = recoveryAvailable,
+                                recoveryEnabled = !recoveryInProgress,
                                 onUnlockSuccess = { disarmShield() },
                                 onCancel = { setShowingPinDialog(false) },
                                 onRecover = { beginRecovery() },

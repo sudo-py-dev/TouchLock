@@ -5,7 +5,8 @@ import kotlinx.coroutines.delay
 
 /**
  * Reads the persisted shield and starts the overlay. A Room failure is retried. A clear "off"
- * result is not an error and does not start the overlay.
+ * result is not an error and does not start the overlay. If every read fails, the overlay still
+ * starts so a locked phone does not come back unlocked.
  */
 internal suspend fun restoreOverlayAfterBoot(
     attempts: Int = 3,
@@ -22,7 +23,10 @@ internal suspend fun restoreOverlayAfterBoot(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            if (index == attempts - 1) return false
+            if (index == attempts - 1) {
+                if (canDrawOverlays()) startOverlay()
+                return false
+            }
             pause(backoffMs * (index + 1))
         }
     }

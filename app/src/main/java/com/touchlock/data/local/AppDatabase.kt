@@ -10,7 +10,7 @@ import com.touchlock.data.local.entity.PinConfig
 @Database(
     entities = [PinConfig::class],
     version = 8,
-    exportSchema = false,
+    exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
 

@@ -106,6 +106,11 @@ constructor(
         shieldMemory.value = false
     }
 
+    /** Keeps the shade guard up when the database cannot be read. */
+    fun holdShieldInMemory() {
+        shieldMemory.value = true
+    }
+
     /**
      * Saves a PIN or pattern and, when [activate] is true, makes that method current in the same
      * transaction. Cancelling setup never calls this, so the previous method stays active.
@@ -172,21 +177,25 @@ constructor(
 
     /**
      * Device-credential recovery. Refuses when the phone has no screen lock, when no TouchLock
-     * secret exists, or while the same lockout as a wrong PIN is active.
+     * secret exists, or while the same lockout as a wrong PIN is active. If the database cannot be
+     * read and the phone has a screen lock, this is the escape from the fail-closed shield.
      */
     suspend fun confirmDeviceRecovery(): PinValidationResult = authMutex.withLock {
         withContext(Dispatchers.IO) {
             if (!deviceCredentials.isDeviceSecure()) {
                 return@withContext refused()
             }
-            val config = pinDao.getConfig() ?: return@withContext refused()
+            val config =
+                try {
+                    pinDao.getConfig()
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    return@withContext deviceCredentialEscape()
+                } ?: return@withContext refused()
             val now = clock.nowMs()
-            if (config.lockoutUntilMs > now) {
-                return@withContext PinValidationResult(
-                    isValid = false,
-                    attemptsRemaining = 0,
-                    cooldownUntilMs = config.lockoutUntilMs,
-                )
+            if (lockoutStillHeld(now, config.lockoutUntilMs, config.lastAttemptMs)) {
+                return@withContext heldLockout(config.lockoutUntilMs, config.lastAttemptMs)
             }
             if (!config.toSecrets().hasAnySecret()) {
                 return@withContext refused()
@@ -228,12 +237,8 @@ constructor(
     private suspend fun validateBody(rawPin: String): PinValidationResult {
         val config = pinDao.getConfig() ?: return refused()
         val now = clock.nowMs()
-        if (config.lockoutUntilMs > now) {
-            return PinValidationResult(
-                isValid = false,
-                attemptsRemaining = 0,
-                cooldownUntilMs = config.lockoutUntilMs,
-            )
+        if (lockoutStillHeld(now, config.lockoutUntilMs, config.lastAttemptMs)) {
+            return heldLockout(config.lockoutUntilMs, config.lastAttemptMs)
         }
         val method = config.toSecrets().repaired().active
         val saved =
@@ -278,6 +283,13 @@ constructor(
         }
     }
 
+    private fun deviceCredentialEscape(): PinValidationResult =
+        PinValidationResult(
+            isValid = true,
+            attemptsRemaining = MAX_ATTEMPTS,
+            cooldownUntilMs = null,
+        )
+
     private fun refused(): PinValidationResult =
         PinValidationResult(
             isValid = false,
@@ -291,6 +303,17 @@ constructor(
         const val BASE_LOCKOUT_MS = 30_000L
     }
 }
+
+/** A clock set earlier than the last wrong attempt must not make the wait shorter. */
+internal fun lockoutStillHeld(nowMs: Long, lockoutUntilMs: Long, lastAttemptMs: Long): Boolean =
+    lockoutUntilMs > nowMs || nowMs < lastAttemptMs
+
+private fun heldLockout(lockoutUntilMs: Long, lastAttemptMs: Long): PinValidationResult =
+    PinValidationResult(
+        isValid = false,
+        attemptsRemaining = 0,
+        cooldownUntilMs = maxOf(lockoutUntilMs, lastAttemptMs),
+    )
 
 private fun acceptableSecret(method: AuthMethod, raw: String): Boolean =
     when (method) {

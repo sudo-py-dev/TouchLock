@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -43,10 +42,6 @@ import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.TouchLockShape
 import com.touchlock.presentation.theme.confirm
-
-@Suppress("DEPRECATION")
-@Composable
-internal fun rememberTouchRipple(color: Color) = rememberRipple(bounded = true, color = color)
 
 internal enum class ButtonTone {
     Primary,
@@ -109,7 +104,7 @@ internal fun TouchButton(
             .background(fill)
             .clickable(
                 interactionSource = interaction,
-                indication = rememberTouchRipple(ink),
+                indication = LocalIndication.current,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {

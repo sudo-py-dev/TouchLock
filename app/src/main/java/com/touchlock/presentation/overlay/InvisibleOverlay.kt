@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -42,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.touchlock.R
-import com.touchlock.presentation.components.rememberTouchRipple
 import com.touchlock.presentation.icons.TouchLockIcons
 import com.touchlock.presentation.theme.LayoutSize
 import com.touchlock.presentation.theme.LocalGlassColors
@@ -116,7 +116,7 @@ fun InvisibleOverlay(isShieldActive: Boolean, onToggleShield: () -> Unit) {
                         )
                         .combinedClickable(
                             interactionSource = interaction,
-                            indication = rememberTouchRipple(ink),
+                            indication = LocalIndication.current,
                             onClick = {
                                 haptics.confirm()
                                 onToggleShield()

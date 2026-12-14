@@ -1,10 +1,16 @@
 package com.touchlock.presentation.setup
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.touchlock.data.repository.PinRepository
+import com.touchlock.data.security.DeviceCredentialChecker
 import com.touchlock.domain.model.AuthMethod
 import com.touchlock.domain.model.PinValidationResult
 import com.touchlock.domain.model.UnlockChange
@@ -13,7 +19,9 @@ import com.touchlock.domain.model.UnlockSecrets
 import com.touchlock.domain.model.advanceUnlockChange
 import com.touchlock.domain.model.planUnlockChange
 import com.touchlock.domain.usecase.ValidatePinUseCase
+import com.touchlock.presentation.recovery.RecoveryBroker
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +34,7 @@ data class SetupUiState(
     val isOverlayPermissionGranted: Boolean = false,
     val isAccessibilityEnabled: Boolean = false,
     val isOverlayActive: Boolean = false,
+    val notificationsGranted: Boolean = true,
 )
 
 @HiltViewModel
@@ -34,6 +43,9 @@ class SetupViewModel
 constructor(
     private val pinRepository: PinRepository,
     private val validatePinUseCase: ValidatePinUseCase,
+    private val deviceCredentials: DeviceCredentialChecker,
+    private val recoveryBroker: RecoveryBroker,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SetupUiState())
@@ -47,6 +59,17 @@ constructor(
 
     private val _changeSession = MutableStateFlow<UnlockChange>(UnlockChange.Idle)
     val changeSession = _changeSession.asStateFlow()
+
+    val recoveryResults = recoveryBroker.results
+
+    val lockoutUntil =
+        pinRepository.lockoutUntilFlow.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
+
+    val volumeShortcut =
+        pinRepository.volumeShortcutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    private val _deviceSecure = MutableStateFlow(false)
+    val deviceSecure = _deviceSecure.asStateFlow()
 
     private var savingSecret = false
     private var committing = false
@@ -78,13 +101,36 @@ constructor(
     }
 
     fun refreshPermissions() {
+        _deviceSecure.value = deviceCredentials.isDeviceSecure()
         _uiState.value =
             _uiState.value.copy(
-                isOverlayPermissionGranted =
-                    android.provider.Settings.canDrawOverlays(com.touchlock.TouchLockApp.instance),
-                isAccessibilityEnabled =
-                    isAccessibilityServiceEnabled(com.touchlock.TouchLockApp.instance),
+                isOverlayPermissionGranted = android.provider.Settings.canDrawOverlays(context),
+                isAccessibilityEnabled = isAccessibilityServiceEnabled(context),
+                notificationsGranted = notificationsGranted(context),
             )
+    }
+
+    fun onNotificationPermission(granted: Boolean) {
+        _uiState.value = _uiState.value.copy(notificationsGranted = granted)
+    }
+
+    /** Writes the lock flag before the caller starts the overlay. */
+    fun engageShield(onReady: () -> Unit) {
+        viewModelScope.launch {
+            pinRepository.setShieldPersisted(true)
+            onReady()
+        }
+    }
+
+    fun disarmShield(onReady: () -> Unit) {
+        viewModelScope.launch {
+            pinRepository.setShieldPersisted(false)
+            onReady()
+        }
+    }
+
+    fun setVolumeShortcut(enabled: Boolean) {
+        viewModelScope.launch { pinRepository.setVolumeShortcut(enabled) }
     }
 
     private fun isAccessibilityServiceEnabled(context: android.content.Context): Boolean {
@@ -99,6 +145,12 @@ constructor(
                 android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
             )
         return enabledServices?.contains(expectedComponentName.flattenToString()) == true
+    }
+
+    private fun notificationsGranted(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
     }
 
     fun requestSelect(method: AuthMethod) {

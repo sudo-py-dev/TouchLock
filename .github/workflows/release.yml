@@ -4,15 +4,9 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Tag to publish (v*)
-        required: true
-        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -21,11 +15,13 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    environment: release
     timeout-minutes: 45
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
@@ -50,25 +46,6 @@ jobs:
           printf '%s' "${RELEASE_KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 -d > "${keystore}"
           test -s "${keystore}"
           chmod 600 "${keystore}"
-      - name: Resolve release tag
-        id: tag
-        env:
-          INPUT_TAG: ${{ inputs.tag }}
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            tag="${INPUT_TAG}"
-          else
-            tag="${GITHUB_REF_NAME}"
-          fi
-          case "${tag}" in
-            v*) ;;
-            *)
-              echo "Tag must match v*"
-              exit 1
-              ;;
-          esac
-          echo "name=${tag}" >> "${GITHUB_OUTPUT}"
       - name: Build signed release APK and AAB
         env:
           RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/touchlock-release.jks
@@ -109,26 +86,42 @@ jobs:
           cp "${apk}" "dist/TouchLock-${version}.apk"
           cp "${aab}" "dist/TouchLock-${version}.aab"
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: release
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: release-dist
+          path: dist
+      - name: Read version
+        id: artifacts
+        run: |
+          set -euo pipefail
+          apk="$(find dist -name 'TouchLock-*.apk' -print -quit)"
+          test -n "${apk}"
+          version="$(basename "${apk}" | sed -n 's/^TouchLock-\(.*\)\.apk$/\1/p')"
+          test -n "${version}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
-          tag_name: ${{ steps.tag.outputs.name }}
+          tag_name: ${{ github.ref_name }}
           name: TouchLock ${{ steps.artifacts.outputs.version }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
             dist/TouchLock-${{ steps.artifacts.outputs.version }}.apk
             dist/TouchLock-${{ steps.artifacts.outputs.version }}.aab
-          body: |
-            ## Glass redesign
-
-            TouchLock 1.0.0 replaces the old screens with one dark glass system.
-
-            - Pure black canvas, dark grey cards, and a single turquoise accent
-            - Shared type, spacing, and controls across setup, permissions, and unlock
-            - Unlock method choice for PIN, pattern, and volume down, including changing an existing method
-            - Permission rows with a centered fix action when something still needs to be granted
-            - Secret corner unlock that sits inside system gesture insets, with a long-press fallback on the shield
-            - Release builds are minified with R8 and signed with the release key
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

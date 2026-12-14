@@ -1,9 +1,13 @@
 package com.touchlock.presentation.setup
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -34,6 +38,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -42,6 +47,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,12 +56,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.touchlock.BuildConfig
 import com.touchlock.R
 import com.touchlock.domain.model.AppLanguage
 import com.touchlock.domain.model.AppTheme
 import com.touchlock.domain.model.AuthMethod
+import com.touchlock.domain.model.UnlockChange
 import com.touchlock.presentation.components.ButtonTone
 import com.touchlock.presentation.components.DialogActions
 import com.touchlock.presentation.components.FadeRise
@@ -73,6 +81,7 @@ import com.touchlock.presentation.components.glassMaterial
 import com.touchlock.presentation.icons.TouchLockIcons
 import com.touchlock.presentation.overlay.OverlayService
 import com.touchlock.presentation.overlay.UnlockDialog
+import com.touchlock.presentation.recovery.RecoveryActivity
 import com.touchlock.presentation.theme.IconSize
 import com.touchlock.presentation.theme.LayoutFraction
 import com.touchlock.presentation.theme.LocalTextColors
@@ -93,10 +102,49 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     var showPinDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAboutScreen by remember { mutableStateOf(false) }
+    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
+    val deviceSecure by viewModel.deviceSecure.collectAsState()
+    val lockoutUntil by viewModel.lockoutUntil.collectAsState()
+    val volumeShortcut by viewModel.volumeShortcut.collectAsState()
+    val recoveryAvailable = deviceSecure && lockoutUntil <= System.currentTimeMillis()
+    val notificationPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            viewModel.onNotificationPermission(granted)
+        }
 
     LaunchedEffect(Unit) {
         viewModel.onOverlayPermissionGranted(Settings.canDrawOverlays(context))
         viewModel.onOverlayActiveStatusChanged(OverlayService.isRunning)
+    }
+
+    val pinDialogOpen by rememberUpdatedState(showPinDialog)
+    val session by rememberUpdatedState(changeSession)
+    LaunchedEffect(Unit) {
+        viewModel.recoveryResults.collect { success ->
+            if (!success) return@collect
+            if (session is UnlockChange.Verify) {
+                viewModel.onChangeVerified()
+            }
+            if (pinDialogOpen) {
+                showPinDialog = false
+                viewModel.disarmShield {
+                    OverlayService.stop(context)
+                    viewModel.onOverlayActiveStatusChanged(false)
+                }
+            }
+        }
+    }
+
+    BackHandler(enabled = showAccessibilityDisclosure) { showAccessibilityDisclosure = false }
+    if (showAccessibilityDisclosure) {
+        AccessibilityDisclosureScreen(
+            onContinue = {
+                showAccessibilityDisclosure = false
+                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            },
+            onDismiss = { showAccessibilityDisclosure = false },
+        )
+        return
     }
 
     BackHandler(enabled = showAboutScreen) { showAboutScreen = false }
@@ -135,19 +183,25 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                         )
                     )
                 },
-                onFixAccessibility = {
-                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                },
+                onFixAccessibility = { showAccessibilityDisclosure = true },
                 onEditCode = viewModel::requestReplaceSecret,
                 onSelectMethod = viewModel::requestSelect,
+                volumeShortcut = volumeShortcut,
+                onVolumeShortcut = viewModel::setVolumeShortcut,
+                showNotificationPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
+                onFixNotifications = {
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                },
                 onPrimary = {
-                    val secrets = unlockSecrets
-                    if (secrets == null || !secrets.isUsable()) return@SetupHome
                     if (uiState.isOverlayActive) {
                         showPinDialog = true
                     } else {
-                        OverlayService.start(context)
-                        viewModel.onOverlayActiveStatusChanged(true)
+                        val secrets = unlockSecrets
+                        if (secrets == null || !secrets.isUsable()) return@SetupHome
+                        viewModel.engageShield {
+                            OverlayService.start(context)
+                            viewModel.onOverlayActiveStatusChanged(true)
+                        }
                     }
                 },
             )
@@ -155,11 +209,13 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     }
 
     when (val session = changeSession) {
-        is com.touchlock.domain.model.UnlockChange.Verify ->
+        is UnlockChange.Verify ->
             UnlockDialog(
                 authMethod = session.method,
+                recoveryAvailable = recoveryAvailable,
                 onUnlockSuccess = viewModel::onChangeVerified,
                 onCancel = viewModel::cancelChange,
+                onRecover = { RecoveryActivity.start(context) },
                 onValidatePin = { pin -> viewModel.validatePin(pin) },
             )
         is com.touchlock.domain.model.UnlockChange.Setup ->
@@ -182,12 +238,16 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     if (showPinDialog && activeMethod != null) {
         UnlockDialog(
             authMethod = activeMethod,
+            recoveryAvailable = recoveryAvailable,
             onUnlockSuccess = {
                 showPinDialog = false
-                OverlayService.stop(context)
-                viewModel.onOverlayActiveStatusChanged(false)
+                viewModel.disarmShield {
+                    OverlayService.stop(context)
+                    viewModel.onOverlayActiveStatusChanged(false)
+                }
             },
             onCancel = { showPinDialog = false },
+            onRecover = { RecoveryActivity.start(context) },
             onValidatePin = { pin -> viewModel.validatePin(pin) },
         )
     }
@@ -216,10 +276,16 @@ internal fun SetupHome(
     onFixAccessibility: () -> Unit,
     onEditCode: () -> Unit,
     onSelectMethod: (AuthMethod) -> Unit,
+    volumeShortcut: Boolean = false,
+    onVolumeShortcut: (Boolean) -> Unit = {},
+    showNotificationPermission: Boolean = false,
+    onFixNotifications: () -> Unit = {},
     onPrimary: () -> Unit,
 ) {
     val activeMethod = unlockSecrets?.active
-    val canActivate = uiState.isOverlayPermissionGranted && unlockSecrets?.isUsable() == true
+    val secretReady = unlockSecrets?.isUsable() == true
+    val canActivate = uiState.isOverlayActive || (uiState.isOverlayPermissionGranted && secretReady)
+    val needsSecret = unlockSecrets != null && !secretReady && !uiState.isOverlayActive
     val themeIcon =
         when (currentTheme) {
             AppTheme.SYSTEM -> TouchLockIcons.SettingsBrightness
@@ -247,22 +313,42 @@ internal fun SetupHome(
         },
         bottomBar = {
             GlassBottomBar {
-                TouchButton(
-                    text =
-                        stringResource(
-                            if (uiState.isOverlayActive) R.string.deactivate_shield
-                            else R.string.lock_my_phone
-                        ),
-                    icon =
-                        if (uiState.isOverlayActive) TouchLockIcons.LockOpen
-                        else Icons.Default.Lock,
-                    onClick = onPrimary,
-                    enabled = canActivate,
-                    prominent = true,
-                    tone =
-                        if (uiState.isOverlayActive) ButtonTone.Destructive else ButtonTone.Primary,
-                    modifier = Modifier.settingsWidth().padding(Spacing.screen),
-                )
+                Column(
+                    Modifier.settingsWidth().padding(Spacing.screen),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.small),
+                ) {
+                    if (needsSecret) {
+                        Text(
+                            stringResource(R.string.lock_needs_secret),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalTextColors.current.secondary,
+                            textAlign = TextAlign.Center,
+                        )
+                        TouchTextButton(
+                            text = stringResource(R.string.setup_code),
+                            onClick = onEditCode,
+                            accent = true,
+                        )
+                    }
+                    TouchButton(
+                        text =
+                            stringResource(
+                                if (uiState.isOverlayActive) R.string.deactivate_shield
+                                else R.string.lock_my_phone
+                            ),
+                        icon =
+                            if (uiState.isOverlayActive) TouchLockIcons.LockOpen
+                            else Icons.Default.Lock,
+                        onClick = onPrimary,
+                        enabled = canActivate,
+                        prominent = true,
+                        tone =
+                            if (uiState.isOverlayActive) ButtonTone.Destructive
+                            else ButtonTone.Primary,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         },
     ) {
@@ -287,17 +373,32 @@ internal fun SetupHome(
                     )
                 }
                 FadeRise(index = 1, modifier = Modifier.fillMaxWidth()) {
-                    PermissionStatusCard(
-                        title = stringResource(R.string.accessibility_permission),
-                        ready = uiState.isAccessibilityEnabled,
-                        status =
-                            stringResource(
-                                if (uiState.isAccessibilityEnabled) R.string.protection_ready
-                                else R.string.accessibility_not_enabled
-                            ),
-                        icon = TouchLockIcons.AccessibilityNew,
-                        onFix = onFixAccessibility,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.large)) {
+                        if (showNotificationPermission) {
+                            PermissionStatusCard(
+                                title = stringResource(R.string.notification_permission),
+                                ready = uiState.notificationsGranted,
+                                status =
+                                    stringResource(
+                                        if (uiState.notificationsGranted) R.string.protection_ready
+                                        else R.string.notification_permission_needed
+                                    ),
+                                icon = Icons.Default.Info,
+                                onFix = onFixNotifications,
+                            )
+                        }
+                        PermissionStatusCard(
+                            title = stringResource(R.string.accessibility_permission),
+                            ready = uiState.isAccessibilityEnabled,
+                            status =
+                                stringResource(
+                                    if (uiState.isAccessibilityEnabled) R.string.protection_ready
+                                    else R.string.accessibility_not_enabled
+                                ),
+                            icon = TouchLockIcons.AccessibilityNew,
+                            onFix = onFixAccessibility,
+                        )
+                    }
                 }
                 FadeRise(index = 2, modifier = Modifier.fillMaxWidth()) {
                     SectionHeader(stringResource(R.string.unlock_method))
@@ -351,6 +452,30 @@ internal fun SetupHome(
                                 )
                             }
                         }
+                        if (unlockSecrets?.hasAnySecret() == true) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                            ) {
+                                Column(Modifier.weight(LayoutFraction.fill)) {
+                                    Text(
+                                        stringResource(R.string.volume_shortcut_title),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = LocalTextColors.current.primary,
+                                    )
+                                    Text(
+                                        stringResource(R.string.volume_shortcut_detail),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = LocalTextColors.current.secondary,
+                                    )
+                                }
+                                Switch(
+                                    checked = volumeShortcut,
+                                    onCheckedChange = onVolumeShortcut,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -370,12 +495,6 @@ private enum class UnlockMethodOption(
         TouchLockIcons.Gesture,
         R.string.method_pattern,
         R.string.method_pattern_sub,
-    ),
-    VOLUME(
-        AuthMethod.VOLUME_DOWN,
-        TouchLockIcons.VolumeDown,
-        R.string.method_volume,
-        R.string.method_volume_sub,
     ),
 }
 

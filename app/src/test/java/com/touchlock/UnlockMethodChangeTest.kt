@@ -13,62 +13,64 @@ import org.junit.Test
 
 class UnlockMethodChangeTest {
 
-    private val volume =
+    private val noSecret =
         UnlockSecrets(AuthMethod.VOLUME_DOWN, pinSaved = false, patternSaved = false)
 
     @Test
-    fun unusableSecretMethodRepairsToVolume() {
+    fun volumeAndMissingSecretsAreNotUsable() {
+        assertFalse(noSecret.isUsable())
+        assertEquals(AuthMethod.PIN, noSecret.repaired().active)
         val broken = UnlockSecrets(AuthMethod.PATTERN, pinSaved = false, patternSaved = false)
         assertFalse(broken.isUsable())
-        assertEquals(AuthMethod.VOLUME_DOWN, broken.repaired().active)
-        assertTrue(volume.isUsable())
+        assertEquals(AuthMethod.PIN, broken.repaired().active)
+        val savedPin = noSecret.copy(pinSaved = true)
+        assertEquals(AuthMethod.PIN, savedPin.repaired().active)
+        assertTrue(savedPin.repaired().isUsable())
         assertTrue(UnlockSecrets(AuthMethod.PIN, pinSaved = true, patternSaved = false).isUsable())
     }
 
     @Test
-    fun selectingTheActiveMethodDoesNothing() {
+    fun selectingVolumeNeverBecomesTheLock() {
+        val pin = UnlockSecrets(AuthMethod.PIN, pinSaved = true, patternSaved = false)
         assertEquals(
             UnlockChange.Idle,
-            planUnlockChange(volume, UnlockRequest.Select(AuthMethod.VOLUME_DOWN)),
+            planUnlockChange(pin, UnlockRequest.Select(AuthMethod.VOLUME_DOWN)),
+        )
+        assertEquals(
+            UnlockChange.Idle,
+            planUnlockChange(noSecret, UnlockRequest.Select(AuthMethod.VOLUME_DOWN)),
         )
     }
 
     @Test
-    fun volumeToPatternWithoutSecretOpensSetupAndDoesNotCommit() {
+    fun noSecretOpensPatternSetupAndKeepsRepairedPinIdle() {
         assertEquals(
             UnlockChange.Setup(AuthMethod.PATTERN, activate = true),
-            planUnlockChange(volume, UnlockRequest.Select(AuthMethod.PATTERN)),
+            planUnlockChange(noSecret, UnlockRequest.Select(AuthMethod.PATTERN)),
+        )
+        // Repair already presents PIN, so selecting it again does not start a second flow.
+        assertEquals(
+            UnlockChange.Idle,
+            planUnlockChange(noSecret, UnlockRequest.Select(AuthMethod.PIN)),
         )
     }
 
     @Test
-    fun volumeToPinWithoutSecretOpensSetup() {
+    fun savedPinIsAlreadyActiveSoSelectingItDoesNotCommit() {
+        val saved = noSecret.copy(pinSaved = true, patternSaved = true)
         assertEquals(
-            UnlockChange.Setup(AuthMethod.PIN, activate = true),
-            planUnlockChange(volume, UnlockRequest.Select(AuthMethod.PIN)),
-        )
-    }
-
-    @Test
-    fun volumeToMethodWithSavedSecretCommitsImmediately() {
-        val saved = volume.copy(pinSaved = true, patternSaved = true)
-        assertEquals(
-            UnlockChange.Commit(AuthMethod.PIN),
+            UnlockChange.Idle,
             planUnlockChange(saved, UnlockRequest.Select(AuthMethod.PIN)),
         )
         assertEquals(
-            UnlockChange.Commit(AuthMethod.PATTERN),
+            UnlockChange.Verify(AuthMethod.PIN, UnlockChange.Commit(AuthMethod.PATTERN)),
             planUnlockChange(saved, UnlockRequest.Select(AuthMethod.PATTERN)),
         )
     }
 
     @Test
-    fun leavingPinRequiresVerificationBeforeCommitOrSetup() {
+    fun leavingPinRequiresVerificationBeforeSetup() {
         val pin = UnlockSecrets(AuthMethod.PIN, pinSaved = true, patternSaved = false)
-        assertEquals(
-            UnlockChange.Verify(AuthMethod.PIN, UnlockChange.Commit(AuthMethod.VOLUME_DOWN)),
-            planUnlockChange(pin, UnlockRequest.Select(AuthMethod.VOLUME_DOWN)),
-        )
         assertEquals(
             UnlockChange.Verify(
                 AuthMethod.PIN,
@@ -98,25 +100,17 @@ class UnlockMethodChangeTest {
             planUnlockChange(pattern, UnlockRequest.Select(AuthMethod.PIN)),
         )
         assertEquals(
-            UnlockChange.Verify(AuthMethod.PATTERN, UnlockChange.Commit(AuthMethod.VOLUME_DOWN)),
+            UnlockChange.Idle,
             planUnlockChange(pattern, UnlockRequest.Select(AuthMethod.VOLUME_DOWN)),
         )
     }
 
     @Test
-    fun savedPinFromPatternVerifiesThenCommits() {
-        val pattern = UnlockSecrets(AuthMethod.PATTERN, pinSaved = true, patternSaved = true)
-        assertEquals(
-            UnlockChange.Verify(AuthMethod.PATTERN, UnlockChange.Commit(AuthMethod.PIN)),
-            planUnlockChange(pattern, UnlockRequest.Select(AuthMethod.PIN)),
-        )
-    }
-
-    @Test
-    fun brokenPatternSelectionIsPlannedAsVolume() {
+    fun brokenPatternRepairsToTheSavedPin() {
         val broken = UnlockSecrets(AuthMethod.PATTERN, pinSaved = true, patternSaved = false)
+        assertEquals(AuthMethod.PIN, broken.repaired().active)
         assertEquals(
-            UnlockChange.Commit(AuthMethod.PIN),
+            UnlockChange.Idle,
             planUnlockChange(broken, UnlockRequest.Select(AuthMethod.PIN)),
         )
         assertEquals(
@@ -126,8 +120,15 @@ class UnlockMethodChangeTest {
     }
 
     @Test
+    fun replaceSecretWithoutOneOpensSetup() {
+        assertEquals(
+            UnlockChange.Setup(AuthMethod.PIN, activate = true),
+            planUnlockChange(noSecret, UnlockRequest.ReplaceSecret),
+        )
+    }
+
+    @Test
     fun replaceSecretVerifiesThenSetsUpWithoutSwitchingMethod() {
-        assertEquals(UnlockChange.Idle, planUnlockChange(volume, UnlockRequest.ReplaceSecret))
         val pin = UnlockSecrets(AuthMethod.PIN, pinSaved = true, patternSaved = true)
         assertEquals(
             UnlockChange.Verify(
@@ -147,7 +148,7 @@ class UnlockMethodChangeTest {
     }
 
     @Test
-    fun verificationAdvancesAndCancelDropsThePendingStep() {
+    fun verificationAdvancesAndOtherStepsStayPut() {
         val pending =
             UnlockChange.Verify(
                 AuthMethod.PIN,
@@ -156,12 +157,6 @@ class UnlockMethodChangeTest {
         assertEquals(
             UnlockChange.Setup(AuthMethod.PATTERN, activate = true),
             advanceUnlockChange(pending),
-        )
-        assertEquals(
-            UnlockChange.Commit(AuthMethod.VOLUME_DOWN),
-            advanceUnlockChange(
-                UnlockChange.Verify(AuthMethod.PIN, UnlockChange.Commit(AuthMethod.VOLUME_DOWN))
-            ),
         )
         assertEquals(UnlockChange.Idle, advanceUnlockChange(UnlockChange.Idle))
         val setup = UnlockChange.Setup(AuthMethod.PIN, activate = true)

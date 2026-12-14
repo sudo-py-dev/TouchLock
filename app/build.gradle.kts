@@ -40,12 +40,15 @@ android {
     defaultConfig {
         applicationId = "com.touchlock"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        resourceConfigurations += listOf("en", "iw", "he", "ru", "hi")
+    }
+
+    androidResources {
+        localeFilters += listOf("en", "iw", "he", "ru", "hi")
     }
 
     signingConfigs {
@@ -170,8 +173,8 @@ dependencies {
     // ── Coroutines ─────────────────────────────────────────────────────────
     implementation(libs.coroutines.android)
 
-    // ── Security ───────────────────────────────────────────────────────────
-    implementation(libs.security.crypto)
+    // ── Device-credential recovery ─────────────────────────────────────────
+    implementation(libs.biometric)
 
     // ── Password hashing ───────────────────────────────────────────────────
     implementation(libs.jbcrypt)

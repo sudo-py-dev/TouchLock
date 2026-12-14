@@ -17,6 +17,6 @@ Use a spare device or emulator with a known recovery method. Do not start by tes
 | Accessibility | TalkBack reads the label, help text, and selected state for each method. Focus order follows the visual order. Permission actions are reachable at 48dp or larger. |
 | Onboarding and permissions | Fresh install; deny, then grant, then revoke required permissions in system settings. Setup shows the current state on return and fails safely when permission is missing. |
 | Activate and unlock | On an expendable device, verify the overlay with a media app and confirm the configured parent unlock path, wrong-input handling, and cancellation. Check orientation, app switching, and both gesture and three-button system navigation. |
-| Background and recovery | Check screen off/on, app restart, and reboot on the oldest supported API and a recent physical Android device. Verify that exiting protection restores normal system navigation and that emergency access remains available. |
+| Background and recovery | Check screen off/on, app restart, and reboot on the oldest supported API and a recent physical Android device. Verify that exiting protection restores normal system navigation. "Forgot code?" must be absent unless the phone has its own screen lock, and it must ask for that screen lock rather than a math question. |
 
 Record the exact commit/APK, device and API, locale, theme, font size, expected result, actual result, and screenshots with no credentials visible. The layout mockups do not count as device verification.

@@ -8,6 +8,7 @@
 -keep class com.touchlock.presentation.overlay.OverlayService
 -keep class com.touchlock.service.TouchLockAccessibilityService
 -keep class com.touchlock.receiver.BootReceiver
+-keep class com.touchlock.presentation.recovery.RecoveryActivity
 
 # Room stores these enum constants as their source names (PIN, SYSTEM, iw, …).
 -keep enum com.touchlock.domain.model.AuthMethod {

@@ -24,8 +24,15 @@ data class PinConfig(
     val failedAttempts: Int = 0,
     /** Epoch ms when lockout expires (0 = not locked out) */
     val lockoutUntilMs: Long = 0L,
-    /** Active method. Volume is the usable default until a secret method is committed. */
-    val authMethod: AuthMethod = AuthMethod.VOLUME_DOWN,
+    /** Active method. A secret must exist before the lock can turn on. */
+    val authMethod: AuthMethod = AuthMethod.PIN,
+    /** True only after a successful engage, cleared only after a successful unlock. */
+    @ColumnInfo(name = "shield_active", defaultValue = "0") val shieldActive: Boolean = false,
+    /**
+     * Opt-in. When true, volume down opens the code screen. It never unlocks by itself, and it
+     * cannot be enabled until a PIN or pattern exists.
+     */
+    @ColumnInfo(name = "volume_shortcut", defaultValue = "0") val volumeShortcut: Boolean = false,
     /** The user-selected app theme */
     @ColumnInfo(name = "app_theme")
     val appTheme: com.touchlock.domain.model.AppTheme = com.touchlock.domain.model.AppTheme.SYSTEM,

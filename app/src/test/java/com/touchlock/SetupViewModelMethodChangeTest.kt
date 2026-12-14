@@ -1,10 +1,13 @@
 package com.touchlock
 
+import android.content.Context
 import com.touchlock.data.repository.PinRepository
+import com.touchlock.data.security.DeviceCredentialChecker
 import com.touchlock.domain.model.AuthMethod
 import com.touchlock.domain.model.UnlockChange
 import com.touchlock.domain.model.UnlockSecrets
 import com.touchlock.domain.usecase.ValidatePinUseCase
+import com.touchlock.presentation.recovery.RecoveryBroker
 import com.touchlock.presentation.setup.SetupViewModel
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -40,7 +43,7 @@ class SetupViewModelMethodChangeTest {
     fun selectingPatternFromVolumeOpensSetupWithoutWriting() =
         runTest(dispatcher) {
             val repository = repository(volume())
-            val viewModel = SetupViewModel(repository, mockk<ValidatePinUseCase>(relaxed = true))
+            val viewModel = viewModel(repository)
             advanceUntilIdle()
 
             viewModel.requestSelect(AuthMethod.PATTERN)
@@ -58,7 +61,7 @@ class SetupViewModelMethodChangeTest {
     fun cancellingSetupLeavesThePreviousMethod() =
         runTest(dispatcher) {
             val repository = repository(volume())
-            val viewModel = SetupViewModel(repository, mockk<ValidatePinUseCase>(relaxed = true))
+            val viewModel = viewModel(repository)
             advanceUntilIdle()
 
             viewModel.requestSelect(AuthMethod.PIN)
@@ -71,40 +74,31 @@ class SetupViewModelMethodChangeTest {
         }
 
     @Test
-    fun selectingSavedPinFromVolumeCommitsAndDoesNotOpenSetup() =
+    fun selectingSavedPinFromVolumeDoesNotWriteBecauseRepairAlreadyUsesPin() =
         runTest(dispatcher) {
             val repository = repository(volume().copy(pinSaved = true))
-            val viewModel = SetupViewModel(repository, mockk<ValidatePinUseCase>(relaxed = true))
+            val viewModel = viewModel(repository)
             advanceUntilIdle()
 
             viewModel.requestSelect(AuthMethod.PIN)
             advanceUntilIdle()
 
             assertEquals(UnlockChange.Idle, viewModel.changeSession.value)
-            coVerify(exactly = 1) { repository.activate(AuthMethod.PIN) }
+            coVerify(exactly = 0) { repository.activate(any()) }
             coVerify(exactly = 0) { repository.saveSecret(any(), any(), any()) }
         }
 
     @Test
-    fun leavingPinWaitsForVerificationBeforeActivatingVolume() =
+    fun selectingVolumeDoesNotStartAChange() =
         runTest(dispatcher) {
             val repository =
                 repository(UnlockSecrets(AuthMethod.PIN, pinSaved = true, patternSaved = false))
-            val viewModel = SetupViewModel(repository, mockk<ValidatePinUseCase>(relaxed = true))
+            val viewModel = viewModel(repository)
             advanceUntilIdle()
 
             viewModel.requestSelect(AuthMethod.VOLUME_DOWN)
-            assertEquals(
-                UnlockChange.Verify(AuthMethod.PIN, UnlockChange.Commit(AuthMethod.VOLUME_DOWN)),
-                viewModel.changeSession.value,
-            )
-            coVerify(exactly = 0) { repository.activate(any()) }
-
-            viewModel.onChangeVerified()
-            advanceUntilIdle()
-
             assertEquals(UnlockChange.Idle, viewModel.changeSession.value)
-            coVerify(exactly = 1) { repository.activate(AuthMethod.VOLUME_DOWN) }
+            coVerify(exactly = 0) { repository.activate(any()) }
         }
 
     @Test
@@ -112,7 +106,7 @@ class SetupViewModelMethodChangeTest {
         runTest(dispatcher) {
             val repository =
                 repository(UnlockSecrets(AuthMethod.PIN, pinSaved = true, patternSaved = false))
-            val viewModel = SetupViewModel(repository, mockk<ValidatePinUseCase>(relaxed = true))
+            val viewModel = viewModel(repository)
             advanceUntilIdle()
 
             viewModel.requestSelect(AuthMethod.PATTERN)
@@ -135,7 +129,9 @@ class SetupViewModelMethodChangeTest {
         runTest(dispatcher) {
             val repository = mockk<PinRepository>(relaxed = true)
             every { repository.unlockSecretsFlow } returns flowOf(volume())
-            val viewModel = SetupViewModel(repository, mockk<ValidatePinUseCase>(relaxed = true))
+            every { repository.lockoutUntilFlow } returns flowOf(0L)
+            every { repository.volumeShortcutFlow } returns flowOf(false)
+            val viewModel = viewModel(repository)
 
             viewModel.requestSelect(AuthMethod.PATTERN)
             advanceUntilIdle()
@@ -148,9 +144,20 @@ class SetupViewModelMethodChangeTest {
     private fun volume() =
         UnlockSecrets(AuthMethod.VOLUME_DOWN, pinSaved = false, patternSaved = false)
 
+    private fun viewModel(repository: PinRepository) =
+        SetupViewModel(
+            repository,
+            mockk<ValidatePinUseCase>(relaxed = true),
+            mockk<DeviceCredentialChecker>(relaxed = true),
+            mockk<RecoveryBroker>(relaxed = true),
+            mockk<Context>(relaxed = true),
+        )
+
     private fun repository(secrets: UnlockSecrets): PinRepository {
         val repository = mockk<PinRepository>(relaxed = true)
         every { repository.unlockSecretsFlow } returns flowOf(secrets)
+        every { repository.lockoutUntilFlow } returns flowOf(0L)
+        every { repository.volumeShortcutFlow } returns flowOf(false)
         coEvery { repository.repairIfUnusable() } returns Unit
         coEvery { repository.activate(any()) } returns Unit
         coEvery { repository.saveSecret(any(), any(), any()) } returns Unit

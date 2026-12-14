@@ -14,7 +14,6 @@
     <string name="time_remaining">%1$d דקות נותרו</string>
     <string name="bedtime_message">זמן לישון! נתראה מחר 🌙</string>
     <string name="app_launch_denied">אפליקציה זו לא מאושרת</string>
-    <string name="device_admin_description">TouchLock זקוק להרשאת מנהל מכשיר כדי לאכוף מצב קיאוסק ולמנוע מילדים לעקוף את מסך הנעילה.</string>
 
     <!-- Setup Screen -->
     <string name="system_status">סטטוס מערכת</string>
@@ -29,8 +28,6 @@
     <string name="method_pin_sub">4-6 ספרות</string>
     <string name="method_pattern">תבנית</string>
     <string name="method_pattern_sub">נתיב חזותי</string>
-    <string name="method_volume">ווליום</string>
-    <string name="method_volume_sub">לחיצה למטה</string>
     <string name="deactivate_shield">נטרל הגנה</string>
     <string name="lock_my_phone">נעל את הטלפון</string>
     <string name="toggle_theme">החלף ערכת נושא</string>
@@ -51,10 +48,8 @@
     <string name="patterns_dont_match">התבניות לא תואמות. נסה שוב.</string>
     <string name="parent_pin_title">PIN הורים</string>
     <string name="unlock_pattern_title">תבנית פתיחה</string>
-    <string name="volume_control_title">בקרת ווליום</string>
     <string name="auth_required">נדרש אימות</string>
     <string name="too_many_attempts_formatted">יותר מדי ניסיונות. המתן %1$d:%2$02d</string>
-    <string name="click_volume_to_unlock">לחץ על כפתור הנמכת הווליום כדי לפתוח</string>
     <string name="del_button">מחק</string>
     <string name="ok_button">אישור</string>
 
@@ -67,12 +62,8 @@
     <string name="lock_shield">נעל הגנה</string>
     <string name="change_language">שנה שפה</string>
     <string name="forgot_password">שכחת קוד?</string>
-    <string name="adult_proofing_title">אימות מבוגר</string>
-    <string name="solve_math">פתור זאת כדי להוכיח שאתה מבוגר:</string>
-    <string name="math_question_format">%1$d + %2$d = ?</string>
-    <string name="incorrect_answer">תשובה שגויה. נסה שוב.</string>
     <string name="accessibility_permission">הגנת נגישות</string>
-    <string name="accessibility_description">TouchLock משתמש בנגישות כדי לחסום את שורת המצב וכפתורי הניווט בזמן הגנה פעילה.</string>
+    <string name="accessibility_description">כשמצב ילדים פעיל, TouchLock סוגר את לוח ההתראות אם הוא נפתח. הוא לא קורא את המסך ולא לוחץ על כפתורי הניווט.</string>
     <string name="accessibility_not_enabled">שירות נגישות לא פעיל</string>
     <string name="enable_accessibility">הפעל נגישות</string>
 
@@ -88,12 +79,22 @@
     <string name="about_description">TouchLock חוסמת נגיעות לא מכוונות בזמן צפייה בסרטונים או שימוש באפליקציה אחרת. אפשר לבחור בהגדרות איך לבטל את הנעילה.</string>
     <string name="version_label">גרסה: %1$s</string>
     <string name="privacy_policy_title">מדיניות פרטיות</string>
-    <string name="privacy_policy_content">ב-TouchLock, אנו מעריכים את הפרטיות שלך. אפליקציה זו אינה אוספת או מעבירה נתונים אישיים כלשהם. כל ההגדרות והתצורות מאוחסנות באופן מקומי במכשיר שלך. אנו משתמשים בשירותי נגישות אך ורק כדי לחסום אלמנטים של ממשק המערכת בזמן הגנה פעילה.</string>
+    <string name="privacy_policy_content">TouchLock שומר את קוד ה-PIN או הדפוס רק כגיבוב בטלפון הזה. הוא לא אוסף, מוכר או שולח מידע אישי. אין חשבון ואין חיבור לרשת. אם מפעילים נגישות, היא משמשת רק לסגירת לוח ההתראות בזמן שהנעילה פעילה. היא לא קוראת את המסך. שכחתי קוד משתמש בנעילת המסך של הטלפון, ש-Android בודק ו-TouchLock לא שומר. גיבוי והעברה לטלפון אחר לא כוללים את מסד הנעילה.</string>
     <string name="terms_of_service_title">תנאי שימוש</string>
-    <string name="terms_of_service_content">על ידי שימוש ב-TouchLock, אתה מסכים שהאפליקציה ניתנת \"כפי שהיא\" ללא אחריות. המפתחים אינם אחראים לכל אובדן נתונים או בעיות חומרה הנובעות מהשימוש באפליקציה זו. ודא שיש לך שיטת שחזור מוגדרת (כמו PIN או תבנית) כדי להימנע מנעילה מחוץ למכשיר שלך.</string>
+    <string name="terms_of_service_content">על ידי שימוש ב-TouchLock, אתה מסכים שהאפליקציה ניתנת \"כפי שהיא\" ללא אחריות. המפתחים אינם אחראים לכל אובדן נתונים או בעיות חומרה הנובעות מהשימוש באפליקציה זו. קבעו PIN או דפוס לפני הפעלת הנעילה. אם שכחתם אותו, אפשר להשתמש בנעילת המסך של הטלפון כשהיא מוגדרת.</string>
     <string name="licenses_title">רישיונות קוד פתוח</string>
     <string name="app_license_title">רישיון TouchLock</string>
     <string name="close_button">סגור</string>
     <string name="navigate_back">חזרה</string>
-    <string name="challenge_answer">תשובה</string>
+    <string name="lock_needs_secret">קבעו PIN או דפוס לפני שאפשר להפעיל את הנעילה.</string>
+    <string name="accessibility_disclosure_title">נגישות למצב ילדים</string>
+    <string name="accessibility_disclosure_body">TouchLock יכול לסגור את לוח ההתראות בזמן שהנעילה פעילה, כדי שילד לא יפתח הגדרות מהירות מראש המסך. Android מבקש להפעיל שירות נגישות בשביל זה. TouchLock לא קורא את מה שעל המסך, לא רואה סיסמאות, ולא לוחץ על כפתורי הניווט. אפשר לכבות את זה אחר כך בהגדרות Android. הנעילה עדיין עובדת אם מדלגים על זה.</string>
+    <string name="accessibility_disclosure_continue">המשך להגדרות</string>
+    <string name="accessibility_disclosure_dismiss">לא עכשיו</string>
+    <string name="volume_shortcut_title">כפתור עוצמה</string>
+    <string name="volume_shortcut_detail">כשזה פועל, הנמכת עוצמה פותחת את מסך הקוד. זה לא פותח את הטלפון לבד.</string>
+    <string name="recovery_title">אשרו שזה אתם</string>
+    <string name="recovery_detail">השתמשו בנעילת המסך של הטלפון. זה לא מחליף את ה-PIN או הדפוס של TouchLock.</string>
+    <string name="notification_permission">התראת נעילה</string>
+    <string name="notification_permission_needed">אשרו את התראת מצב הילדים כדי לראות שהנעילה פועלת.</string>
 </resources>

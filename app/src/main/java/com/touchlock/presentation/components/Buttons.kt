@@ -6,16 +6,16 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,16 +27,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.touchlock.presentation.theme.Elevation
+import androidx.compose.ui.semantics.Role
+import com.touchlock.presentation.theme.Alpha
 import com.touchlock.presentation.theme.IconSize
 import com.touchlock.presentation.theme.LayoutSize
-import com.touchlock.presentation.theme.LocalGlassColors
 import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
-import com.touchlock.presentation.theme.Stroke
 import com.touchlock.presentation.theme.TouchLockShape
 
 internal enum class ButtonTone {
@@ -55,20 +53,6 @@ internal fun TouchButton(
     tone: ButtonTone = ButtonTone.Primary,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val containerTarget =
-        when {
-            !enabled -> scheme.surfaceContainerHigh
-            tone == ButtonTone.Destructive -> scheme.error
-            else -> scheme.primary
-        }
-    val contentTarget =
-        when {
-            !enabled -> scheme.onSurfaceVariant
-            tone == ButtonTone.Destructive -> scheme.onError
-            else -> scheme.onPrimary
-        }
-    val container by animateColorAsState(containerTarget, Motion.gentle(), label = "button-fill")
-    val content by animateColorAsState(contentTarget, Motion.gentle(), label = "button-ink")
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by
@@ -77,41 +61,80 @@ internal fun TouchButton(
             Motion.quick(),
             label = "button-press",
         )
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier =
-            modifier
-                .heightIn(
-                    min = if (prominent) LayoutSize.primaryActionMinHeight else LayoutSize.minTouch
-                )
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
+    val glowLevel by
+        animateFloatAsState(
+            targetValue =
+                when {
+                    !enabled -> Alpha.none
+                    pressed -> Alpha.glowPressed
+                    else -> Alpha.glowActive
                 },
-        shape = TouchLockShape.pill,
-        interactionSource = interaction,
-        elevation =
-            ButtonDefaults.buttonElevation(
-                defaultElevation = Elevation.none,
-                pressedElevation = Elevation.none,
-                focusedElevation = Elevation.none,
-                hoveredElevation = Elevation.none,
-                disabledElevation = Elevation.none,
-            ),
-        colors =
-            ButtonDefaults.buttonColors(
-                containerColor = container,
-                contentColor = content,
-                disabledContainerColor = container,
-                disabledContentColor = content,
-            ),
+            animationSpec = Motion.gentle(),
+            label = "button-glow",
+        )
+    val ink by
+        animateColorAsState(
+            targetValue =
+                when {
+                    !enabled -> scheme.onSurfaceVariant
+                    tone == ButtonTone.Destructive -> scheme.error
+                    else -> scheme.onSurface
+                },
+            animationSpec = Motion.gentle(),
+            label = "button-ink",
+        )
+    val rim by
+        animateColorAsState(
+            targetValue =
+                when {
+                    !enabled -> scheme.outline
+                    tone == ButtonTone.Destructive -> scheme.error
+                    else -> scheme.primary
+                }.copy(alpha = Alpha.rimActive),
+            animationSpec = Motion.gentle(),
+            label = "button-rim",
+        )
+    Box(
+        modifier
+            .heightIn(
+                min = if (prominent) LayoutSize.primaryActionMinHeight else LayoutSize.minTouch
+            )
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .glassMaterial(
+                tone = if (prominent) GlassTone.Strong else GlassTone.Regular,
+                shape = TouchLockShape.pill,
+                glow =
+                    if (!enabled) GlassGlowKind.None
+                    else if (tone == ButtonTone.Destructive) GlassGlowKind.Critical
+                    else GlassGlowKind.Accent,
+                glowLevel = glowLevel,
+                rim = rim,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = Spacing.large, vertical = Spacing.small),
+        contentAlignment = Alignment.Center,
     ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(IconSize.medium))
-            Spacer(Modifier.width(Spacing.small))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = ink,
+                    modifier = Modifier.size(IconSize.large),
+                )
+                Spacer(Modifier.width(Spacing.small))
+            }
+            Text(text, style = MaterialTheme.typography.titleMedium, color = ink)
         }
-        Text(text, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -159,9 +182,12 @@ internal fun GlassIconButton(
     ) {
         Box(
             Modifier.size(LayoutSize.iconButtonFace)
-                .clip(TouchLockShape.pill)
-                .background(glassFill(GlassTone.Strong))
-                .border(Stroke.hairline, LocalGlassColors.current.stroke, TouchLockShape.pill),
+                .glassMaterial(
+                    tone = GlassTone.Regular,
+                    shape = TouchLockShape.pill,
+                    glow = if (pressed) GlassGlowKind.Accent else GlassGlowKind.None,
+                    glowLevel = if (pressed) Alpha.glowPressed else Alpha.none,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             AnimatedContent(

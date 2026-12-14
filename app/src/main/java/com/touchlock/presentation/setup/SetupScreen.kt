@@ -74,7 +74,6 @@ import com.touchlock.presentation.components.TouchButton
 import com.touchlock.presentation.components.TouchTextButton
 import com.touchlock.presentation.overlay.OverlayService
 import com.touchlock.presentation.overlay.UnlockDialog
-import com.touchlock.presentation.theme.Alpha
 import com.touchlock.presentation.theme.IconSize
 import com.touchlock.presentation.theme.LayoutFraction
 import com.touchlock.presentation.theme.Motion
@@ -442,11 +441,7 @@ private fun PermissionStatusCard(
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconWell(
-                icon = icon,
-                container = accent.copy(alpha = Alpha.iconWell),
-                content = accent,
-            )
+            IconWell(icon = icon, content = accent)
             Column(Modifier.weight(LayoutFraction.fill)) {
                 Text(
                     title,

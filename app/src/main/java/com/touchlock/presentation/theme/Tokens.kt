@@ -67,14 +67,16 @@ internal object LayoutSize {
 
 internal object Elevation {
     val none = 0.dp
-    val card = 2.dp
-    val bar = 8.dp
-    val dialog = 12.dp
+    val card = 6.dp
+    val bar = 10.dp
+    val dialog = 16.dp
+    val glow = 20.dp
     val bottomBar = bar
 }
 
 internal object Stroke {
     val hairline = 1.dp
+    val rim = 1.dp
     val emphasis = 1.5.dp
 }
 
@@ -88,17 +90,27 @@ internal object Alpha {
     const val none = 0f
     const val opaque = 1f
     const val iconWell = 0.16f
-    const val glassFill = 0.22f
-    const val glassFillStrong = 0.34f
-    const val glassFillLight = 0.64f
-    const val glassFillStrongLight = 0.78f
-    const val glassFallback = 0.88f
-    const val glassFallbackLight = 0.92f
-    const val dialog = 0.94f
-    const val glassStroke = 0.18f
-    const val glassStrokeLight = 0.12f
-    const val glassHighlight = 0.14f
-    const val glassHighlightLight = 0.72f
+    const val glassFill = 0.30f
+    const val glassFillStrong = 0.46f
+    const val glassFillLight = 0.58f
+    const val glassFillStrongLight = 0.72f
+    const val glassFallback = 0.74f
+    const val glassFallbackLight = 0.84f
+    const val glassShield = 0.82f
+    const val glassShieldLight = 0.88f
+    const val dialog = glassShield
+    const val glassStroke = 0.22f
+    const val glassStrokeLight = 0.14f
+    const val rim = 0.50f
+    const val rimLight = 0.88f
+    const val rimActive = 0.90f
+    const val sheenCrest = 0.58f
+    const val sheenCrestLight = 0.84f
+    const val sheenFalloff = 0.22f
+    const val glowActive = 0.42f
+    const val glowPressed = 0.70f
+    const val glassHighlight = sheenCrest
+    const val glassHighlightLight = sheenCrestLight
     const val scrim = 0.62f
     const val scrimLight = 0.38f
     const val shadow = 0.32f
@@ -125,8 +137,13 @@ internal object GlassLayout {
     const val orbTertiaryX = 0.42f
     const val orbTertiaryY = 1.05f
     const val orbTertiaryRadius = 0.40f
-    const val sheenStart = 0f
-    const val sheenMid = 0.42f
+}
+
+/** Specular band on every glass surface, as fractions of the surface height. */
+internal object Sheen {
+    const val origin = 0f
+    const val crest = 0.08f
+    const val fade = 0.42f
 }
 
 /** Durations are milliseconds. Easing curves are the shared motion language. */

@@ -1,5 +1,6 @@
 package com.touchlock.presentation.components
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -39,10 +40,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -57,6 +60,7 @@ import com.touchlock.presentation.theme.LayoutSize
 import com.touchlock.presentation.theme.LocalBlurEnabled
 import com.touchlock.presentation.theme.LocalGlassColors
 import com.touchlock.presentation.theme.Motion
+import com.touchlock.presentation.theme.Sheen
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.Stroke
 import com.touchlock.presentation.theme.TouchLockColor
@@ -68,6 +72,12 @@ internal enum class GlassTone {
     Regular,
     Strong,
     Dialog,
+}
+
+internal enum class GlassGlowKind {
+    None,
+    Accent,
+    Critical,
 }
 
 @Composable
@@ -133,39 +143,82 @@ private fun Atmosphere(modifier: Modifier) {
 }
 
 @Composable
+internal fun Modifier.glassMaterial(
+    tone: GlassTone = GlassTone.Regular,
+    shape: Shape = TouchLockShape.lg,
+    glow: GlassGlowKind = GlassGlowKind.None,
+    glowLevel: Float = Alpha.none,
+    rim: Color? = null,
+    rimmed: Boolean = true,
+): Modifier {
+    val glass = LocalGlassColors.current
+    val frost = glassFill(tone)
+    val rimColor = rim ?: glass.rim
+    val glowColor =
+        when (glow) {
+            GlassGlowKind.None -> glass.shadow
+            GlassGlowKind.Accent -> glass.glow.copy(alpha = glowLevel)
+            GlassGlowKind.Critical -> glass.criticalGlow.copy(alpha = glowLevel)
+        }
+    val lit = glow != GlassGlowKind.None && glowLevel > Alpha.none
+    val resting =
+        when (tone) {
+            GlassTone.Regular -> Elevation.card
+            GlassTone.Strong -> Elevation.bar
+            GlassTone.Dialog -> Elevation.dialog
+        }
+    val depth by
+        animateDpAsState(
+            targetValue = if (lit) Elevation.glow else Elevation.none,
+            animationSpec = Motion.gentle(),
+            label = "glass-depth",
+        )
+    val sheen = glass.sheen
+    return this.shadow(
+            resting,
+            shape,
+            ambientColor = glass.shadow,
+            spotColor = glass.shadow,
+        )
+        .shadow(depth, shape, ambientColor = glowColor, spotColor = glowColor)
+        .clip(shape)
+        .background(frost)
+        .drawBehind {
+            drawRect(
+                brush =
+                    Brush.verticalGradient(
+                        colorStops =
+                            arrayOf(
+                                Sheen.origin to sheen,
+                                Sheen.crest to sheen.copy(alpha = Alpha.sheenFalloff),
+                                Sheen.fade to sheen.copy(alpha = Alpha.none),
+                            )
+                    )
+            )
+        }
+        .then(if (rimmed) Modifier.border(Stroke.rim, rimColor, shape) else Modifier)
+}
+
+@Composable
 internal fun GlassSurface(
     modifier: Modifier = Modifier,
     tone: GlassTone = GlassTone.Regular,
     shape: Shape = TouchLockShape.lg,
+    glow: GlassGlowKind = GlassGlowKind.None,
+    glowLevel: Float = Alpha.none,
+    rim: Color? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val glass = LocalGlassColors.current
     Box(
-        modifier
-            .shadow(
-                elevation = Elevation.card,
-                shape = shape,
-                ambientColor = glass.shadow,
-                spotColor = glass.shadow,
-            )
-            .clip(shape)
-            .background(glassFill(tone))
-            .border(Stroke.hairline, glass.stroke, shape)
-    ) {
-        Box(
-            Modifier.matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops =
-                            arrayOf(
-                                GlassLayout.sheenStart to glass.highlight,
-                                GlassLayout.sheenMid to glass.highlight.copy(alpha = Alpha.none),
-                            )
-                    )
-                )
-        )
-        content()
-    }
+        modifier.glassMaterial(
+            tone = tone,
+            shape = shape,
+            glow = glow,
+            glowLevel = glowLevel,
+            rim = rim,
+        ),
+        content = content,
+    )
 }
 
 @Composable
@@ -230,11 +283,12 @@ internal fun GlassTopBar(
     val glass = LocalGlassColors.current
     Box(
         Modifier.fillMaxWidth()
-            .background(glassFill(GlassTone.Strong))
-            .drawBehind {
-                val stroke = Stroke.hairline.toPx()
+            .glassMaterial(tone = GlassTone.Strong, shape = RectangleShape, rimmed = false)
+            .drawWithContent {
+                drawContent()
+                val stroke = Stroke.rim.toPx()
                 val y = size.height - stroke / 2f
-                drawLine(glass.stroke, Offset(0f, y), Offset(size.width, y), stroke)
+                drawLine(glass.rim, Offset(0f, y), Offset(size.width, y), stroke)
             }
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)),
         contentAlignment = Alignment.Center,
@@ -273,12 +327,12 @@ internal fun GlassBottomBar(content: @Composable BoxScope.() -> Unit) {
     val glass = LocalGlassColors.current
     Box(
         Modifier.fillMaxWidth()
-            .shadow(Elevation.bar, ambientColor = glass.shadow, spotColor = glass.shadow)
-            .background(glassFill(GlassTone.Strong))
-            .drawBehind {
-                val stroke = Stroke.hairline.toPx()
+            .glassMaterial(tone = GlassTone.Strong, shape = RectangleShape, rimmed = false)
+            .drawWithContent {
+                drawContent()
+                val stroke = Stroke.rim.toPx()
                 drawLine(
-                    glass.stroke,
+                    glass.rim,
                     Offset(0f, stroke / 2f),
                     Offset(size.width, stroke / 2f),
                     stroke,

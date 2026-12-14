@@ -83,12 +83,11 @@ fun AboutScreen(versionName: String, onBack: () -> Unit) {
                     contentPadding = PaddingValues(Spacing.none),
                     verticalArrangement = Arrangement.spacedBy(Spacing.none),
                 ) {
-                    AboutDocument.entries.forEachIndexed { index, document ->
+                    AboutDocument.entries.forEach { document ->
                         GlassListRow(
                             title = stringResource(document.title),
                             icon = document.icon,
                             onClick = { openDocument = document },
-                            showDivider = index != 0,
                         )
                     }
                 }

@@ -215,8 +215,7 @@ fun UnlockDialog(
                                         minutes,
                                         seconds,
                                     ),
-                                container = MaterialTheme.colorScheme.errorContainer,
-                                content = MaterialTheme.colorScheme.onErrorContainer,
+                                content = MaterialTheme.colorScheme.error,
                             )
                         }
                         when (authMethod) {

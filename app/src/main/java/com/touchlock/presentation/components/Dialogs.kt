@@ -149,8 +149,7 @@ internal fun DialogHeading(title: String, detail: String? = null, icon: ImageVec
         if (icon != null) {
             IconWell(
                 icon = icon,
-                container = scheme.tertiaryContainer,
-                content = scheme.onTertiaryContainer,
+                content = scheme.primary,
                 size = LayoutSize.statusIconContainer,
             )
         }

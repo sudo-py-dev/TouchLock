@@ -2,7 +2,6 @@ package com.touchlock.presentation.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,30 +34,27 @@ import com.touchlock.presentation.theme.Alpha
 import com.touchlock.presentation.theme.IconSize
 import com.touchlock.presentation.theme.LayoutFraction
 import com.touchlock.presentation.theme.LayoutSize
-import com.touchlock.presentation.theme.LocalGlassColors
 import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
-import com.touchlock.presentation.theme.Stroke
 import com.touchlock.presentation.theme.TouchLockShape
 
 @Composable
 internal fun IconWell(
     icon: ImageVector,
-    container: Color,
     content: Color,
     modifier: Modifier = Modifier,
     size: Dp = LayoutSize.statusIconContainer,
     contentDescription: String? = null,
 ) {
     Box(
-        modifier.size(size).clip(TouchLockShape.pill).background(container),
+        modifier.size(size).glassMaterial(tone = GlassTone.Regular, shape = TouchLockShape.pill),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             icon,
             contentDescription = contentDescription,
             tint = content,
-            modifier = Modifier.size(IconSize.medium),
+            modifier = Modifier.size(IconSize.large),
         )
     }
 }
@@ -84,17 +79,18 @@ internal fun SelectionRow(
     icon: ImageVector? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val glass = LocalGlassColors.current
-    val background = if (selected) scheme.tertiaryContainer else glass.fill
-    val content = if (selected) scheme.onTertiaryContainer else scheme.onSurface
-    val border = if (selected) scheme.tertiary else glass.stroke
-    val detailColor = if (selected) scheme.onTertiaryContainer else scheme.onSurfaceVariant
+    val content = scheme.onSurface
+    val detailColor = scheme.onSurfaceVariant
     Row(
         modifier
             .fillMaxWidth()
-            .clip(TouchLockShape.md)
-            .background(background)
-            .border(Stroke.hairline, border, TouchLockShape.md)
+            .glassMaterial(
+                tone = GlassTone.Regular,
+                shape = TouchLockShape.md,
+                glow = if (selected) GlassGlowKind.Accent else GlassGlowKind.None,
+                glowLevel = if (selected) Alpha.glowActive else Alpha.none,
+                rim = if (selected) scheme.primary.copy(alpha = Alpha.rimActive) else null,
+            )
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
             .minimumInteractiveComponentSize()
             .defaultMinSize(minHeight = LayoutSize.minTouch)
@@ -105,8 +101,7 @@ internal fun SelectionRow(
         if (icon != null) {
             IconWell(
                 icon = icon,
-                container = content.copy(alpha = Alpha.iconWell),
-                content = content,
+                content = if (selected) scheme.primary else content,
                 size = LayoutSize.methodIconContainer,
             )
         }
@@ -116,9 +111,14 @@ internal fun SelectionRow(
                 Text(detail, style = MaterialTheme.typography.labelSmall, color = detailColor)
             }
         }
-        Box(Modifier.size(IconSize.small), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(IconSize.large), contentAlignment = Alignment.Center) {
             if (selected) {
-                Icon(Icons.Default.Check, contentDescription = null, tint = content)
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = null,
+                    tint = scheme.primary,
+                    modifier = Modifier.size(IconSize.large),
+                )
             }
         }
     }
@@ -130,56 +130,52 @@ internal fun GlassListRow(
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showDivider: Boolean = false,
 ) {
-    Column(modifier.fillMaxWidth()) {
-        if (showDivider) {
-            HorizontalDivider(
-                thickness = Stroke.hairline,
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-        }
-        Row(
-            Modifier.fillMaxWidth()
-                .defaultMinSize(minHeight = LayoutSize.minTouch)
-                .clickable(onClick = onClick)
-                .padding(horizontal = Spacing.large, vertical = Spacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.size(IconSize.large),
-            )
-            Text(
-                title,
-                modifier = Modifier.weight(LayoutFraction.fill),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(IconSize.medium),
-            )
-        }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = LayoutSize.minTouch)
+            .clickable(onClick = onClick)
+            .padding(horizontal = Spacing.large, vertical = Spacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(IconSize.large),
+        )
+        Text(
+            title,
+            modifier = Modifier.weight(LayoutFraction.fill),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(IconSize.large),
+        )
     }
 }
 
 @Composable
 internal fun ToneBanner(
     text: String,
-    container: Color,
     content: Color,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier
             .fillMaxWidth()
-            .clip(TouchLockShape.md)
-            .background(container)
+            .glassMaterial(
+                tone = GlassTone.Strong,
+                shape = TouchLockShape.md,
+                glow = GlassGlowKind.Critical,
+                glowLevel = Alpha.glowActive,
+                rim = content.copy(alpha = Alpha.rimActive),
+            )
             .padding(Spacing.large),
         contentAlignment = Alignment.Center,
     ) {

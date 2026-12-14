@@ -1,0 +1,122 @@
+package com.touchlock.presentation.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
+import com.touchlock.R
+import com.touchlock.presentation.theme.IconSize
+import com.touchlock.presentation.theme.LayoutFraction
+import com.touchlock.presentation.theme.LayoutSize
+import com.touchlock.presentation.theme.Spacing
+import com.touchlock.presentation.theme.TouchLockShape
+
+private val NumpadRows =
+    listOf(
+        listOf("1", "2", "3"),
+        listOf("4", "5", "6"),
+        listOf("7", "8", "9"),
+        listOf("DEL", "0", "OK"),
+    )
+
+@Composable
+internal fun Numpad(
+    enabled: Boolean,
+    confirmEnabled: Boolean,
+    onDigit: (String) -> Unit,
+    onDelete: () -> Unit,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(
+            modifier.widthIn(max = LayoutSize.numpadMaxWidth).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            NumpadRows.forEach { row ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                ) {
+                    row.forEach { key ->
+                        NumpadKey(
+                            text = key,
+                            enabled = enabled && (key != "OK" || confirmEnabled),
+                            onClick = {
+                                when (key) {
+                                    "DEL" -> onDelete()
+                                    "OK" -> onConfirm()
+                                    else -> onDigit(key)
+                                }
+                            },
+                            modifier =
+                                Modifier.weight(LayoutFraction.fill)
+                                    .aspectRatio(LayoutFraction.square),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NumpadKey(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val (background, foreground) =
+        when {
+            !enabled -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
+            text == "OK" -> scheme.primary to scheme.onPrimary
+            text == "DEL" -> scheme.secondaryContainer to scheme.onSecondaryContainer
+            else -> scheme.surfaceContainerHigh to scheme.onSurface
+        }
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = TouchLockShape.pill,
+        color = background,
+        contentColor = foreground,
+        modifier = modifier,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (text == "DEL") {
+                Icon(
+                    Icons.AutoMirrored.Filled.Backspace,
+                    contentDescription = stringResource(R.string.del_button),
+                    modifier = Modifier.size(IconSize.medium),
+                )
+            } else {
+                Text(
+                    text = if (text == "OK") stringResource(R.string.ok_button) else text,
+                    style =
+                        if (text == "OK") MaterialTheme.typography.labelLarge
+                        else MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}

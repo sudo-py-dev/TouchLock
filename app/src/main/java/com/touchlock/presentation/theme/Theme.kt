@@ -1,27 +1,40 @@
 package com.touchlock.presentation.theme
 
 import android.app.Activity
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.touchlock.domain.model.AppTheme
+
+internal val LocalGlassColors = staticCompositionLocalOf { GlassDark }
+
+internal val LocalBlurEnabled = staticCompositionLocalOf { false }
 
 @Composable
 fun TouchLockTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    selection: com.touchlock.domain.model.AppTheme = com.touchlock.domain.model.AppTheme.SYSTEM,
+    selection: AppTheme = AppTheme.SYSTEM,
     content: @Composable () -> Unit,
 ) {
     val isDark =
         when (selection) {
-            com.touchlock.domain.model.AppTheme.SYSTEM -> darkTheme
-            com.touchlock.domain.model.AppTheme.LIGHT -> false
-            com.touchlock.domain.model.AppTheme.DARK -> true
+            AppTheme.SYSTEM -> darkTheme
+            AppTheme.LIGHT -> false
+            AppTheme.DARK -> true
         }
-
-    val colorScheme = if (isDark) TouchLockDark else TouchLockLight
+    val colorScheme = animateScheme(if (isDark) TouchLockDark else TouchLockLight)
+    val glass = animateGlass(if (isDark) GlassDark else GlassLight)
+    val blurEnabled = BlurCapability.renderEffectSupported()
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -30,6 +43,7 @@ fun TouchLockTheme(
             if (context is Activity) {
                 val window = context.window
                 WindowCompat.setDecorFitsSystemWindows(window, false)
+                window.decorView.setBackgroundColor(glass.canvas.toArgb())
                 val insetsController = WindowCompat.getInsetsController(window, view)
                 insetsController.isAppearanceLightStatusBars = !isDark
                 insetsController.isAppearanceLightNavigationBars = !isDark
@@ -37,9 +51,82 @@ fun TouchLockTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = TouchLockTypography,
-        content = content,
-    )
+    CompositionLocalProvider(
+        LocalGlassColors provides glass,
+        LocalBlurEnabled provides blurEnabled,
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = TouchLockTypography,
+            shapes = TouchLockShapes,
+            content = content,
+        )
+    }
 }
+
+@Composable
+private fun anim(color: Color): Color =
+    animateColorAsState(
+            color,
+            animationSpec = tween(durationMillis = Motion.medium, easing = Motion.standard),
+            label = "palette",
+        )
+        .value
+
+@Composable
+private fun animateScheme(target: ColorScheme): ColorScheme =
+    target.copy(
+        primary = anim(target.primary),
+        onPrimary = anim(target.onPrimary),
+        primaryContainer = anim(target.primaryContainer),
+        onPrimaryContainer = anim(target.onPrimaryContainer),
+        inversePrimary = anim(target.inversePrimary),
+        secondary = anim(target.secondary),
+        onSecondary = anim(target.onSecondary),
+        secondaryContainer = anim(target.secondaryContainer),
+        onSecondaryContainer = anim(target.onSecondaryContainer),
+        tertiary = anim(target.tertiary),
+        onTertiary = anim(target.onTertiary),
+        tertiaryContainer = anim(target.tertiaryContainer),
+        onTertiaryContainer = anim(target.onTertiaryContainer),
+        background = anim(target.background),
+        onBackground = anim(target.onBackground),
+        surface = anim(target.surface),
+        onSurface = anim(target.onSurface),
+        surfaceVariant = anim(target.surfaceVariant),
+        onSurfaceVariant = anim(target.onSurfaceVariant),
+        surfaceTint = anim(target.surfaceTint),
+        inverseSurface = anim(target.inverseSurface),
+        inverseOnSurface = anim(target.inverseOnSurface),
+        error = anim(target.error),
+        onError = anim(target.onError),
+        errorContainer = anim(target.errorContainer),
+        onErrorContainer = anim(target.onErrorContainer),
+        outline = anim(target.outline),
+        outlineVariant = anim(target.outlineVariant),
+        scrim = anim(target.scrim),
+        surfaceBright = anim(target.surfaceBright),
+        surfaceDim = anim(target.surfaceDim),
+        surfaceContainer = anim(target.surfaceContainer),
+        surfaceContainerHigh = anim(target.surfaceContainerHigh),
+        surfaceContainerHighest = anim(target.surfaceContainerHighest),
+        surfaceContainerLow = anim(target.surfaceContainerLow),
+        surfaceContainerLowest = anim(target.surfaceContainerLowest),
+    )
+
+@Composable
+private fun animateGlass(target: GlassPalette): GlassPalette =
+    target.copy(
+        canvas = anim(target.canvas),
+        fill = anim(target.fill),
+        fillStrong = anim(target.fillStrong),
+        fillFallback = anim(target.fillFallback),
+        dialog = anim(target.dialog),
+        stroke = anim(target.stroke),
+        highlight = anim(target.highlight),
+        shadow = anim(target.shadow),
+        scrim = anim(target.scrim),
+        orbPrimary = anim(target.orbPrimary),
+        orbSecondary = anim(target.orbSecondary),
+        orbTertiary = anim(target.orbTertiary),
+    )

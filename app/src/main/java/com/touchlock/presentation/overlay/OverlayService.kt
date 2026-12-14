@@ -16,6 +16,7 @@ import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,6 +33,9 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.touchlock.R
 import com.touchlock.domain.usecase.ValidatePinUseCase
 import com.touchlock.presentation.setup.SetupActivity
+import com.touchlock.presentation.theme.BlurCapability
+import com.touchlock.presentation.theme.LayoutSize
+import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.TouchLockTheme
 import com.touchlock.presentation.theme.ViewContextWrapper
 import dagger.hilt.android.AndroidEntryPoint
@@ -134,6 +138,14 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 params.flags =
                     params.flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv()
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                params.blurBehindRadius =
+                    if (isShowingPinDialog && windowManager.isCrossWindowBlurEnabled) {
+                        BlurCapability.radiusPx(resources.displayMetrics.density)
+                    } else {
+                        0
+                    }
+            }
             windowManager.updateViewLayout(view, params)
         }
     }
@@ -203,37 +215,36 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
                     val effectiveAuthMethod = authMethod
 
-                    androidx.compose.ui.platform.LocalView.current.let { view ->
-                        LaunchedEffect(shieldActive, showingDialog, effectiveAuthMethod) {
-                            if (
-                                showingDialog ||
-                                    (shieldActive &&
-                                        effectiveAuthMethod ==
-                                            com.touchlock.domain.model.AuthMethod.VOLUME_DOWN)
-                            ) {
-                                view.requestFocus()
-                            }
+                    val overlayView = androidx.compose.ui.platform.LocalView.current
+                    LaunchedEffect(shieldActive, showingDialog, effectiveAuthMethod) {
+                        if (
+                            showingDialog ||
+                                (shieldActive &&
+                                    effectiveAuthMethod ==
+                                        com.touchlock.domain.model.AuthMethod.VOLUME_DOWN)
+                        ) {
+                            overlayView.requestFocus()
                         }
                     }
-
-                    androidx.compose.ui.platform.LocalFocusManager.current.let { focusManager ->
-                        androidx.compose.ui.platform.LocalView.current.setOnKeyListener {
-                            _,
-                            keyCode,
-                            event ->
-                            if (
+                    DisposableEffect(overlayView, effectiveAuthMethod) {
+                        overlayView.setOnKeyListener { _, keyCode, event ->
+                            val volumeDown =
                                 effectiveAuthMethod ==
                                     com.touchlock.domain.model.AuthMethod.VOLUME_DOWN &&
                                     keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN &&
                                     event.action == android.view.KeyEvent.ACTION_DOWN
+                            if (
+                                volumeDown &&
+                                    isShieldActiveState.value &&
+                                    !isShowingPinDialogState.value
                             ) {
-                                if (shieldActive && !showingDialog) {
-                                    setShowingPinDialog(true)
-                                    return@setOnKeyListener true
-                                }
+                                setShowingPinDialog(true)
+                                true
+                            } else {
+                                false
                             }
-                            false
                         }
+                        onDispose { overlayView.setOnKeyListener(null) }
                     }
 
                     TouchLockTheme {
@@ -245,7 +256,6 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                                 InvisibleOverlay(
                                     isShieldActive = shieldActive,
                                     topSafeArea = insets.top,
-                                    bottomSafeArea = insets.bottom,
                                     onToggleShield = {
                                         if (shieldActive) {
                                             setShowingPinDialog(true)
@@ -274,25 +284,23 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                     }
                 }
 
-                setOnTouchListener { _, event ->
+                var buttonGesture = false
+                setOnTouchListener { view, event ->
                     val shieldActive = isShieldActiveState.value
                     val showingDialog = isShowingPinDialogState.value
-
-                    if (shieldActive && !showingDialog) {
-                        val x = event.rawX
-                        val y = event.rawY
-
-                        val screenWidth = resources.displayMetrics.widthPixels
-                        if (event.action == MotionEvent.ACTION_DOWN) {
-                            if (x > screenWidth - 300 && y < 300) {
-                                if (triggerDetector.onZoneTapped(System.currentTimeMillis())) {
-                                    setShowingPinDialog(true)
-                                }
+                    if (!shieldActive || showingDialog) {
+                        buttonGesture = false
+                        return@setOnTouchListener false
+                    }
+                    if (event.action == MotionEvent.ACTION_DOWN) {
+                        buttonGesture = overlayButtonContains(view, event.x, event.y)
+                        if (!buttonGesture && unlockZoneContains(view, event.rawX, event.rawY)) {
+                            if (triggerDetector.onZoneTapped(System.currentTimeMillis())) {
+                                setShowingPinDialog(true)
                             }
                         }
-                        return@setOnTouchListener true // Block touches!
                     }
-                    false
+                    if (buttonGesture) false else true
                 }
             }
 
@@ -368,6 +376,27 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    /** Lets the visible control receive the tap while the rest of the shield swallows touches. */
+    private fun overlayButtonContains(view: android.view.View, x: Float, y: Float): Boolean {
+        if (view.width <= 0) return false
+        val density = view.resources.displayMetrics.density
+        val margin = Spacing.large.value * density
+        val slop = Spacing.xs.value * density
+        val topInset = ViewContextWrapper.getWindowInsets(view).top.value * density
+        val size = LayoutSize.overlayControl.value * density
+        val left = view.width - margin - size - slop
+        val right = view.width - margin + slop
+        val top = topInset + margin - slop
+        val bottom = topInset + margin + size + slop
+        return x in left..right && y in top..bottom
+    }
+
+    private fun unlockZoneContains(view: android.view.View, rawX: Float, rawY: Float): Boolean {
+        val zone = LayoutSize.unlockTriggerZone.value * view.resources.displayMetrics.density
+        val screenWidth = view.resources.displayMetrics.widthPixels
+        return rawX > screenWidth - zone && rawY < zone
+    }
 
     override val lifecycle: Lifecycle
         get() = lifecycleRegistry

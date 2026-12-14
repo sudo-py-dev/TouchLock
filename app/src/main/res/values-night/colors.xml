@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mirrors TouchLockColor.canvasDark in the Compose design system. -->
+    <color name="background">#07080C</color>
+</resources>

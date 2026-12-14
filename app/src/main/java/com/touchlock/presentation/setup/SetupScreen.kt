@@ -121,13 +121,21 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     val pinDialogOpen by rememberUpdatedState(showPinDialog)
     val session by rememberUpdatedState(changeSession)
     var recoveryToken by remember { mutableLongStateOf(0L) }
-    val requestRecovery = {
+    var recoveryBusy by remember { mutableStateOf(false) }
+    var acceptRecovery by remember { mutableStateOf(true) }
+    val requestRecovery = requestRecovery@{
+        if (recoveryBusy) return@requestRecovery
+        recoveryBusy = true
+        acceptRecovery = false
         recoveryToken = viewModel.beginRecovery()
+        acceptRecovery = true
         RecoveryActivity.start(context, recoveryToken)
     }
     LaunchedEffect(Unit) {
         viewModel.recoveryResults.collect { outcome ->
-            if (outcome.token != recoveryToken || !outcome.success) return@collect
+            if (!acceptRecovery || outcome.token != recoveryToken) return@collect
+            recoveryBusy = false
+            if (!outcome.success) return@collect
             if (session is UnlockChange.Verify) {
                 viewModel.onChangeVerified()
             }
@@ -219,6 +227,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
             UnlockDialog(
                 authMethod = session.method,
                 recoveryAvailable = recoveryAvailable,
+                recoveryEnabled = !recoveryBusy,
                 onUnlockSuccess = viewModel::onChangeVerified,
                 onCancel = viewModel::cancelChange,
                 onRecover = requestRecovery,
@@ -245,6 +254,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
         UnlockDialog(
             authMethod = activeMethod,
             recoveryAvailable = recoveryAvailable,
+            recoveryEnabled = !recoveryBusy,
             onUnlockSuccess = {
                 showPinDialog = false
                 viewModel.disarmShield {

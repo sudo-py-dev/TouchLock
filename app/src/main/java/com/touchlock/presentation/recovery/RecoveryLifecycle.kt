@@ -26,5 +26,10 @@ internal fun recoveryResumeAction(
     return RecoveryStop.CANCEL
 }
 
-internal fun recoveryDestroyAction(alreadyPublished: Boolean): RecoveryStop =
-    if (alreadyPublished) RecoveryStop.IGNORE else RecoveryStop.CANCEL
+internal fun recoveryDestroyAction(
+    alreadyPublished: Boolean,
+    changingConfigurations: Boolean = false,
+): RecoveryStop {
+    if (alreadyPublished || changingConfigurations) return RecoveryStop.IGNORE
+    return RecoveryStop.CANCEL
+}

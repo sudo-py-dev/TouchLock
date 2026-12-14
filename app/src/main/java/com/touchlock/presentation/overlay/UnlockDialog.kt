@@ -65,6 +65,7 @@ private const val MaxPinLength = 6
 fun UnlockDialog(
     authMethod: AuthMethod = AuthMethod.PIN,
     recoveryAvailable: Boolean = false,
+    recoveryEnabled: Boolean = true,
     onUnlockSuccess: () -> Unit,
     onCancel: () -> Unit,
     onRecover: () -> Unit = {},
@@ -226,6 +227,7 @@ fun UnlockDialog(
                             TouchTextButton(
                                 text = stringResource(R.string.forgot_password),
                                 accent = true,
+                                enabled = recoveryEnabled,
                                 onClick = onRecover,
                             )
                         }

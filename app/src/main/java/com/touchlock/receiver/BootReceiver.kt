@@ -20,14 +20,14 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         val pending = goAsync()
-        val repository =
-            EntryPointAccessors.fromApplication(
-                    context.applicationContext,
-                    BootEntryPoint::class.java,
-                )
-                .pinRepository()
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                val repository =
+                    EntryPointAccessors.fromApplication(
+                            context.applicationContext,
+                            BootEntryPoint::class.java,
+                        )
+                        .pinRepository()
                 restoreOverlayAfterBoot(
                     readShield = { repository.isShieldPersisted() },
                     canDrawOverlays = { Settings.canDrawOverlays(context) },

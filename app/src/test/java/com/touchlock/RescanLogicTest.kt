@@ -1,5 +1,6 @@
 package com.touchlock
 
+import com.touchlock.presentation.overlay.ShieldRead
 import com.touchlock.presentation.overlay.shieldBeforeFirstFrame
 import com.touchlock.presentation.recovery.RecoveryBroker
 import com.touchlock.presentation.recovery.RecoveryStop
@@ -18,23 +19,35 @@ import org.junit.Test
 
 class RescanLogicTest {
 
+    private companion object {
+        const val SYSTEM_UI = "com.android.systemui"
+    }
+
     @Test
     fun modernShadeDismissesWithoutBackAndOlderVersionsPressBack() {
-        assertEquals(ShadeAction.DISMISS_SHADE, shadeAction(31, "NotificationShade", false))
-        assertEquals(ShadeAction.DISMISS_SHADE, shadeAction(36, null, false))
-        assertEquals(ShadeAction.BACK, shadeAction(30, "StatusBar", false))
-        assertEquals(ShadeAction.BACK, shadeAction(26, null, false))
+        assertEquals(
+            ShadeAction.DISMISS_SHADE,
+            shadeAction(31, SYSTEM_UI, "NotificationShade", false),
+        )
+        assertEquals(ShadeAction.DISMISS_SHADE, shadeAction(36, SYSTEM_UI, null, false))
+        assertEquals(ShadeAction.BACK, shadeAction(30, SYSTEM_UI, "StatusBar", false))
+        assertEquals(ShadeAction.BACK, shadeAction(26, SYSTEM_UI, null, false))
+        assertEquals(ShadeAction.NONE, shadeAction(31, "com.android.settings", "StatusBar", false))
     }
 
     @Test
     fun recoveryAndVolumePanelProduceNoAccessibilityAction() {
-        assertEquals(ShadeAction.NONE, shadeAction(31, "NotificationShade", true))
-        assertEquals(ShadeAction.NONE, shadeAction(26, "StatusBar", true))
+        assertEquals(ShadeAction.NONE, shadeAction(31, SYSTEM_UI, "NotificationShade", true))
+        assertEquals(ShadeAction.NONE, shadeAction(26, SYSTEM_UI, "StatusBar", true))
         assertEquals(
             ShadeAction.NONE,
-            shadeAction(30, "com.android.systemui.volume.VolumeDialogImpl", false),
+            shadeAction(30, SYSTEM_UI, "com.android.systemui.volume.VolumeDialogImpl", false),
         )
-        assertEquals(ShadeAction.NONE, shadeAction(33, "VolumePanel", false))
+        assertEquals(ShadeAction.NONE, shadeAction(33, SYSTEM_UI, "VolumePanel", false))
+        assertEquals(ShadeAction.NONE, shadeAction(28, SYSTEM_UI, "VOLUME_DIALOG", false))
+        assertTrue(com.touchlock.service.isVolumePanel("com.android.systemui.volume.VolumeDialog"))
+        assertFalse(com.touchlock.service.isVolumePanel(null))
+        assertFalse(com.touchlock.service.isVolumePanel("NotificationShade"))
     }
 
     @Test
@@ -61,27 +74,43 @@ class RescanLogicTest {
         )
         assertEquals(RecoveryStop.CANCEL, recoveryDestroyAction(alreadyPublished = false))
         assertEquals(RecoveryStop.IGNORE, recoveryDestroyAction(alreadyPublished = true))
+        assertEquals(
+            RecoveryStop.IGNORE,
+            recoveryDestroyAction(alreadyPublished = false, changingConfigurations = true),
+        )
     }
 
     @Test
-    fun recoveryResultsStayOnTheRequestingToken() {
+    fun aSecondRecoveryRetiresTheOutstandingToken() {
         val broker = RecoveryBroker()
-        val overlay = broker.begin()
-        val setup = broker.begin()
-        assertTrue(broker.inProgress)
-        assertTrue(broker.publish(overlay, true))
-        assertFalse(broker.isActive(overlay))
-        assertTrue(broker.isActive(setup))
-        assertFalse(broker.publish(overlay, false))
-        assertTrue(broker.publish(setup, false))
-        assertFalse(broker.inProgress)
+        val first = broker.begin(nowMs = 1_000L)
+        val second = broker.begin(nowMs = 1_000L)
+        assertFalse(broker.isActive(first, nowMs = 1_000L))
+        assertFalse(broker.publish(first, true))
+        assertTrue(broker.isActive(second, nowMs = 1_000L))
+        assertTrue(broker.inProgress(1_000L))
+        assertTrue(broker.publish(second, false))
+        assertFalse(broker.inProgress(1_000L))
     }
 
     @Test
-    fun failedShieldReadFailsClosed() {
-        assertTrue(shieldBeforeFirstFrame { true })
-        assertFalse(shieldBeforeFirstFrame { false })
-        assertTrue(shieldBeforeFirstFrame { throw IllegalStateException("room") })
+    fun recoveryTokensExpire() {
+        val broker = RecoveryBroker()
+        val token = broker.begin(nowMs = 5_000L)
+        assertTrue(broker.isActive(token, nowMs = 5_000L + RecoveryBroker.LIFETIME_MS - 1))
+        assertFalse(broker.isActive(token, nowMs = 5_000L + RecoveryBroker.LIFETIME_MS))
+        assertFalse(broker.inProgress(5_000L + RecoveryBroker.LIFETIME_MS))
+        assertFalse(broker.publish(token, true))
+    }
+
+    @Test
+    fun failedShieldReadFailsClosed() = runTest {
+        assertEquals(ShieldRead.ON, shieldBeforeFirstFrame { true })
+        assertEquals(ShieldRead.OFF, shieldBeforeFirstFrame { false })
+        assertEquals(
+            ShieldRead.UNREADABLE,
+            shieldBeforeFirstFrame { throw IllegalStateException("room") },
+        )
     }
 
     @Test
@@ -114,14 +143,16 @@ class RescanLogicTest {
         assertTrue(off)
         assertEquals(0, offStarts)
 
+        var exhaustedStarts = 0
         val exhausted =
             restoreOverlayAfterBoot(
                 pause = {},
                 readShield = { throw IllegalStateException("locked") },
                 canDrawOverlays = { true },
-                startOverlay = {},
+                startOverlay = { exhaustedStarts += 1 },
             )
         assertFalse(exhausted)
+        assertEquals(1, exhaustedStarts)
     }
 
     @Test

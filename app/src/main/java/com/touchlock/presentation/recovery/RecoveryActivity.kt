@@ -14,6 +14,8 @@ import com.touchlock.R
 import com.touchlock.data.repository.PinRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -21,7 +23,8 @@ import kotlinx.coroutines.launch
  * inside this process. The activity is not exported and is not shown over the keyguard.
  *
  * Stopping to reveal the system credential screen is not a dismissal. Leaving any other way, or
- * dying without a callback, restores the shield.
+ * dying without a callback, restores the shield. Rotation does not. A repeated start replaces the
+ * token instead of leaving the previous one active.
  */
 @AndroidEntryPoint
 class RecoveryActivity : AppCompatActivity() {
@@ -35,6 +38,7 @@ class RecoveryActivity : AppCompatActivity() {
     private var handedToSystem = false
     private var leftForSystemUi = false
     private var prompt: BiometricPrompt? = null
+    private var timeoutJob: Job? = null
 
     private val legacyCredential =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -49,37 +53,32 @@ class RecoveryActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        token = intent.getLongExtra(EXTRA_TOKEN, 0L)
-        if (token == 0L || !broker.isActive(token)) {
-            finish()
-            return
-        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(false)
             setTurnScreenOn(false)
         }
-        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
-        if (keyguard?.isDeviceSecure != true) {
-            publish(false)
-            finish()
-            return
+        watchResults()
+        if (!adoptToken(intent)) return
+        armTimeout()
+        showPrompt()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val previous = token
+        published = true
+        prompt?.cancelAuthentication()
+        prompt = null
+        handedToSystem = false
+        leftForSystemUi = false
+        published = false
+        if (broker.isActive(previous)) {
+            broker.publish(previous, false)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            promptWithDeviceCredential()
-        } else {
-            val credential =
-                keyguard.createConfirmDeviceCredentialIntent(
-                    getString(R.string.recovery_title),
-                    getString(R.string.recovery_detail),
-                )
-            if (credential == null) {
-                publish(false)
-                finish()
-            } else {
-                handedToSystem = true
-                legacyCredential.launch(credential)
-            }
-        }
+        if (!adoptToken(intent)) return
+        armTimeout()
+        showPrompt()
     }
 
     override fun onResume() {
@@ -108,11 +107,71 @@ class RecoveryActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        prompt?.cancelAuthentication()
-        if (recoveryDestroyAction(published) == RecoveryStop.CANCEL) {
+        if (recoveryDestroyAction(published, isChangingConfigurations) == RecoveryStop.CANCEL) {
+            prompt?.cancelAuthentication()
             publish(false)
+        } else if (isChangingConfigurations) {
+            published = true
         }
         super.onDestroy()
+    }
+
+    private fun watchResults() {
+        lifecycleScope.launch {
+            broker.results.collect { outcome ->
+                if (outcome.token != token || published) return@collect
+                published = true
+                handedToSystem = false
+                prompt?.cancelAuthentication()
+                finish()
+            }
+        }
+    }
+
+    private fun adoptToken(source: Intent): Boolean {
+        token = source.getLongExtra(EXTRA_TOKEN, 0L)
+        if (token == 0L || !broker.isActive(token)) {
+            finish()
+            return false
+        }
+        return true
+    }
+
+    private fun armTimeout() {
+        timeoutJob?.cancel()
+        val waiting = token
+        timeoutJob = lifecycleScope.launch {
+            delay(RecoveryBroker.LIFETIME_MS)
+            if (token != waiting || published) return@launch
+            prompt?.cancelAuthentication()
+            publish(false)
+            finish()
+        }
+    }
+
+    private fun showPrompt() {
+        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
+        if (keyguard?.isDeviceSecure != true) {
+            publish(false)
+            finish()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            promptWithDeviceCredential()
+        } else {
+            val credential =
+                keyguard.createConfirmDeviceCredentialIntent(
+                    getString(R.string.recovery_title),
+                    getString(R.string.recovery_detail),
+                )
+            if (credential == null) {
+                publish(false)
+                finish()
+            } else {
+                handedToSystem = true
+                legacyCredential.launch(credential)
+            }
+        }
     }
 
     private fun promptWithDeviceCredential() {
@@ -155,6 +214,7 @@ class RecoveryActivity : AppCompatActivity() {
         if (published) return
         published = true
         handedToSystem = false
+        timeoutJob?.cancel()
         broker.publish(token, success)
     }
 

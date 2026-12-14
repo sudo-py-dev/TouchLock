@@ -116,10 +116,10 @@ constructor(
         _uiState.value = _uiState.value.copy(notificationsGranted = granted)
     }
 
-    /** Writes the lock flag before the caller starts the overlay. */
+    /** Writes the lock flag before the caller starts the overlay, and only when a secret exists. */
     fun engageShield(onReady: () -> Unit) {
         viewModelScope.launch {
-            pinRepository.setShieldPersisted(true)
+            if (!pinRepository.engagePersistedShield()) return@launch
             onReady()
         }
     }

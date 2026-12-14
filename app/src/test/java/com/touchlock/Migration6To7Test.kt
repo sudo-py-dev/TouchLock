@@ -45,6 +45,26 @@ class Migration6To7Test {
     }
 
     @Test
+    fun pinStaysPin() {
+        val saved = migrate("pin-active.db", authMethod = "PIN", pinSet = 1, patternSet = 0)
+        assertEquals(AuthMethod.PIN, saved.authMethod)
+        assertEquals(true, saved.isPinSet)
+        assertFalse(saved.isPatternSet)
+        assertFalse(saved.shieldActive)
+        assertFalse(saved.volumeShortcut)
+    }
+
+    @Test
+    fun patternStaysPattern() {
+        val saved = migrate("pattern-active.db", authMethod = "PATTERN", pinSet = 0, patternSet = 1)
+        assertEquals(AuthMethod.PATTERN, saved.authMethod)
+        assertEquals(true, saved.isPatternSet)
+        assertFalse(saved.isPinSet)
+        assertFalse(saved.shieldActive)
+        assertFalse(saved.volumeShortcut)
+    }
+
+    @Test
     fun volumeWithNoSecretBecomesAnUnusablePin() {
         val saved = migrate("empty.db", authMethod = "VOLUME_DOWN", pinSet = 0, patternSet = 0)
         assertEquals(AuthMethod.PIN, saved.authMethod)

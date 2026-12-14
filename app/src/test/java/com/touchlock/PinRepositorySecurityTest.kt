@@ -3,6 +3,7 @@ package com.touchlock
 import com.touchlock.data.local.dao.PinDao
 import com.touchlock.data.local.entity.PinConfig
 import com.touchlock.data.repository.PinRepository
+import com.touchlock.data.repository.lockoutStillHeld
 import com.touchlock.data.security.DeviceCredentialChecker
 import com.touchlock.data.security.SecretHasher
 import com.touchlock.data.security.TimeSource
@@ -191,6 +192,39 @@ class PinRepositorySecurityTest {
         assertTrue(repository.engagePersistedShield())
         assertTrue(dao.row?.shieldActive == true)
     }
+
+    @Test
+    fun clockSetBackKeepsTheLockout() = runTest {
+        val dao = FakePinDao()
+        val clock = MutableClock(1_000L)
+        dao.row =
+            PinConfig(
+                pinHash = "h:1234",
+                isPinSet = true,
+                authMethod = AuthMethod.PIN,
+                failedAttempts = 4,
+                lockoutUntilMs = 20_000L,
+                lastAttemptMs = 40_000L,
+            )
+        val repository = repository(dao, clock = clock)
+        val result = repository.validatePin("1234")
+        assertFalse(result.isValid)
+        assertEquals(0, result.attemptsRemaining)
+        assertEquals(40_000L, result.cooldownUntilMs)
+        assertEquals(4, dao.row?.failedAttempts)
+        assertTrue(lockoutStillHeld(1_000L, 0L, 40_000L))
+        assertFalse(lockoutStillHeld(40_000L, 0L, 40_000L))
+    }
+
+    @Test
+    fun unreadableDatabaseAcceptsDeviceCredential() = runTest {
+        val dao = FakePinDao()
+        dao.failReads = true
+        val open = repository(dao, credentials = FakeCredentials(true))
+        assertTrue(open.confirmDeviceRecovery().isValid)
+        val lockedPhone = repository(dao, credentials = FakeCredentials(false))
+        assertFalse(lockedPhone.confirmDeviceRecovery().isValid)
+    }
 }
 
 private fun repository(
@@ -220,11 +254,15 @@ private class PlainHasher(private val delayMs: Long = 0) : SecretHasher {
 private class FakePinDao : PinDao {
     var row: PinConfig? = null
     var upserts: Int = 0
+    var failReads: Boolean = false
     private val observed = MutableStateFlow<PinConfig?>(null)
 
     override fun observeConfig(): Flow<PinConfig?> = observed
 
-    override suspend fun getConfig(): PinConfig? = row
+    override suspend fun getConfig(): PinConfig? {
+        if (failReads) throw IllegalStateException("unreadable")
+        return row
+    }
 
     override suspend fun upsert(config: PinConfig) {
         upserts += 1

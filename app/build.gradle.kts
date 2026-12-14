@@ -138,6 +138,8 @@ tasks.withType<Test>().configureEach {
     }
 }
 
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
 dependencies {
     // ── Core ───────────────────────────────────────────────────────────────
     implementation(libs.androidx.core.ktx)

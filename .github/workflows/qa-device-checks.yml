@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 30]
+        api: [34, 30, 29, 26]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -45,7 +45,6 @@ jobs:
         env:
           APK_NEW: ${{ github.workspace }}/apks/new/TouchLock-1.0.1.apk
           APK_OLD: ${{ github.workspace }}/apks/old/TouchLock-1.0.0.apk
-          QA_ITEMS: none
           QA_OUT: ${{ github.workspace }}/qa-out
         with:
           api-level: ${{ matrix.api }}

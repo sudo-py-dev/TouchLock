@@ -1,0 +1,75 @@
+name: QA device checks v1.0.1
+
+# Throwaway branch. Installs the released APKs on an emulator and drives them with adb.
+on:
+  push:
+    branches: [qa/device-checks-v1.0.1]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  device:
+    name: Android ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 30, 29, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Download the released APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apks/new apks/old
+          gh release download v1.0.1 -R "$GITHUB_REPOSITORY" -p 'TouchLock-1.0.1.apk' -D apks/new
+          gh release download v1.0.0 -R "$GITHUB_REPOSITORY" -p 'TouchLock-1.0.0.apk' -D apks/old
+          sha256sum apks/new/*.apk apks/old/*.apk
+          echo 'c62b232edc66fac4ec11bb8afb18bf4767e0a526a7f7a258127eba65064ca8d5  apks/new/TouchLock-1.0.1.apk' | sha256sum -c -
+          echo '28fda1338161f60cff41d1b2e4b9daadd5aa560730553877d3af3d0b82ebd839  apks/old/TouchLock-1.0.0.apk' | sha256sum -c -
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the device checks
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          APK_NEW: ${{ github.workspace }}/apks/new/TouchLock-1.0.1.apk
+          APK_OLD: ${{ github.workspace }}/apks/old/TouchLock-1.0.0.apk
+          QA_OUT: ${{ github.workspace }}/qa-out
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 3072M
+          disable-animations: true
+          script: python3 qa/device/checks.py
+      - name: Write the summary
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, glob
+          for p in sorted(glob.glob("qa-out/results-api*.json")):
+              d = json.load(open(p))
+              print("### Android API %s\n" % d["api"])
+              print("| Item | Result | Notes |\n|---|---|---|")
+              for r in sorted(d["results"], key=lambda r: int(r["item"])):
+                  print("| %s | %s | %s |" % (r["item"], r["status"], "<br>".join(n.replace("|", "/") for n in r["notes"])))
+          PY
+      - name: Upload evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: device-checks-api${{ matrix.api }}
+          path: qa-out/
+          if-no-files-found: warn

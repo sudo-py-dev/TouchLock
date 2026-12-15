@@ -153,27 +153,46 @@ def a11y(on):
     log("a11y", "on" if on else "off", "->", sh("settings get secure enabled_accessibility_services").strip())
 
 
-def a11y_check():
-    cur = sh("settings get secure enabled_accessibility_services").strip()
-    if want_a11y and PKG not in cur:
-        log("NOTE: uiautomator suppressed the accessibility service; re-enabling")
-        a11y(True)
+def a11y_raw(on):
+    if on:
+        sh("settings put secure enabled_accessibility_services " + SVC)
+        sh("settings put secure accessibility_enabled 1")
+    else:
+        sh("settings delete secure enabled_accessibility_services")
+        sh("settings put secure accessibility_enabled 0")
+    sleep(2)
 
 
-def ui_nodes():
-    for _ in range(5):
-        out = sh("uiautomator dump /dev/tty", 40)
-        m = re.search(r"<\?xml.*</hierarchy>", out, re.S)
+def raw_dump(name=None):
+    for attempt in range(4):
+        sh("rm -f /data/local/tmp/ui.xml")
+        out = sh("uiautomator dump /data/local/tmp/ui.xml", 40)
+        x = sh("cat /data/local/tmp/ui.xml", 20)
+        m = re.search(r"<\?xml.*</hierarchy>", x, re.S)
         if m:
-            try:
-                root = ET.fromstring(m.group(0))
-                a11y_check()
-                return list(root.iter("node"))
-            except ET.ParseError:
-                pass
-        sleep(1)
-    a11y_check()
-    return []
+            if name:
+                os.makedirs(OUT + "/ui", exist_ok=True)
+                with open("%s/ui/api%d-%s.xml" % (OUT, API, name), "w") as f:
+                    f.write(m.group(0))
+            return m.group(0)
+        log("uiautomator dump failed:", out.strip()[:160].replace("\n", " "), "| file:", x.strip()[:80].replace("\n", " "))
+        sleep(1.5)
+    return None
+
+
+def ui_nodes(name=None):
+    paused = want_a11y
+    if paused:
+        a11y_raw(False)
+    xml = raw_dump(name)
+    if paused:
+        a11y_raw(True)
+    if not xml:
+        return []
+    try:
+        return list(ET.fromstring(xml).iter("node"))
+    except ET.ParseError:
+        return []
 
 
 def bounds(n):
@@ -290,22 +309,30 @@ def tap_button():
     log("tap overlay button", button_xy())
 
 
+def go_root():
+    out = adb("root").strip()
+    adb("wait-for-device")
+    sleep(3)
+    log("adb root:", out[:60], "|", sh("id").strip()[:40])
+
+
 def root_sh(cmd):
-    adb("root")
-    adb("wait-for-device")
-    sleep(2)
-    out = sh(cmd)
-    adb("unroot")
-    adb("wait-for-device")
-    sleep(2)
-    return out
+    return sh(cmd)
+
+
+DEV_PIN_SET = False
 
 
 def set_device_pin(on=True):
-    if on:
-        log("device pin:", sh("locksettings set-pin " + DEVPIN).strip())
-    else:
-        log("device pin clear:", sh("locksettings clear --old " + DEVPIN).strip())
+    global DEV_PIN_SET
+    if on and not DEV_PIN_SET:
+        out = sh("locksettings set-pin " + DEVPIN).strip()
+        log("device pin:", out[:80])
+        DEV_PIN_SET = "set to" in out.lower()
+    elif not on and DEV_PIN_SET:
+        out = sh("locksettings clear --old " + DEVPIN).strip()
+        log("device pin clear:", out[:80])
+        DEV_PIN_SET = False
 
 
 def set_app_pin(pin=APPPIN, label="Setup Code"):
@@ -325,6 +352,69 @@ def set_app_pin(pin=APPPIN, label="Setup Code"):
     return ok
 
 
+CAL = {}
+
+
+def center_of(nodes, label):
+    hits = match(nodes, label, True)
+    return center(hits[0]) if hits else None
+
+
+def tapc(key):
+    c = CAL.get(key)
+    if c:
+        tap_xy(*c)
+        log("tap cached", key, c)
+        return True
+    return False
+
+
+def calibrate():
+    """Dump the screens once with accessibility off, so later steps can tap without uiautomator (it suppresses the accessibility service)."""
+    launch_app()
+    n = ui_nodes("cal-setup-home")
+    CAL["lock"] = center_of(n, "Lock My Phone")
+    CAL["change"] = center_of(n, "Change Code")
+    shot("cal-setup-home")
+    if CAL["change"]:
+        tap_xy(*CAL["change"])
+        sleep(1.5)
+        n = ui_nodes("cal-setup-verify")
+        shot("cal-setup-verify")
+        CAL["s_forgot"] = center_of(n, "Forgot Code?")
+        CAL["s_cancel"] = center_of(n, "Cancel")
+        if CAL["s_cancel"]:
+            tap_xy(*CAL["s_cancel"])
+            sleep(1)
+    if CAL["lock"]:
+        tap_xy(*CAL["lock"])
+        sleep(2)
+        home()
+        ok, dt, last = poll(overlay_state, lambda s: s[0] == "FULL", 10)
+        log("cal: shield on", ok, last)
+        if ok:
+            tap_button()
+            sleep(1.5)
+            n = ui_nodes("cal-overlay-dialog")
+            shot("cal-overlay-dialog")
+            CAL["o_forgot"] = center_of(n, "Forgot Code?")
+            CAL["o_cancel"] = center_of(n, "Cancel")
+            CAL["o_ok"] = center_of(n, "OK")
+            for d in "0123456789":
+                CAL["d" + d] = center_of(n, d)
+            if all(CAL.get("d" + d) for d in APPPIN) and CAL.get("o_ok"):
+                for d in APPPIN:
+                    tap_xy(*CAL["d" + d])
+                    sleep(0.25)
+                tap_xy(*CAL["o_ok"])
+                ok2, dt2, last2 = poll(overlay_state, lambda s: s[0] != "FULL", 8)
+                log("cal: unlocked with cached keys", ok2, last2)
+    log("calibration:", {k: v for k, v in CAL.items()})
+    sh("am force-stop " + PKG)
+    sleep(1)
+    home()
+
+
 def lock_shield():
     st = overlay_state()[0]
     if st == "FULL":
@@ -336,7 +426,7 @@ def lock_shield():
         sh("am force-stop " + PKG)
         sleep(1)
         launch_app()
-        if not tap("Lock My Phone", 10):
+        if not tapc("lock") and not tap("Lock My Phone", 10):
             return False
         sleep(1.5)
         home()
@@ -349,11 +439,18 @@ def unlock_shield(pin=APPPIN):
     if overlay_state()[0] != "FULL":
         return True
     tap_button()
-    if not has("Parent PIN", 8) and not has("Authentication required", 2):
-        log("unlock dialog did not show", texts()[:20])
-        return False
-    numpad(pin)
-    tap("OK")
+    sleep(1.5)
+    if all(CAL.get("d" + d) for d in pin) and CAL.get("o_ok"):
+        for d in pin:
+            tap_xy(*CAL["d" + d])
+            sleep(0.25)
+        tap_xy(*CAL["o_ok"])
+    else:
+        if not has("Parent PIN", 8) and not has("Authentication required", 2):
+            log("unlock dialog did not show")
+            return False
+        numpad(pin)
+        tap("OK")
     ok, dt, last = poll(overlay_state, lambda s: s[0] != "FULL", 8)
     log("unlock_shield ->", last, "%.1fs" % dt)
     return ok
@@ -361,7 +458,8 @@ def unlock_shield(pin=APPPIN):
 
 def open_dialog():
     tap_button()
-    return has("Forgot Code?", 8) or has("Parent PIN", 2)
+    sleep(1.5)
+    return True
 
 
 def enter_device_pin():
@@ -386,7 +484,7 @@ def start_recovery():
     """From a full shield, open the code screen and tap Forgot Code. Returns True if the system prompt shows."""
     if not open_dialog():
         return False
-    if not tap("Forgot Code?", 6):
+    if not tapc("o_forgot") and not tap("Forgot Code?", 6):
         return False
     ok, dt, last = poll(prompt_visible, lambda r: r[0], 15, 1.0)
     log("prompt visible:", ok, "after %.1fs" % dt, last)
@@ -702,10 +800,9 @@ def item_7():
         return record("7", "INCONCLUSIVE", ["could not lock"])
     if not open_dialog():
         return record("7", "INCONCLUSIVE", ["dialog did not open"])
-    hits = match(ui_nodes(), "Forgot Code?", True)
-    if not hits:
-        return record("7", "INCONCLUSIVE", ["Forgot Code? not on the dialog"])
-    x, y = center(hits[0])
+    if not CAL.get("o_forgot"):
+        return record("7", "INCONCLUSIVE", ["Forgot Code? position was not calibrated"])
+    x, y = CAL["o_forgot"]
     sh("input tap %d %d & input tap %d %d & wait" % (x, y, x, y))
     sleep(4)
     recs = recovery_records()
@@ -732,10 +829,10 @@ def item_7():
         unlock_shield()
     launch_app()
     sleep(1)
-    if tap("Change Code", 8) or tap("Setup Code", 2):
-        if has("Forgot Code?", 8):
-            hits = match(ui_nodes(), "Forgot Code?", True)
-            x, y = center(hits[0])
+    if tapc("change"):
+        sleep(1.5)
+        if CAL.get("s_forgot"):
+            x, y = CAL["s_forgot"]
             sh("input tap %d %d & input tap %d %d & wait" % (x, y, x, y))
             sleep(4)
             recs = recovery_records()
@@ -747,7 +844,7 @@ def item_7():
             sh("input keyevent KEYCODE_BACK")
             sleep(1)
         else:
-            notes.append("Setup: no Forgot Code? button after Change Code (texts %s)" % texts()[:15])
+            notes.append("Setup: Forgot Code? position was not calibrated")
     else:
         notes.append("Setup: could not open Change Code")
     sh("am force-stop " + PKG)
@@ -817,7 +914,9 @@ def wait_boot(timeout=300):
 def reboot():
     log("rebooting")
     adb("reboot")
-    return wait_boot()
+    ok = wait_boot()
+    go_root()
+    return ok
 
 
 def item_9():
@@ -1007,19 +1106,17 @@ def item_12():
     sleep(1)
     home()
     # shield flag must be off: the base state saved it off. Record a screen video while the service starts with the flag off.
-    rec = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "10", "--bit-rate", "6000000", "/sdcard/flash.mp4"])
-    sleep(2)
-    out = root_sh("am start-foreground-service -n %s/%s.presentation.overlay.OverlayService 2>&1" % (PKG, PKG))
-    t0 = time.time()
-    seq = []
-    for _ in range(8):
-        seq.append((round(time.time() - t0, 1), overlay_state()[0]))
+    rec = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "8", "--bit-rate", "8000000", "/sdcard/flash.mp4"])
+    sleep(3)
+    out = sh("am start-foreground-service -n %s/%s.presentation.overlay.OverlayService 2>&1; for i in 1 2 3 4 5 6; do dumpsys window windows | grep -A12 'u0 com.touchlock}' | grep -oE '\\([a-z0-9]+x[a-z0-9]+\\)' | head -1; done" % (PKG, PKG))
+    seq = out.split()[-8:]
+    sleep(3)
     rec.wait(timeout=30)
     shot("12-after-start")
     adb("pull", "/sdcard/flash.mp4", OUT + "/shots/api%d-12-start-while-unlocked.mp4" % API)
     sh("rm /sdcard/flash.mp4")
     notes.append("service started with the shield flag off; start output: %s" % " ".join(out.split())[:120])
-    notes.append("overlay state samples (s, state): %s" % seq)
+    notes.append("window size samples right after the start (fill = full screen, wrap = floating button): %s" % seq)
     notes.append("the video (12-start-while-unlocked.mp4) shows whether a full-screen shield flashes before the floating button")
     record("12", "RECORDED", notes)
 
@@ -1034,6 +1131,7 @@ def finish():
 def main():
     log("device:", sh("getprop ro.build.version.release").strip(), "API", API, "model", sh("getprop ro.product.model").strip(), "%dx%d @%d" % (W, H, DENS))
     log("features:", sh("pm list features | grep -iE 'finger|biometric|face'").strip().replace("\n", " "))
+    go_root()
     sh("settings put global window_animation_scale 0")
     sh("settings put global transition_animation_scale 0")
     sh("settings put global animator_duration_scale 0")
@@ -1044,6 +1142,12 @@ def main():
     sh("wm dismiss-keyguard")
     log("apk new:", adb("install", "-r", "-g", APK_NEW).strip())
     log("version:", sh("dumpsys package %s | grep -E 'versionName|versionCode' | head -3" % PKG).strip())
+    launch_app()
+    x = raw_dump("recon")
+    log("recon dump ok:", bool(x))
+    if not x:
+        for cmd in ("uiautomator dump /sdcard/r.xml", "uiautomator dump --compressed /sdcard/r.xml", "ls -l /system/bin/uiautomator", "dumpsys accessibility | head -20"):
+            log("recon", cmd, "->", sh(cmd, 40)[:400].replace("\n", " | "))
     log("sdk root available:", sh("which su; id").strip())
     base = [("1", item_1), ("12", item_12), ("2", item_2), ("3", item_3), ("5", item_5), ("7", item_7), ("8", item_8), ("4", item_4), ("11", item_11), ("6", item_6), ("9", item_9)]
     if not ONLY or "10" in ONLY:
@@ -1056,6 +1160,7 @@ def main():
     set_device_pin(True)
     log("app pin saved:", set_app_pin())
     shot("base-after-pin")
+    calibrate()
     for key, fn in base:
         run_item(key, fn)
     finish()

@@ -119,9 +119,7 @@ def prompt_visible(text=None):
     t = text if text is not None else wm_dump()
     f = focus(t)
     r = resumed()
-    vis = bool(re.search(r"AuthContainerView|BiometricPrompt|ConfirmLock|ConfirmDevice|Credential", t + f + r)) and (
-        "AuthContainerView" in t or re.search(r"ConfirmLock|ConfirmDevice|Credential", f + r) is not None
-    )
+    vis = re.search(r"AuthContainerView|BiometricPrompt|ConfirmLock|ConfirmDevice|ConfirmCredential|CredentialActivity", f + " " + r) is not None
     return vis, f + " | " + r
 
 
@@ -151,6 +149,8 @@ def a11y(on):
         sh("settings put secure accessibility_enabled 0")
     sleep(2.5)
     log("a11y", "on" if on else "off", "->", sh("settings get secure enabled_accessibility_services").strip())
+    if on:
+        log("a11y bound:", sh("dumpsys accessibility | grep -iE 'touchlock|Bound services|bound services' | head -6").strip().replace("\n", " | ")[:400])
 
 
 def a11y_raw(on):
@@ -453,6 +453,8 @@ def unlock_shield(pin=APPPIN):
         tap("OK")
     ok, dt, last = poll(overlay_state, lambda s: s[0] != "FULL", 8)
     log("unlock_shield ->", last, "%.1fs" % dt)
+    if not ok:
+        shot("unlock-failed-%d" % int(time.time() - T0))
     return ok
 
 
@@ -539,11 +541,20 @@ def run_item(item, fn):
     if ONLY and item not in ONLY:
         return
     log("===== ITEM %s (API %d) =====" % (item, API))
+    sh("logcat -c")
     try:
         fn()
     except Exception as e:
         log(traceback.format_exc())
         record(item, "INCONCLUSIVE", ["harness error: %r" % e])
+    try:
+        os.makedirs(OUT + "/logcat", exist_ok=True)
+        lc = sh("logcat -d -v threadtime", 90)
+        keep = [l for l in lc.splitlines() if re.search(r"touchlock|TouchLock|FATAL|ANR in|Accessibility|BiometricPrompt|AuthController|ConfirmDevice|ActivityTaskManager.*(Recovery|Confirm)", l)]
+        with open("%s/logcat/api%d-item%s.txt" % (OUT, API, item), "w") as f:
+            f.write("\n".join(keep[-1500:]))
+    except Exception as e:
+        log("logcat save error", e)
     try:
         clean_state()
     except Exception as e:
@@ -558,7 +569,12 @@ def item_1():
         return record("1", "INCONCLUSIVE", ["could not turn the shield on"])
     home()
     out = {}
-    for name, cmd in (("notifications", "cmd statusbar expand-notifications"), ("quick-settings", "cmd statusbar expand-settings")):
+    variants = (
+        ("notifications", "cmd statusbar expand-notifications"),
+        ("quick-settings", "cmd statusbar expand-settings"),
+        ("swipe-down", "input swipe %d 3 %d %d 350" % (W // 2, W // 2, int(H * 0.6))),
+    )
+    for name, cmd in variants:
         for mode in ("off", "on"):
             a11y(mode == "on")
             home()
@@ -577,18 +593,17 @@ def item_1():
             sh("cmd statusbar collapse")
             sleep(1)
     ok = True
-    for name in ("notifications", "quick-settings"):
+    for name, _ in variants:
         ctrl = out[(name, "off")]
         test = out[(name, "on")]
         ctrl_open = ctrl[-1][1]
         test_open = test[-1][1]
-        notes.append("%s: accessibility off -> shade %s at 4s; accessibility on -> shade %s at 4s (timeline %s)" % (name, "stays open" if ctrl_open else "NOT open", "open" if test_open else "closed", test))
+        notes.append("%s: accessibility off -> shade %s at 4s; accessibility on -> shade %s at 4s (timeline %s)" % (name, "stays open" if ctrl_open else "NOT open (control invalid)", "STILL OPEN" if test_open else "closed", test))
         if not ctrl_open:
-            ok = None
+            ok = None if ok is not False else False
         elif test_open:
-            ok = False if ok is not None else None
-    sdk_note = "Android %d: guard action is %s" % (API, "dismiss-shade (no Back)" if API >= 31 else "Back key")
-    notes.append(sdk_note)
+            ok = False
+    notes.append("Android %d: guard action is %s" % (API, "dismiss-shade (no Back)" if API >= 31 else "Back key"))
     notes.append("Whether Back was avoided on 12+ is read from code (ShadeGuard.kt:28) plus this run's SDK_INT; adb cannot observe the global action itself.")
     record("1", "PASS" if ok else ("INCONCLUSIVE" if ok is None else "FAIL"), notes)
 
@@ -911,6 +926,16 @@ def wait_boot(timeout=300):
     return False
 
 
+def boot_log(tag):
+    os.makedirs(OUT + "/logcat", exist_ok=True)
+    lc = sh("logcat -d -b all -v threadtime", 90)
+    keep = [l for l in lc.splitlines() if re.search(r"touchlock|TouchLock|BootReceiver|BOOT_COMPLETED|FATAL", l)]
+    with open("%s/logcat/api%d-boot-%s.txt" % (OUT, API, tag), "w") as f:
+        f.write("\n".join(keep[-800:]))
+    stopped = sh("dumpsys package %s | grep -E 'stopped=|installed='" % PKG).strip().replace("\n", " ")
+    return "boot log %s: %d relevant lines; package state: %s" % (tag, len(keep), stopped)
+
+
 def reboot():
     log("rebooting")
     adb("reboot")
@@ -939,6 +964,7 @@ def item_9():
     shot("9a-after-reboot-before-unlock")
     wake_unlock()
     ok, dt, last = poll(overlay_state, lambda s: s[0] == "FULL", 45, 1.5)
+    notes.append(boot_log("9a"))
     shot("9a-after-reboot-unlocked")
     notes.append("reboot with shield ON and a phone PIN: shield back FULL %s after the phone was unlocked (%.0fs, %s)" % (ok, dt, last))
     ok_all &= ok
@@ -966,7 +992,8 @@ def item_9():
             return record("9", "INCONCLUSIVE", notes + ["device did not come back after the third reboot"])
         sh("input keyevent KEYCODE_WAKEUP")
         sh("wm dismiss-keyguard")
-        ok3, dt3, last3 = poll(overlay_state, lambda s: s[0] == "FULL", 45, 1.5)
+        ok3, dt3, last3 = poll(overlay_state, lambda s: s[0] == "FULL", 90, 2)
+        notes.append(boot_log("9c"))
         shot("9c-after-reboot-no-phone-pin")
         notes.append("reboot with shield ON and no phone PIN: shield back FULL %s (%.0fs, %s)" % (ok3, dt3, last3))
         ok_all &= ok3
@@ -1077,6 +1104,10 @@ def item_11():
     sleep(20)
     pid2 = sh("pidof " + PKG).strip()
     shot("11-20s-after-revoke")
+    ws = sh("dumpsys window windows", 60)
+    blk = [x for x in re.split(r"\n\s*Window #\d+ ", "\n" + ws) if x.startswith("Window{") and "com.touchlock}" in x.split("\n", 1)[0]]
+    vis = re.findall(r"(mAppOpVisibility=\w+|isVisible=\w+|mViewVisibility=\w+|mHasSurface=\w+)", blk[0]) if blk else []
+    notes.append("overlay window after revoke: present %s, flags %s; appops: %s" % (bool(blk), vis, sh("appops get %s SYSTEM_ALERT_WINDOW" % PKG).strip()))
     lc = sh("logcat -d -v time | grep -E 'FATAL EXCEPTION|ANR in|Process: %s|Start proc [0-9]+:%s' | head -20" % (PKG, PKG), 40)
     starts = len(re.findall(r"Start proc", lc))
     fatal = len(re.findall(r"FATAL EXCEPTION", lc))

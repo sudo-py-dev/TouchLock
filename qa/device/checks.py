@@ -138,19 +138,32 @@ def poll(fn, want, timeout, every=0.5):
 want_a11y = False
 
 
+def a11y_bound():
+    t = sh("dumpsys accessibility", 40)
+    m = re.search(r"Bound services:\{(.*?)Enabled services", t, re.S)
+    return bool(m and "touchlock" in m.group(1).lower())
+
+
 def a11y(on):
     global want_a11y
     want_a11y = on
     if on:
+        # toggle off first: a force-stopped service is left in the 'crashed' list until it is re-enabled
+        sh("settings delete secure enabled_accessibility_services")
+        sh("settings put secure accessibility_enabled 0")
+        sleep(1.5)
         sh("settings put secure enabled_accessibility_services " + SVC)
         sh("settings put secure accessibility_enabled 1")
+        ok, dt, _ = poll(a11y_bound, lambda b: b, 15, 1.0)
+        log("a11y on -> bound:", ok, "after %.1fs" % dt)
+        if not ok:
+            log("a11y NOT bound:", sh("dumpsys accessibility | grep -iE 'touchlock|Bound services|Crashed' | head -6").strip().replace("\n", " | ")[:300])
+        sleep(1)
     else:
         sh("settings delete secure enabled_accessibility_services")
         sh("settings put secure accessibility_enabled 0")
-    sleep(2.5)
-    log("a11y", "on" if on else "off", "->", sh("settings get secure enabled_accessibility_services").strip())
-    if on:
-        log("a11y bound:", sh("dumpsys accessibility | grep -iE 'touchlock|Bound services|bound services' | head -6").strip().replace("\n", " | ")[:400])
+        sleep(2.5)
+        log("a11y off")
 
 
 def a11y_raw(on):
@@ -426,6 +439,8 @@ def lock_shield():
         sh("am force-stop " + PKG)
         sleep(1)
         launch_app()
+        if want_a11y:
+            a11y(True)
         if not tapc("lock") and not tap("Lock My Phone", 10):
             return False
         sleep(1.5)
@@ -639,18 +654,32 @@ def item_2():
 
 def item_3():
     notes = []
-    a11y(True)
     set_device_pin(True)
+    # control: the same flow with accessibility off, so a failure can be pinned on the guard or on the platform
+    a11y(False)
     if not lock_shield():
         return record("3", "INCONCLUSIVE", ["could not turn the shield on"])
+    ctrl = start_recovery()
+    sleep(0.5)
+    shot("3-control-a11y-off-prompt")
+    sleep(5)
+    vis_c, f_c = prompt_visible()
+    shot("3-control-a11y-off-after-6s")
+    notes.append("control, accessibility OFF: prompt appeared %s, still visible after 6 s %s (%s)" % (ctrl, vis_c, f_c))
+    cancel_prompt()
+    poll(overlay_state, lambda s: s[0] == "FULL", 8)
+    unlock_shield()
+    a11y(True)
+    if not lock_shield():
+        return record("3", "INCONCLUSIVE", notes + ["could not turn the shield on"])
     if not start_recovery():
         shot("3-no-prompt")
-        return record("3", "FAIL", ["the phone PIN prompt never appeared after Forgot Code with accessibility on; focus: %s" % (focus(),)])
+        return record("3", "FAIL", notes + ["the phone PIN prompt never appeared after Forgot Code with accessibility on; focus: %s" % (focus(),)])
     shot("3-prompt-shown")
     sleep(6)
     vis, f = prompt_visible()
     shot("3-prompt-after-6s")
-    notes.append("prompt still visible after 6 s with accessibility on: %s (%s)" % (vis, f))
+    notes.append("accessibility ON: prompt still visible after 6 s: %s (%s)" % (vis, f))
     if not vis:
         return record("3", "FAIL", notes)
     enter_device_pin()

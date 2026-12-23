@@ -24,12 +24,15 @@ class PhoneUnlockFlowTest {
     private val repository: PinRepository =
         EntryPointAccessors.fromApplication(context, BootEntryPoint::class.java).pinRepository()
 
+    private val otherApp = InstrumentationRegistry.getInstrumentation().context.packageName
+
     @Before
     fun setUp() {
         shell("appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow")
         shell("locksettings set-pin $PHONE_PIN")
         waitFor("overlay permission") { Settings.canDrawOverlays(context) }
-        shell("am start -W -a android.settings.SETTINGS")
+        shell("am start -W -n $otherApp/android.app.Activity")
+        waitFor("other app") { onTop("$otherApp/") }
         assertTrue(runBlocking { repository.engagePersistedShield() })
         OverlayService.start(context)
         waitFor("lock running") { OverlayService.isRunning }
@@ -52,7 +55,7 @@ class PhoneUnlockFlowTest {
         shell("input text $PHONE_PIN")
         shell("input keyevent KEYCODE_ENTER")
         waitFor("lock off") { !runBlocking { repository.isShieldPersisted() } }
-        waitFor("other app back on top") { onTop("com.android.settings") }
+        waitFor("other app back on top") { onTop("$otherApp/") }
     }
 
     @Test
@@ -89,7 +92,11 @@ class PhoneUnlockFlowTest {
             if (System.currentTimeMillis() > deadline) {
                 val top =
                     shell("dumpsys activity activities").lines().filter { "esumedActivity" in it }
-                throw AssertionError("Timed out waiting for $what. On top: $top")
+                val windows =
+                    shell("dumpsys window windows").lines().filter {
+                        context.packageName in it || "isOnScreen" in it || "mForceHide" in it
+                    }
+                throw AssertionError("Timed out waiting for $what. On top: $top\nWindows: $windows")
             }
             Thread.sleep(POLL_MS)
         }

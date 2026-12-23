@@ -60,6 +60,10 @@ class PhoneUnlockFlowTest {
         shell("input keyevent KEYCODE_ENTER")
         waitFor("lock off") { !isLocked() }
         waitFor("other app back on top") { onTop("$otherApp/") }
+        // The floating button stays after unlocking, so the parent can lock again.
+        Thread.sleep(SETTLE_MS)
+        tapLockButton()
+        waitFor("locked again") { isLocked() }
     }
 
     @Test

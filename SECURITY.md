@@ -4,8 +4,9 @@
 
 | Version | Supported |
 | --- | --- |
-| 1.0.1 | Yes |
-| 1.0.0 | No. The public 1.0.0 build can be opened with the "Forgot code?" addition puzzle, and volume-down can unlock when no PIN or pattern is set. Update to 1.0.1. |
+| 1.0.2 | Yes |
+| 1.0.1 | No. Update to 1.0.2. |
+| 1.0.0 | No. The public 1.0.0 build can be opened with the "Forgot code?" addition puzzle, and volume-down can unlock when no PIN or pattern is set. Update to 1.0.2. |
 
 ## Reporting a vulnerability
 

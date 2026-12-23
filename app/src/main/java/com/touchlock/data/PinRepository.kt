@@ -178,22 +178,14 @@ constructor(
 
     suspend fun setThemeSelection(theme: AppTheme) =
         withContext(Dispatchers.IO) {
-            val existing = pinDao.getConfig()
-            if (existing == null) {
-                pinDao.upsert(PinConfig(appTheme = theme))
-            } else {
-                pinDao.updateAppTheme(theme)
-            }
+            ensureRow()
+            pinDao.updateAppTheme(theme)
         }
 
     suspend fun setLanguageSelection(language: AppLanguage) =
         withContext(Dispatchers.IO) {
-            val existing = pinDao.getConfig()
-            if (existing == null) {
-                pinDao.upsert(PinConfig(appLanguage = language))
-            } else {
-                pinDao.updateAppLanguage(language)
-            }
+            ensureRow()
+            pinDao.updateAppLanguage(language)
         }
 
     private suspend fun validateBody(rawPin: String): PinValidationResult {
@@ -240,11 +232,7 @@ constructor(
         )
     }
 
-    private suspend fun ensureRow() {
-        if (pinDao.getConfig() == null) {
-            pinDao.upsert(PinConfig())
-        }
-    }
+    private suspend fun ensureRow() = pinDao.insertIfMissing(PinConfig())
 
     private fun deviceCredentialEscape(): PinValidationResult =
         PinValidationResult(

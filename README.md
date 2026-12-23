@@ -117,7 +117,7 @@ Dependabot is configured to propose Gradle and GitHub Actions version updates we
 | ------------------- | ------------------------------------------------------------ |
 | Raw PIN storage     | BCrypt hash (cost 12) in the Room database only              |
 | Brute-force PIN     | 4 wrong attempts, then 30s, 60s, 120s… capped at about 8.5 hours |
-| Cloud backup of PIN | `touchlock_overlay.db` excluded from backup and device transfer |
+| Cloud backup of PIN | `touchlock.db` excluded from backup and device transfer |
 | Crash bypass        | The lock is saved before the overlay appears and restored only if it was on |
 | Forgotten code      | The phone's own screen lock, subject to the same wait. No math puzzle |
 

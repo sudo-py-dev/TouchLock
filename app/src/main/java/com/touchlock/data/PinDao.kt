@@ -13,7 +13,8 @@ interface PinDao {
 
     @Query("SELECT * FROM pin_config WHERE id = 1 LIMIT 1") suspend fun getConfig(): PinConfig?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(config: PinConfig)
+    /** Creates the row once. It never replaces a row that another write has already created. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertIfMissing(config: PinConfig)
 
     @Query(
         "UPDATE pin_config SET pinHash = :hash, isPinSet = 1, failedAttempts = 0, lockoutUntilMs = 0, last_attempt_ms = 0 WHERE id = 1"
@@ -40,9 +41,7 @@ interface PinDao {
      */
     @Transaction
     suspend fun saveSecretHash(method: AuthMethod, hash: String, activate: Boolean) {
-        if (getConfig() == null) {
-            upsert(PinConfig())
-        }
+        insertIfMissing(PinConfig())
         when (method) {
             AuthMethod.PIN -> writePinHash(hash)
             AuthMethod.PATTERN -> writePatternHash(hash)

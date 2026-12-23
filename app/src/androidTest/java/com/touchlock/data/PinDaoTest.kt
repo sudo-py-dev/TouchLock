@@ -36,7 +36,7 @@ class PinDaoTest {
     @Test
     fun storesAndReadsUpdatedPreferences() = runTest {
         val dao = database.pinDao()
-        dao.upsert(PinConfig())
+        dao.insertIfMissing(PinConfig())
         dao.updateAuthMethod(AuthMethod.PATTERN)
         dao.updateAppTheme(AppTheme.DARK)
         dao.updateAppLanguage(AppLanguage.HE)
@@ -52,10 +52,20 @@ class PinDaoTest {
     }
 
     @Test
+    fun insertIfMissingKeepsTheExistingRow() = runTest {
+        val dao = database.pinDao()
+        dao.saveSecretHash(AuthMethod.PIN, "hash", activate = true)
+        val saved = dao.getConfig()
+        dao.insertIfMissing(PinConfig())
+        assertEquals(saved, dao.getConfig())
+        assertEquals("hash", saved?.pinHash)
+    }
+
+    @Test
     fun clearingLockoutPreservesPreferences() = runTest {
         val dao = database.pinDao()
         val config = PinConfig(appTheme = AppTheme.DARK, appLanguage = AppLanguage.HE)
-        dao.upsert(config)
+        dao.insertIfMissing(config)
         dao.updateLockout(4, 20_000L, 1_000L)
         assertEquals(
             config.copy(failedAttempts = 4, lockoutUntilMs = 20_000L, lastAttemptMs = 1_000L),

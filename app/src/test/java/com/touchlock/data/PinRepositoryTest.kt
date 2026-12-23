@@ -120,7 +120,24 @@ class PinRepositoryTest {
         assertTrue(saved.volumeShortcut)
         assertEquals(0, saved.failedAttempts)
         assertEquals(0L, saved.lockoutUntilMs)
-        assertEquals(0, dao.upserts)
+        assertEquals(0, dao.inserts)
+    }
+
+    @Test
+    fun firstPreferenceSaveKeepsAPinSavedAtTheSameTime() = runTest {
+        val saves: List<suspend (PinRepository) -> Unit> =
+            listOf(
+                { it.setThemeSelection(AppTheme.DARK) },
+                { it.setLanguageSelection(AppLanguage.HE) },
+                { it.setShieldPersisted(true) },
+            )
+        for (save in saves) {
+            val dao = FakePinDao()
+            dao.beforeInsert = { dao.row = PinConfig(pinHash = "h:1234", isPinSet = true) }
+            save(repository(dao))
+            assertEquals("h:1234", dao.row?.pinHash)
+            assertTrue(dao.row?.isPinSet == true)
+        }
     }
 
     @Test
@@ -243,8 +260,9 @@ private class PlainHasher(private val delayMs: Long = 0) : SecretHasher {
 
 private class FakePinDao : PinDao {
     var row: PinConfig? = null
-    var upserts: Int = 0
+    var inserts: Int = 0
     var failReads: Boolean = false
+    var beforeInsert: () -> Unit = {}
     private val observed = MutableStateFlow<PinConfig?>(null)
 
     override fun observeConfig(): Flow<PinConfig?> = observed
@@ -254,8 +272,10 @@ private class FakePinDao : PinDao {
         return row
     }
 
-    override suspend fun upsert(config: PinConfig) {
-        upserts += 1
+    override suspend fun insertIfMissing(config: PinConfig) {
+        beforeInsert()
+        if (row != null) return
+        inserts += 1
         row = config
         observed.value = config
     }

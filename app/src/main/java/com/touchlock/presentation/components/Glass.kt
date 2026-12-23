@@ -1,9 +1,7 @@
 package com.touchlock.presentation.components
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -39,10 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -50,32 +45,22 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextOverflow
 import com.touchlock.presentation.theme.Alpha
-import com.touchlock.presentation.theme.Blur
 import com.touchlock.presentation.theme.Elevation
-import com.touchlock.presentation.theme.GlassLayout
 import com.touchlock.presentation.theme.LayoutFraction
 import com.touchlock.presentation.theme.LocalBlurEnabled
 import com.touchlock.presentation.theme.LocalGlassColors
 import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Motion
-import com.touchlock.presentation.theme.Sheen
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.Stroke
 import com.touchlock.presentation.theme.TouchLockColor
 import com.touchlock.presentation.theme.TouchLockShape
-import com.touchlock.presentation.theme.glassBlur
 import com.touchlock.presentation.theme.settingsWidth
 
 internal enum class GlassTone {
     Regular,
     Strong,
     Dialog,
-}
-
-internal enum class GlassGlowKind {
-    None,
-    Accent,
-    Critical,
 }
 
 @Composable
@@ -95,64 +80,13 @@ internal fun GlassBackground(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val glass = LocalGlassColors.current
-    Box(modifier.fillMaxSize().background(glass.canvas)) {
-        Atmosphere(Modifier.matchParentSize())
-        content()
-    }
-}
-
-@Composable
-private fun Atmosphere(modifier: Modifier) {
-    val glass = LocalGlassColors.current
-    if (
-        glass.orbPrimary.alpha <= Alpha.none &&
-            glass.orbSecondary.alpha <= Alpha.none &&
-            glass.orbTertiary.alpha <= Alpha.none
-    ) {
-        return
-    }
-    Canvas(modifier.glassBlur(Blur.radiusStrong)) {
-        fun field(color: Color, x: Float, y: Float, radiusFraction: Float) {
-            val center = Offset(size.width * x, size.height * y)
-            val radius = size.width * radiusFraction
-            drawCircle(
-                brush =
-                    Brush.radialGradient(
-                        colors = listOf(color, color.copy(alpha = Alpha.none)),
-                        center = center,
-                        radius = radius,
-                    ),
-                radius = radius,
-                center = center,
-            )
-        }
-        field(
-            glass.orbPrimary,
-            GlassLayout.orbPrimaryX,
-            GlassLayout.orbPrimaryY,
-            GlassLayout.orbPrimaryRadius,
-        )
-        field(
-            glass.orbSecondary,
-            GlassLayout.orbSecondaryX,
-            GlassLayout.orbSecondaryY,
-            GlassLayout.orbSecondaryRadius,
-        )
-        field(
-            glass.orbTertiary,
-            GlassLayout.orbTertiaryX,
-            GlassLayout.orbTertiaryY,
-            GlassLayout.orbTertiaryRadius,
-        )
-    }
+    Box(modifier.fillMaxSize().background(glass.canvas), content = content)
 }
 
 @Composable
 internal fun Modifier.glassMaterial(
     tone: GlassTone = GlassTone.Regular,
     shape: Shape = TouchLockShape.lg,
-    glow: GlassGlowKind = GlassGlowKind.None,
-    glowLevel: Float = Alpha.none,
     rim: Color? = null,
     rimmed: Boolean = true,
     floating: Boolean = tone == GlassTone.Strong,
@@ -166,13 +100,6 @@ internal fun Modifier.glassMaterial(
                 GlassTone.Regular,
                 GlassTone.Dialog -> glass.stroke
             }
-    val glowColor =
-        when (glow) {
-            GlassGlowKind.None -> glass.shadow
-            GlassGlowKind.Accent -> glass.glow.copy(alpha = glowLevel)
-            GlassGlowKind.Critical -> glass.criticalGlow.copy(alpha = glowLevel)
-        }
-    val lit = glow != GlassGlowKind.None && glowLevel > Alpha.none
     val resting =
         if (!floating) {
             Elevation.none
@@ -183,47 +110,11 @@ internal fun Modifier.glassMaterial(
                 GlassTone.Dialog -> Elevation.dialog
             }
         }
-    val depth by
-        animateDpAsState(
-            targetValue = if (lit) Elevation.glow else Elevation.none,
-            animationSpec = Motion.gentle(),
-            label = "glass-depth",
-        )
-    val sheen = glass.sheen
     val base =
         this.shadow(resting, shape, ambientColor = glass.shadow, spotColor = glass.shadow)
-            .then(
-                if (lit) {
-                    Modifier.shadow(depth, shape, ambientColor = glowColor, spotColor = glowColor)
-                } else {
-                    Modifier
-                }
-            )
             .clip(shape)
             .background(frost)
-    val withSheen =
-        if (sheen.alpha > Alpha.none) {
-            base.drawBehind {
-                drawRect(
-                    brush =
-                        Brush.verticalGradient(
-                            colorStops =
-                                arrayOf(
-                                    Sheen.origin to sheen,
-                                    Sheen.crest to sheen.copy(alpha = Alpha.sheenFalloff),
-                                    Sheen.fade to sheen.copy(alpha = Alpha.none),
-                                )
-                        )
-                )
-            }
-        } else {
-            base
-        }
-    return if (rimmed && rimColor.alpha > Alpha.none) {
-        withSheen.border(Stroke.hairline, rimColor, shape)
-    } else {
-        withSheen
-    }
+    return if (rimmed) base.border(Stroke.hairline, rimColor, shape) else base
 }
 
 @Composable
@@ -231,8 +122,6 @@ internal fun GlassSurface(
     modifier: Modifier = Modifier,
     tone: GlassTone = GlassTone.Regular,
     shape: Shape = TouchLockShape.lg,
-    glow: GlassGlowKind = GlassGlowKind.None,
-    glowLevel: Float = Alpha.none,
     rim: Color? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -240,8 +129,6 @@ internal fun GlassSurface(
         modifier.glassMaterial(
             tone = tone,
             shape = shape,
-            glow = glow,
-            glowLevel = glowLevel,
             rim = rim,
         ),
         content = content,

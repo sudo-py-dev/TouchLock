@@ -49,6 +49,18 @@ internal fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** Title with an optional caption under it, as used inside settings rows. */
+@Composable
+internal fun TitleDetail(title: String, detail: String?, modifier: Modifier = Modifier) {
+    val text = LocalTextColors.current
+    Column(modifier) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = text.primary)
+        if (detail != null) {
+            Text(detail, style = MaterialTheme.typography.labelMedium, color = text.secondary)
+        }
+    }
+}
+
 @Composable
 internal fun SelectionRow(
     label: String,
@@ -60,9 +72,6 @@ internal fun SelectionRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     val text = LocalTextColors.current
-    val content = text.primary
-    val detailColor = text.secondary
-    val iconTint = content
     Row(
         modifier
             .fillMaxWidth()
@@ -79,16 +88,11 @@ internal fun SelectionRow(
             Icon(
                 icon,
                 contentDescription = null,
-                tint = iconTint,
+                tint = text.primary,
                 modifier = Modifier.size(IconSize.large),
             )
         }
-        Column(Modifier.weight(LayoutFraction.fill)) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = content)
-            if (detail != null) {
-                Text(detail, style = MaterialTheme.typography.labelMedium, color = detailColor)
-            }
-        }
+        TitleDetail(label, detail, Modifier.weight(LayoutFraction.fill))
         Box(Modifier.size(IconSize.large), contentAlignment = Alignment.Center) {
             if (selected) {
                 Icon(
@@ -152,9 +156,7 @@ internal fun ToneBanner(
             .glassMaterial(
                 tone = GlassTone.Strong,
                 shape = TouchLockShape.md,
-                glow = GlassGlowKind.Critical,
-                glowLevel = Alpha.glowActive,
-                rim = content.copy(alpha = Alpha.rimActive),
+                rim = content.copy(alpha = Alpha.chromeRim),
                 floating = false,
             )
             .padding(Spacing.large),

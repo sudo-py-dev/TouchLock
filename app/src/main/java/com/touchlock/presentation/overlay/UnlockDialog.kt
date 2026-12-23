@@ -5,16 +5,11 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -38,10 +33,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.touchlock.R
 import com.touchlock.domain.model.AuthMethod
 import com.touchlock.domain.model.PinValidationResult
+import com.touchlock.domain.model.SecretRules
 import com.touchlock.presentation.components.DialogActions
 import com.touchlock.presentation.components.DialogHeading
-import com.touchlock.presentation.components.GlassSurface
-import com.touchlock.presentation.components.GlassTone
+import com.touchlock.presentation.components.DialogPanel
 import com.touchlock.presentation.components.Numpad
 import com.touchlock.presentation.components.PatternLock
 import com.touchlock.presentation.components.PinDots
@@ -52,14 +47,9 @@ import com.touchlock.presentation.theme.LayoutSize
 import com.touchlock.presentation.theme.LocalGlassColors
 import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Motion
-import com.touchlock.presentation.theme.Spacing
-import com.touchlock.presentation.theme.TouchLockShape
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-private const val MinPinLength = 4
-private const val MaxPinLength = 6
 
 @Composable
 fun UnlockDialog(
@@ -136,107 +126,85 @@ fun UnlockDialog(
                 detectTapGestures { onCancel() }
             }
         )
-        Column(
-            Modifier.align(Alignment.Center)
-                .padding(Spacing.screen)
-                .widthIn(max = LayoutSize.dialogMaxWidth)
-                .fillMaxWidth()
-                .offset { shake }
-                .verticalScroll(rememberScrollState())
-        ) {
-            GlassSurface(
-                modifier = Modifier.fillMaxWidth(),
-                tone = GlassTone.Dialog,
-                shape = TouchLockShape.xl,
-            ) {
-                Column(
-                    Modifier.padding(Spacing.large),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-                ) {
-                    DialogHeading(
-                        title =
-                            stringResource(
-                                when (secretMethod) {
-                                    AuthMethod.PATTERN -> R.string.unlock_pattern_title
-                                    else -> R.string.parent_pin_title
-                                }
-                            ),
-                        detail = stringResource(R.string.auth_required),
-                        icon =
-                            when (secretMethod) {
-                                AuthMethod.PATTERN -> TouchLockIcons.Gesture
-                                else -> TouchLockIcons.Numbers
-                            },
-                    )
-                    if (locked) {
-                        val seconds = (remaining / Motion.tick) % 60
-                        val minutes = (remaining / Motion.tick) / 60
-                        ToneBanner(
-                            text =
-                                stringResource(
-                                    R.string.too_many_attempts_formatted,
-                                    minutes,
-                                    seconds,
-                                ),
-                            content = LocalTextColors.current.error,
-                        )
-                    }
+        DialogPanel(Modifier.align(Alignment.Center).offset { shake }) {
+            DialogHeading(
+                title =
+                    stringResource(
+                        when (secretMethod) {
+                            AuthMethod.PATTERN -> R.string.unlock_pattern_title
+                            else -> R.string.parent_pin_title
+                        }
+                    ),
+                detail = stringResource(R.string.auth_required),
+                icon =
                     when (secretMethod) {
-                        AuthMethod.PATTERN ->
-                            PatternLock(
-                                modifier =
-                                    Modifier.widthIn(max = LayoutSize.patternUnlockSize)
-                                        .fillMaxWidth(),
-                                isError = isError,
-                                contentDescription = stringResource(R.string.unlock_pattern_title),
-                                onPatternComplete = { nodes ->
-                                    if (locked || verifying) return@PatternLock
-                                    submit(nodes.joinToString(""), clearEntry = false)
-                                },
-                            )
-                        else -> {
-                            CompositionLocalProvider(
-                                LocalLayoutDirection provides LayoutDirection.Ltr
-                            ) {
-                                PinDots(
-                                    count = MaxPinLength,
-                                    filled = enteredPin.length,
-                                    isError = isError,
-                                )
-                            }
-                            Numpad(
-                                enabled = !locked && !verifying,
-                                confirmEnabled = enteredPin.length >= MinPinLength && !verifying,
-                                onDigit = { digit ->
-                                    if (!verifying && enteredPin.length < MaxPinLength) {
-                                        enteredPin += digit
-                                    }
-                                },
-                                onDelete = {
-                                    if (!verifying && enteredPin.isNotEmpty()) {
-                                        enteredPin = enteredPin.dropLast(1)
-                                    }
-                                },
-                                onConfirm = { submit(enteredPin, clearEntry = true) },
-                            )
-                        }
-                    }
-                    DialogActions {
-                        if (recoveryAvailable && !locked && !verifying) {
-                            TouchTextButton(
-                                text = stringResource(R.string.forgot_password),
-                                accent = true,
-                                enabled = recoveryEnabled,
-                                onClick = onRecover,
-                            )
-                        }
-                        TouchTextButton(
-                            text = stringResource(R.string.cancel_button),
-                            onClick = onCancel,
+                        AuthMethod.PATTERN -> TouchLockIcons.Gesture
+                        else -> TouchLockIcons.Numbers
+                    },
+            )
+            if (locked) {
+                val seconds = (remaining / Motion.tick) % 60
+                val minutes = (remaining / Motion.tick) / 60
+                ToneBanner(
+                    text =
+                        stringResource(
+                            R.string.too_many_attempts_formatted,
+                            minutes,
+                            seconds,
+                        ),
+                    content = LocalTextColors.current.error,
+                )
+            }
+            when (secretMethod) {
+                AuthMethod.PATTERN ->
+                    PatternLock(
+                        modifier =
+                            Modifier.widthIn(max = LayoutSize.patternUnlockSize).fillMaxWidth(),
+                        isError = isError,
+                        contentDescription = stringResource(R.string.unlock_pattern_title),
+                        onPatternComplete = { nodes ->
+                            if (locked || verifying) return@PatternLock
+                            submit(nodes.joinToString(""), clearEntry = false)
+                        },
+                    )
+                else -> {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        PinDots(
+                            count = SecretRules.PIN_MAX,
+                            filled = enteredPin.length,
+                            isError = isError,
                         )
                     }
+                    Numpad(
+                        enabled = !locked && !verifying,
+                        confirmEnabled = enteredPin.length >= SecretRules.PIN_MIN && !verifying,
+                        onDigit = { digit ->
+                            if (!verifying && enteredPin.length < SecretRules.PIN_MAX) {
+                                enteredPin += digit
+                            }
+                        },
+                        onDelete = {
+                            if (!verifying && enteredPin.isNotEmpty()) {
+                                enteredPin = enteredPin.dropLast(1)
+                            }
+                        },
+                        onConfirm = { submit(enteredPin, clearEntry = true) },
+                    )
                 }
+            }
+            DialogActions {
+                if (recoveryAvailable && !locked && !verifying) {
+                    TouchTextButton(
+                        text = stringResource(R.string.forgot_password),
+                        accent = true,
+                        enabled = recoveryEnabled,
+                        onClick = onRecover,
+                    )
+                }
+                TouchTextButton(
+                    text = stringResource(R.string.cancel_button),
+                    onClick = onCancel,
+                )
             }
         }
     }

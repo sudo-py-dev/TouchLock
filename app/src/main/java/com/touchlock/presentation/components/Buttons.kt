@@ -2,7 +2,6 @@ package com.touchlock.presentation.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -10,7 +9,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,11 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
-import com.touchlock.presentation.theme.Feedback
 import com.touchlock.presentation.theme.IconSize
 import com.touchlock.presentation.theme.LayoutSize
 import com.touchlock.presentation.theme.LocalTextColors
@@ -42,10 +39,28 @@ import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.TouchLockShape
 import com.touchlock.presentation.theme.confirm
+import com.touchlock.presentation.theme.tick
 
 internal enum class ButtonTone {
     Primary,
-    Destructive,
+    Destructive;
+
+    val fill: Color
+        @Composable
+        get() =
+            when (this) {
+                Primary -> MaterialTheme.colorScheme.primary
+                Destructive -> MaterialTheme.colorScheme.errorContainer
+            }
+
+    /** Label and icon color on top of [fill]. */
+    val ink: Color
+        @Composable
+        get() =
+            when (this) {
+                Primary -> LocalTextColors.current.onAccent
+                Destructive -> LocalTextColors.current.onError
+            }
 }
 
 @Composable
@@ -62,32 +77,15 @@ internal fun TouchButton(
     val roles = LocalTextColors.current
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by
-        animateFloatAsState(
-            if (pressed && enabled) Motion.pressedScale else Motion.restScale,
-            Motion.quick(),
-            label = "button-press",
-        )
     val fill by
         animateColorAsState(
-            targetValue =
-                when {
-                    !enabled -> scheme.surfaceContainerHigh
-                    tone == ButtonTone.Destructive -> scheme.errorContainer
-                    else -> scheme.primary
-                },
+            targetValue = if (enabled) tone.fill else scheme.surfaceContainerHigh,
             animationSpec = Motion.gentle(),
             label = "button-fill",
         )
     val ink by
         animateColorAsState(
-            targetValue =
-                when {
-                    !enabled -> roles.disabled
-                    tone == ButtonTone.Destructive -> roles.onError
-                    else -> roles.onAccent
-                },
+            targetValue = if (enabled) tone.ink else roles.disabled,
             animationSpec = Motion.gentle(),
             label = "button-ink",
         )
@@ -96,10 +94,7 @@ internal fun TouchButton(
             .heightIn(
                 min = if (prominent) LayoutSize.primaryActionMinHeight else LayoutSize.minTouch
             )
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            .pressScale(interaction, enabled)
             .clip(TouchLockShape.pill)
             .background(fill)
             .clickable(
@@ -142,7 +137,7 @@ internal fun TouchTextButton(
     val haptics = LocalHapticFeedback.current
     TextButton(
         onClick = {
-            haptics.performHapticFeedback(if (accent) Feedback.confirm else Feedback.key)
+            if (accent) haptics.confirm() else haptics.tick()
             onClick()
         },
         enabled = enabled,
@@ -167,23 +162,12 @@ internal fun GlassIconButton(
 ) {
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by
-        animateFloatAsState(
-            if (pressed) Motion.pressedScale else Motion.restScale,
-            Motion.quick(),
-            label = "icon-press",
-        )
     IconButton(
         onClick = {
-            haptics.performHapticFeedback(Feedback.key)
+            haptics.tick()
             onClick()
         },
-        modifier =
-            modifier.size(LayoutSize.minTouch).graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
+        modifier = modifier.size(LayoutSize.minTouch).pressScale(interaction),
         interactionSource = interaction,
     ) {
         Box(

@@ -11,6 +11,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.touchlock.data.repository.PinRepository
 import com.touchlock.data.security.DeviceCredentialChecker
+import com.touchlock.domain.model.AppLanguage
+import com.touchlock.domain.model.AppTheme
 import com.touchlock.domain.model.AuthMethod
 import com.touchlock.domain.model.PinValidationResult
 import com.touchlock.domain.model.UnlockChange
@@ -20,6 +22,7 @@ import com.touchlock.domain.model.advanceUnlockChange
 import com.touchlock.domain.model.planUnlockChange
 import com.touchlock.domain.usecase.ValidatePinUseCase
 import com.touchlock.presentation.recovery.RecoveryBroker
+import com.touchlock.service.TouchLockAccessibilityService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -84,14 +87,14 @@ constructor(
         pinRepository.themeSelectionFlow.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = com.touchlock.domain.model.AppTheme.SYSTEM,
+            initialValue = AppTheme.SYSTEM,
         )
 
     val appLanguage =
         pinRepository.languageSelectionFlow.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = com.touchlock.domain.model.AppLanguage.SYSTEM,
+            initialValue = AppLanguage.SYSTEM,
         )
 
     fun onOverlayPermissionGranted(granted: Boolean) {
@@ -139,7 +142,7 @@ constructor(
         val expectedComponentName =
             android.content.ComponentName(
                 context,
-                com.touchlock.service.TouchLockAccessibilityService::class.java,
+                TouchLockAccessibilityService::class.java,
             )
         val enabledServices =
             android.provider.Settings.Secure.getString(
@@ -215,28 +218,24 @@ constructor(
             val current = appTheme.value
             val next =
                 when (current) {
-                    com.touchlock.domain.model.AppTheme.SYSTEM ->
-                        com.touchlock.domain.model.AppTheme.LIGHT
-                    com.touchlock.domain.model.AppTheme.LIGHT ->
-                        com.touchlock.domain.model.AppTheme.DARK
-                    com.touchlock.domain.model.AppTheme.DARK ->
-                        com.touchlock.domain.model.AppTheme.SYSTEM
+                    AppTheme.SYSTEM -> AppTheme.LIGHT
+                    AppTheme.LIGHT -> AppTheme.DARK
+                    AppTheme.DARK -> AppTheme.SYSTEM
                 }
             pinRepository.setThemeSelection(next)
         }
     }
 
-    fun setLanguage(language: com.touchlock.domain.model.AppLanguage) {
+    fun setLanguage(language: AppLanguage) {
         viewModelScope.launch {
             pinRepository.setLanguageSelection(language)
             val langTag =
                 when (language) {
-                    com.touchlock.domain.model.AppLanguage.SYSTEM -> ""
-                    com.touchlock.domain.model.AppLanguage.EN -> "en"
-                    com.touchlock.domain.model.AppLanguage.HE ->
-                        "iw" // Standard Android tag for Hebrew
-                    com.touchlock.domain.model.AppLanguage.RU -> "ru"
-                    com.touchlock.domain.model.AppLanguage.HI -> "hi"
+                    AppLanguage.SYSTEM -> ""
+                    AppLanguage.EN -> "en"
+                    AppLanguage.HE -> "iw" // Standard Android tag for Hebrew
+                    AppLanguage.RU -> "ru"
+                    AppLanguage.HI -> "hi"
                 }
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(langTag))
         }

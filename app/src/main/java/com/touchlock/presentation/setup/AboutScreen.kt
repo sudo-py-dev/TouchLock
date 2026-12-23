@@ -4,11 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
@@ -33,11 +29,11 @@ import com.touchlock.presentation.components.GlassDialog
 import com.touchlock.presentation.components.GlassIconButton
 import com.touchlock.presentation.components.GlassListRow
 import com.touchlock.presentation.components.GlassScaffold
+import com.touchlock.presentation.components.SectionHeader
 import com.touchlock.presentation.components.TouchTextButton
 import com.touchlock.presentation.icons.TouchLockIcons
 import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Spacing
-import com.touchlock.presentation.theme.settingsWidth
 
 @Composable
 fun AboutScreen(versionName: String, onBack: () -> Unit) {
@@ -52,45 +48,37 @@ fun AboutScreen(versionName: String, onBack: () -> Unit) {
             )
         },
     ) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(
-                modifier = Modifier.settingsWidth().padding(Spacing.screen),
-                verticalArrangement = Arrangement.spacedBy(Spacing.large),
-            ) {
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.large),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        DialogHeading(
-                            title = stringResource(R.string.app_name),
-                            detail = stringResource(R.string.version_label, versionName),
-                            icon = Icons.Default.Lock,
-                        )
-                        Text(
-                            stringResource(R.string.about_description),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = LocalTextColors.current.primary,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(Spacing.none),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.none),
+        SetupPage {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.large),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    AboutDocument.entries.forEach { document ->
-                        GlassListRow(
-                            title = stringResource(document.title),
-                            icon = document.icon,
-                            onClick = { openDocument = document },
-                        )
-                    }
+                    DialogHeading(
+                        title = stringResource(R.string.app_name),
+                        detail = stringResource(R.string.version_label, versionName),
+                        icon = Icons.Default.Lock,
+                    )
+                    Text(
+                        stringResource(R.string.about_description),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = LocalTextColors.current.primary,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(Spacing.none),
+                verticalArrangement = Arrangement.spacedBy(Spacing.none),
+            ) {
+                AboutDocument.entries.forEach { document ->
+                    GlassListRow(
+                        title = stringResource(document.title),
+                        icon = document.icon,
+                        onClick = { openDocument = document },
+                    )
                 }
             }
         }
@@ -122,12 +110,7 @@ private enum class AboutDocument(
 private fun InformationDialog(title: String, content: String, onDismiss: () -> Unit) {
     GlassDialog(onDismissRequest = onDismiss) {
         val text = LocalTextColors.current
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            color = text.primary,
-            textAlign = TextAlign.Start,
-        )
+        SectionHeader(title)
         Text(
             content,
             style = MaterialTheme.typography.bodyMedium,

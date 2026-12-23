@@ -3,6 +3,8 @@ package com.touchlock.data.local.entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.touchlock.domain.model.AppLanguage
+import com.touchlock.domain.model.AppTheme
 import com.touchlock.domain.model.AuthMethod
 
 /**
@@ -27,12 +29,9 @@ data class PinConfig(
     /** Active method. A secret must exist before the lock can turn on. */
     val authMethod: AuthMethod = AuthMethod.PIN,
     /** The user-selected app theme */
-    @ColumnInfo(name = "app_theme")
-    val appTheme: com.touchlock.domain.model.AppTheme = com.touchlock.domain.model.AppTheme.SYSTEM,
+    @ColumnInfo(name = "app_theme") val appTheme: AppTheme = AppTheme.SYSTEM,
     /** The user-selected app language */
-    @ColumnInfo(name = "app_language")
-    val appLanguage: com.touchlock.domain.model.AppLanguage =
-        com.touchlock.domain.model.AppLanguage.SYSTEM,
+    @ColumnInfo(name = "app_language") val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     /** True only after a successful engage, cleared only after a successful unlock. */
     @ColumnInfo(name = "shield_active", defaultValue = "0") val shieldActive: Boolean = false,
     /**

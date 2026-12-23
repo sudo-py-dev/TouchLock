@@ -5,8 +5,11 @@ import com.touchlock.data.local.entity.PinConfig
 import com.touchlock.data.security.DeviceCredentialChecker
 import com.touchlock.data.security.SecretHasher
 import com.touchlock.data.security.TimeSource
+import com.touchlock.domain.model.AppLanguage
+import com.touchlock.domain.model.AppTheme
 import com.touchlock.domain.model.AuthMethod
 import com.touchlock.domain.model.PinValidationResult
+import com.touchlock.domain.model.SecretRules
 import com.touchlock.domain.model.UnlockSecrets
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -50,12 +53,12 @@ constructor(
 
     val authMethodFlow: Flow<AuthMethod> = unlockSecretsFlow.map { it.active }
 
-    val themeSelectionFlow: Flow<com.touchlock.domain.model.AppTheme> =
-        pinDao.observeConfig().map { it?.appTheme ?: com.touchlock.domain.model.AppTheme.SYSTEM }
+    val themeSelectionFlow: Flow<AppTheme> =
+        pinDao.observeConfig().map { it?.appTheme ?: AppTheme.SYSTEM }
 
-    val languageSelectionFlow: Flow<com.touchlock.domain.model.AppLanguage> =
+    val languageSelectionFlow: Flow<AppLanguage> =
         pinDao.observeConfig().map {
-            it?.appLanguage ?: com.touchlock.domain.model.AppLanguage.SYSTEM
+            it?.appLanguage ?: AppLanguage.SYSTEM
         }
 
     /**
@@ -214,7 +217,7 @@ constructor(
             pinDao.getConfig()?.toSecrets()?.repaired()?.active ?: AuthMethod.PIN
         }
 
-    suspend fun setThemeSelection(theme: com.touchlock.domain.model.AppTheme) =
+    suspend fun setThemeSelection(theme: AppTheme) =
         withContext(Dispatchers.IO) {
             val existing = pinDao.getConfig()
             if (existing == null) {
@@ -224,7 +227,7 @@ constructor(
             }
         }
 
-    suspend fun setLanguageSelection(language: com.touchlock.domain.model.AppLanguage) =
+    suspend fun setLanguageSelection(language: AppLanguage) =
         withContext(Dispatchers.IO) {
             val existing = pinDao.getConfig()
             if (existing == null) {
@@ -317,8 +320,8 @@ private fun heldLockout(lockoutUntilMs: Long, lastAttemptMs: Long): PinValidatio
 
 private fun acceptableSecret(method: AuthMethod, raw: String): Boolean =
     when (method) {
-        AuthMethod.PIN -> raw.length in 4..6 && raw.all { it.isDigit() }
-        AuthMethod.PATTERN -> raw.length in 4..9 && raw.all { it in '0'..'8' }
+        AuthMethod.PIN -> raw.length in SecretRules.pinLength && raw.all { it.isDigit() }
+        AuthMethod.PATTERN -> raw.length in SecretRules.patternLength && raw.all { it in '0'..'8' }
         AuthMethod.VOLUME_DOWN -> false
     }
 

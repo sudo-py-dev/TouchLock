@@ -5,10 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.graphics.Rect
@@ -16,6 +14,7 @@ import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -24,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalView
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -34,6 +34,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.touchlock.R
+import com.touchlock.data.repository.PinRepository
 import com.touchlock.data.security.DeviceCredentialChecker
 import com.touchlock.domain.model.AuthMethod
 import com.touchlock.domain.model.UnlockSecrets
@@ -54,7 +55,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -91,7 +91,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
     @Inject lateinit var validatePinUseCase: ValidatePinUseCase
 
-    @Inject lateinit var pinRepository: com.touchlock.data.repository.PinRepository
+    @Inject lateinit var pinRepository: PinRepository
 
     @Inject lateinit var deviceCredentials: DeviceCredentialChecker
 
@@ -335,7 +335,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                     val recoveryAvailable =
                         deviceCredentials.isDeviceSecure() &&
                             (unreadable || lockoutUntil <= System.currentTimeMillis())
-                    val overlayView = androidx.compose.ui.platform.LocalView.current
+                    val overlayView = LocalView.current
                     LaunchedEffect(shieldActive, showingDialog, shortcut) {
                         if (showingDialog || (shieldActive && shortcut)) {
                             overlayView.requestFocus()
@@ -345,8 +345,8 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                         overlayView.setOnKeyListener { _, keyCode, event ->
                             val volumeDown =
                                 shortcut &&
-                                    keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN &&
-                                    event.action == android.view.KeyEvent.ACTION_DOWN
+                                    keyCode == KeyEvent.KEYCODE_VOLUME_DOWN &&
+                                    event.action == KeyEvent.ACTION_DOWN
                             if (
                                 volumeDown &&
                                     isShieldActiveState.value &&

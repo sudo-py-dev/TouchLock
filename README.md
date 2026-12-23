@@ -42,8 +42,7 @@ The floating button stays, so you can lock again. When you are done, open TouchL
 
 TouchLock has no internet access, so it cannot update itself. Check the release page for new versions.
 
-> [!NOTE]
-> This page describes the code on `main`. Version 1.0.1 still has the older screens, with a separate TouchLock PIN or pattern. See the [changelog](CHANGELOG.md) for what is new.
+See the [changelog](CHANGELOG.md) for what is new.
 
 ## Permissions
 

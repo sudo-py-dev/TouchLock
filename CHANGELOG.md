@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.0.2
 
 - TouchLock now opens with the phone's own screen lock: fingerprint, face, PIN, pattern, or password. A separate TouchLock PIN is offered only when the phone has no screen lock. The TouchLock pattern and "Forgot code?" are gone.
-- The main button is now "Start". It shows the floating lock button without locking, so you can open your video first.
+- The main button is now "Start". It shows the floating lock button without locking, so you can open your video first. The button stays after unlocking, so you can lock again.
 - Fresh start: this version does not read data from older versions. Uninstall the old app first, then set the app up again.
 
 ## 1.0.1

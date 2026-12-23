@@ -41,7 +41,7 @@ app/
 │   ├── model/          # Pure Kotlin domain models
 │   └── usecase/        # ValidatePinUseCase
 ├── presentation/
-│   ├── overlay/        # OverlayService, InvisibleOverlay, UnlockDialog
+│   ├── overlay/        # OverlayService, its window, touches, and UI, UnlockDialog
 │   ├── setup/          # SetupActivity, SetupViewModel, SetupScreen
 │   └── theme/          # Color.kt, Type.kt, Theme.kt (Material 3)
 ├── receiver/

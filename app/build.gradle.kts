@@ -35,7 +35,7 @@ if (releaseKeystore != null && !releaseKeystore.isFile) {
 
 android {
     namespace = "com.touchlock"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "com.touchlock"

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fresh start: this version does not read data from older versions. Uninstall the old app first, then set your PIN or pattern again.
+
 ## 1.0.1
 
 - After a reboot, the floating button appears only when the shield was still on. A phone that was unlocked stays unlocked across a restart.

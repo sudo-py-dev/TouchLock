@@ -1,0 +1,265 @@
+package com.touchlock.ui.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.text.style.TextOverflow
+import com.touchlock.ui.theme.Alpha
+import com.touchlock.ui.theme.Elevation
+import com.touchlock.ui.theme.LayoutFraction
+import com.touchlock.ui.theme.LocalBlurEnabled
+import com.touchlock.ui.theme.LocalGlassColors
+import com.touchlock.ui.theme.LocalTextColors
+import com.touchlock.ui.theme.Motion
+import com.touchlock.ui.theme.Spacing
+import com.touchlock.ui.theme.Stroke
+import com.touchlock.ui.theme.TouchLockColor
+import com.touchlock.ui.theme.TouchLockShape
+import com.touchlock.ui.theme.settingsWidth
+
+internal enum class GlassTone {
+    Regular,
+    Strong,
+    Dialog,
+}
+
+@Composable
+internal fun glassFill(tone: GlassTone): Color {
+    val glass = LocalGlassColors.current
+    val blur = LocalBlurEnabled.current
+    return when (tone) {
+        GlassTone.Dialog -> glass.dialog
+        GlassTone.Strong -> if (blur) glass.fillStrong else glass.fillFallback
+        GlassTone.Regular -> if (blur) glass.fill else glass.fillFallback
+    }
+}
+
+@Composable
+internal fun GlassBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val glass = LocalGlassColors.current
+    Box(modifier.fillMaxSize().background(glass.canvas), content = content)
+}
+
+@Composable
+internal fun Modifier.glassMaterial(
+    tone: GlassTone = GlassTone.Regular,
+    shape: Shape = TouchLockShape.lg,
+    rim: Color? = null,
+    rimmed: Boolean = true,
+    floating: Boolean = tone == GlassTone.Strong,
+): Modifier {
+    val glass = LocalGlassColors.current
+    val frost = glassFill(tone)
+    val rimColor =
+        rim
+            ?: when (tone) {
+                GlassTone.Strong -> glass.rim
+                GlassTone.Regular,
+                GlassTone.Dialog -> glass.stroke
+            }
+    val resting =
+        if (!floating) {
+            Elevation.none
+        } else {
+            when (tone) {
+                GlassTone.Regular -> Elevation.card
+                GlassTone.Strong -> Elevation.bar
+                GlassTone.Dialog -> Elevation.dialog
+            }
+        }
+    val base =
+        this.shadow(resting, shape, ambientColor = glass.shadow, spotColor = glass.shadow)
+            .clip(shape)
+            .background(frost)
+    return if (rimmed) base.border(Stroke.hairline, rimColor, shape) else base
+}
+
+@Composable
+internal fun GlassSurface(
+    modifier: Modifier = Modifier,
+    tone: GlassTone = GlassTone.Regular,
+    shape: Shape = TouchLockShape.lg,
+    rim: Color? = null,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier.glassMaterial(
+            tone = tone,
+            shape = shape,
+            rim = rim,
+        ),
+        content = content,
+    )
+}
+
+@Composable
+internal fun GlassCard(
+    modifier: Modifier = Modifier,
+    tone: GlassTone = GlassTone.Regular,
+    contentPadding: PaddingValues = PaddingValues(Spacing.large),
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(Spacing.medium),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    GlassSurface(modifier = modifier, tone = tone) {
+        Column(
+            Modifier.fillMaxWidth().padding(contentPadding),
+            verticalArrangement = verticalArrangement,
+            content = content,
+        )
+    }
+}
+
+@Composable
+internal fun GlassScaffold(
+    title: String,
+    modifier: Modifier = Modifier,
+    navigation: @Composable (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+    content: @Composable BoxScope.() -> Unit,
+) {
+    GlassBackground(modifier) {
+        Scaffold(
+            containerColor = TouchLockColor.clear,
+            contentColor = LocalTextColors.current.primary,
+            contentWindowInsets =
+                WindowInsets(
+                    left = Spacing.none,
+                    top = Spacing.none,
+                    right = Spacing.none,
+                    bottom = Spacing.none,
+                ),
+            topBar = { GlassTopBar(title = title, navigation = navigation, actions = actions) },
+            bottomBar = bottomBar,
+        ) { padding ->
+            Box(
+                Modifier.padding(padding)
+                    .consumeWindowInsets(padding)
+                    .windowInsetsPadding(
+                        WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                    )
+                    .fillMaxSize(),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun GlassTopBar(
+    title: String,
+    navigation: @Composable (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    Box(
+        Modifier.fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
+            .padding(horizontal = Spacing.screen, vertical = Spacing.small),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier.settingsWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            navigation?.invoke()
+            Text(
+                text = title,
+                modifier =
+                    Modifier.glassMaterial(tone = GlassTone.Strong, shape = TouchLockShape.pill)
+                        .padding(horizontal = Spacing.large, vertical = Spacing.small),
+                style = MaterialTheme.typography.titleMedium,
+                color = LocalTextColors.current.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.weight(LayoutFraction.fill))
+            Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+        }
+    }
+}
+
+@Composable
+internal fun GlassBottomBar(content: @Composable BoxScope.() -> Unit) {
+    Box(
+        Modifier.fillMaxWidth()
+            .windowInsetsPadding(
+                WindowInsets.navigationBars
+                    .union(WindowInsets.displayCutout)
+                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+            )
+            .padding(bottom = Spacing.small),
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
+}
+
+@Composable
+internal fun FadeRise(index: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val inspection = LocalInspectionMode.current
+    var shown by remember { mutableStateOf(inspection) }
+    LaunchedEffect(Unit) { shown = true }
+    val progress by
+        animateFloatAsState(
+            targetValue = if (shown) Alpha.opaque else Alpha.none,
+            animationSpec =
+                tween(
+                    durationMillis = Motion.medium,
+                    delayMillis = index * Motion.stagger,
+                    easing = Motion.decelerate,
+                ),
+            label = "fade-rise",
+        )
+    val offset = with(LocalDensity.current) { Spacing.medium.toPx() }
+    Box(
+        modifier.graphicsLayer {
+            alpha = progress
+            translationY = (Alpha.opaque - progress) * offset
+        }
+    ) {
+        content()
+    }
+}

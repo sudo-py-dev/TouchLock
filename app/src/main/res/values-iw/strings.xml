@@ -1,19 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TouchLock</string>
-    <string name="notification_channel_id">touchlock_service</string>
     <string name="notification_channel_name">שירות TouchLock</string>
-    <string name="notification_title">TouchLock פעיל</string>
-    <string name="notification_text">שומר על המכשיר של ילדך בטוח</string>
-    <string name="unlock_hint">הקש על המספרים לפי הסדר!</string>
-    <string name="parent_access">גישת הורים</string>
-    <string name="enter_pin">הזן קוד PIN בן 6 ספרות</string>
-    <string name="pin_error_wrong">קוד PIN שגוי. נותרו %1$d ניסיונות.</string>
-    <string name="pin_error_locked">יותר מדי ניסיונות. המתן %1$d שניות.</string>
-    <string name="emergency_call">חירום</string>
-    <string name="time_remaining">%1$d דקות נותרו</string>
-    <string name="bedtime_message">זמן לישון! נתראה מחר 🌙</string>
-    <string name="app_launch_denied">אפליקציה זו לא מאושרת</string>
 
     <!-- Setup Screen -->
     <string name="system_status">סטטוס מערכת</string>
@@ -35,7 +23,6 @@
     <!-- Authentication Dialogs -->
     <string name="set_parent_pin">הגדר PIN הורים</string>
     <string name="enter_pin_secure">הזן 4-6 ספרות לאבטחת ההגדרות</string>
-    <string name="enter_pin_label">הזן PIN</string>
     <string name="cancel_button">ביטול</string>
     <string name="save_pin_button">שמור PIN</string>
     <string name="confirm_pin">אשר PIN</string>
@@ -55,7 +42,6 @@
 
 
     <!-- Overlay Service -->
-    <string name="kids_mode_active">מצב ילדים פעיל</string>
     <string name="kids_mode_active_emoji">מצב ילדים פעיל 🔒</string>
     <string name="touch_disabled">תכונות המגע מנוטרלות</string>
     <string name="unlock_shield">פתח הגנה</string>
@@ -65,7 +51,6 @@
     <string name="accessibility_permission">הגנת נגישות</string>
     <string name="accessibility_description">כשמצב ילדים פעיל, TouchLock סוגר את לוח ההתראות אם הוא נפתח. ב-Android 12 ומעלה הוא רק סוגר את הלוח. בגרסאות ישנות יותר הוא לוחץ על חזרה כדי לצאת מהלוח. הוא לא קורא את המסך.</string>
     <string name="accessibility_not_enabled">שירות נגישות לא פעיל</string>
-    <string name="enable_accessibility">הפעל נגישות</string>
 
     <!-- Language Names -->
     <string name="lang_system">ברירת מחדל של המערכת</string>
@@ -83,7 +68,6 @@
     <string name="terms_of_service_title">תנאי שימוש</string>
     <string name="terms_of_service_content">על ידי שימוש ב-TouchLock, אתה מסכים שהאפליקציה ניתנת \"כפי שהיא\" ללא אחריות. המפתחים אינם אחראים לכל אובדן נתונים או בעיות חומרה הנובעות מהשימוש באפליקציה זו. קבעו PIN או דפוס לפני הפעלת הנעילה. אם שכחתם אותו, אפשר להשתמש ב-PIN, בדפוס או בסיסמה של הטלפון כשהם מוגדרים. טביעת אצבע לא מתקבלת.</string>
     <string name="licenses_title">רישיונות קוד פתוח</string>
-    <string name="app_license_title">רישיון TouchLock</string>
     <string name="close_button">סגור</string>
     <string name="navigate_back">חזרה</string>
     <string name="lock_needs_secret">קבעו PIN או דפוס לפני שאפשר להפעיל את הנעילה.</string>

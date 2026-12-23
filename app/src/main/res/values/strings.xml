@@ -1,19 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TouchLock</string>
-    <string name="notification_channel_id">touchlock_service</string>
     <string name="notification_channel_name">TouchLock Service</string>
-    <string name="notification_title">TouchLock Active</string>
-    <string name="notification_text">Keeping your child\'s device safe</string>
-    <string name="unlock_hint">Tap the numbers in order!</string>
-    <string name="parent_access">Parent Access</string>
-    <string name="enter_pin">Enter 6-digit PIN</string>
-    <string name="pin_error_wrong">Incorrect PIN. %1$d attempts remaining.</string>
-    <string name="pin_error_locked">Too many attempts. Wait %1$d seconds.</string>
-    <string name="emergency_call">Emergency</string>
-    <string name="time_remaining">%1$d min left</string>
-    <string name="bedtime_message">Bedtime! See you tomorrow 🌙</string>
-    <string name="app_launch_denied">This app is not approved</string>
 
     <!-- Setup Screen -->
     <string name="system_status">System Status</string>
@@ -35,7 +23,6 @@
     <!-- Authentication Dialogs -->
     <string name="set_parent_pin">Set Parent PIN</string>
     <string name="enter_pin_secure">Enter 4-6 digits to secure your settings</string>
-    <string name="enter_pin_label">Enter PIN</string>
     <string name="cancel_button">Cancel</string>
     <string name="save_pin_button">Save PIN</string>
     <string name="confirm_pin">Confirm PIN</string>
@@ -55,7 +42,6 @@
 
 
     <!-- Overlay Service -->
-    <string name="kids_mode_active">Kids Mode Active</string>
     <string name="kids_mode_active_emoji">Kid Mode Active 🔒</string>
     <string name="touch_disabled">Touch features are disabled</string>
     <string name="unlock_shield">Unlock Shield</string>
@@ -65,7 +51,6 @@
     <string name="accessibility_permission">Accessibility Protection</string>
     <string name="accessibility_description">While Kid Mode is on, TouchLock closes the notification shade if it opens. On Android 12 and newer it only dismisses the shade. On older versions it presses Back to leave the shade. It does not read the screen.</string>
     <string name="accessibility_not_enabled">Accessibility Service not enabled</string>
-    <string name="enable_accessibility">Enable Accessibility</string>
 
     <!-- Language Names -->
     <string name="lang_system">System Default</string>
@@ -83,7 +68,6 @@
     <string name="terms_of_service_title">Terms of Service</string>
     <string name="terms_of_service_content">By using TouchLock, you agree that the app is provided \"as is\" without warranty. The developers are not liable for any data loss or hardware issues resulting from the use of this app. Set a PIN or pattern before turning the lock on. If you forget it, you can use this phone\'s PIN, pattern, or password when one is set. A fingerprint is not accepted.</string>
     <string name="licenses_title">Open Source Licenses</string>
-    <string name="app_license_title">TouchLock License</string>
     <string name="close_button">Close</string>
     <string name="navigate_back">Back</string>
     <string name="lock_needs_secret">Set a PIN or pattern before you can turn the lock on.</string>

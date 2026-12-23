@@ -1,19 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TouchLock</string>
-    <string name="notification_channel_id">touchlock_service</string>
     <string name="notification_channel_name">Сервис TouchLock</string>
-    <string name="notification_title">TouchLock активен</string>
-    <string name="notification_text">Защита устройства вашего ребенка</string>
-    <string name="unlock_hint">Нажимайте цифры по порядку!</string>
-    <string name="parent_access">Родительский доступ</string>
-    <string name="enter_pin">Введите 6-значный PIN-код</string>
-    <string name="pin_error_wrong">Неверный PIN. Осталось попыток: %1$d.</string>
-    <string name="pin_error_locked">Слишком много попыток. Подождите %1$d секунд.</string>
-    <string name="emergency_call">Экстренный вызов</string>
-    <string name="time_remaining">Осталось %1$d мин</string>
-    <string name="bedtime_message">Пора спать! До завтра 🌙</string>
-    <string name="app_launch_denied">Это приложение не одобрено</string>
 
     <!-- Setup Screen -->
     <string name="system_status">Статус системы</string>
@@ -35,7 +23,6 @@
     <!-- Authentication Dialogs -->
     <string name="set_parent_pin">Установить родительский PIN</string>
     <string name="enter_pin_secure">Введите 4-6 цифр для защиты настроек</string>
-    <string name="enter_pin_label">Введите PIN</string>
     <string name="cancel_button">Отмена</string>
     <string name="save_pin_button">Сохранить PIN</string>
     <string name="confirm_pin">Подтвердите PIN</string>
@@ -55,7 +42,6 @@
 
 
     <!-- Overlay Service -->
-    <string name="kids_mode_active">Детский режим активен</string>
     <string name="kids_mode_active_emoji">Детский режим активен 🔒</string>
     <string name="touch_disabled">Сенсорное управление отключено</string>
     <string name="unlock_shield">Снять защиту</string>
@@ -65,7 +51,6 @@
     <string name="accessibility_permission">Защита спецвозможностей</string>
     <string name="accessibility_description">Пока включён детский режим, TouchLock закрывает шторку уведомлений, если она открылась. На Android 12 и новее приложение только закрывает шторку. На более старых версиях оно нажимает «Назад», чтобы уйти из шторки. Приложение не читает экран.</string>
     <string name="accessibility_not_enabled">Служба спецвозможностей не включена</string>
-    <string name="enable_accessibility">Включить спецвозможности</string>
 
     <!-- Language Names -->
     <string name="lang_system">Системный по умолчанию</string>
@@ -83,7 +68,6 @@
     <string name="terms_of_service_title">Условия использования</string>
     <string name="terms_of_service_content">Используя TouchLock, вы соглашаетесь с тем, что приложение предоставляется «как есть» без каких-либо гарантий. Разработчики не несут ответственности за любую потерю данных или проблемы с оборудованием, возникшие в результате использования этого приложения. Задайте PIN или графический ключ до включения блокировки. Если вы его забудете, можно использовать PIN, графический ключ или пароль телефона, когда они заданы. Отпечаток пальца не принимается.</string>
     <string name="licenses_title">Лицензии на ПО с открытым исходным кодом</string>
-    <string name="app_license_title">Лицензия TouchLock</string>
     <string name="close_button">Закрыть</string>
     <string name="navigate_back">Назад</string>
     <string name="lock_needs_secret">Задайте PIN или графический ключ, прежде чем включать блокировку.</string>

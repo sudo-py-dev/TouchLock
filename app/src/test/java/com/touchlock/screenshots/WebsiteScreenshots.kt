@@ -27,28 +27,28 @@ import com.github.takahirom.roborazzi.inspectionMode
 import com.github.takahirom.roborazzi.locale
 import com.github.takahirom.roborazzi.uiMode
 import com.touchlock.R
-import com.touchlock.domain.model.AppTheme
-import com.touchlock.domain.model.AuthMethod
-import com.touchlock.domain.model.PinValidationResult
-import com.touchlock.domain.model.UnlockSecrets
-import com.touchlock.presentation.components.ButtonTone
-import com.touchlock.presentation.components.GlassBottomBar
-import com.touchlock.presentation.components.GlassCard
-import com.touchlock.presentation.components.GlassScaffold
-import com.touchlock.presentation.components.SectionHeader
-import com.touchlock.presentation.components.TouchButton
-import com.touchlock.presentation.components.TouchTextButton
-import com.touchlock.presentation.icons.TouchLockIcons
-import com.touchlock.presentation.overlay.UnlockDialog
-import com.touchlock.presentation.setup.AuthChip
-import com.touchlock.presentation.setup.SetupContentColumn
-import com.touchlock.presentation.setup.SetupHome
-import com.touchlock.presentation.setup.SetupUiState
-import com.touchlock.presentation.theme.LayoutFraction
-import com.touchlock.presentation.theme.LocalTextColors
-import com.touchlock.presentation.theme.Spacing
-import com.touchlock.presentation.theme.TouchLockTheme
-import com.touchlock.presentation.theme.settingsWidth
+import com.touchlock.model.AppTheme
+import com.touchlock.model.AuthMethod
+import com.touchlock.model.PinValidationResult
+import com.touchlock.model.UnlockSecrets
+import com.touchlock.setup.AuthChip
+import com.touchlock.setup.SetupContentColumn
+import com.touchlock.setup.SetupHome
+import com.touchlock.setup.SetupUiState
+import com.touchlock.ui.components.ButtonTone
+import com.touchlock.ui.components.GlassBottomBar
+import com.touchlock.ui.components.GlassCard
+import com.touchlock.ui.components.GlassScaffold
+import com.touchlock.ui.components.SectionHeader
+import com.touchlock.ui.components.TouchButton
+import com.touchlock.ui.components.TouchTextButton
+import com.touchlock.ui.icons.TouchLockIcons
+import com.touchlock.ui.theme.LayoutFraction
+import com.touchlock.ui.theme.LocalTextColors
+import com.touchlock.ui.theme.Spacing
+import com.touchlock.ui.theme.TouchLockTheme
+import com.touchlock.ui.theme.settingsWidth
+import com.touchlock.unlock.UnlockDialog
 import java.io.File
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,7 +86,7 @@ class WebsiteScreenshots {
             SetupHome(
                 uiState = SetupUiState(),
                 unlockSecrets =
-                    UnlockSecrets(AuthMethod.VOLUME_DOWN, pinSaved = false, patternSaved = false),
+                    UnlockSecrets(AuthMethod.PIN, pinSaved = false, patternSaved = false),
                 currentTheme = AppTheme.DARK,
                 onLanguage = {},
                 onToggleTheme = {},

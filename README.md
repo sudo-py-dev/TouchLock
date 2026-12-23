@@ -1,6 +1,6 @@
 # Kids Movie Touch Lock 🔒
 
-> **Production-grade, child-friendly Android touch lock screen overlay** — API 26+, Jetpack Compose + Material 3, Clean Architecture.
+> **Production-grade, child-friendly Android touch lock screen overlay** — API 26+, Jetpack Compose + Material 3.
 
 ---
 
@@ -30,25 +30,28 @@ TouchLock provides an **invisible touch-blocking shield** that sits on top of an
 
 ## Architecture
 
-```
-Clean Architecture
+Each folder under `app/src/main/java/com/touchlock/` is one part of the app:
 
-app/
-├── data/
-│   ├── local/          # Room DB (AppDatabase, PinConfig entity)
-│   └── repository/     # PinRepository (BCrypt hash in Room only)
-├── domain/
-│   ├── model/          # Pure Kotlin domain models
-│   └── usecase/        # ValidatePinUseCase
-├── presentation/
-│   ├── overlay/        # OverlayService, InvisibleOverlay, UnlockDialog
-│   ├── setup/          # SetupActivity, SetupViewModel, SetupScreen
-│   └── theme/          # Color.kt, Type.kt, Theme.kt (Material 3)
-├── receiver/
-│   └── BootReceiver.kt # Restarts OverlayService after boot only if the lock was on
-└── di/
-    └── AppModule.kt    # Hilt modules for Room, repositories, and use-cases
 ```
+touchlock/
+├── setup/            # Main screen, permissions, About, language
+├── unlock/           # Unlock dialog, PIN and pattern setup, numpad, pattern grid
+├── recovery/         # "Forgot code?" with the phone's own screen lock
+├── lock/             # The lock itself
+│   ├── overlay/      # OverlayService, its window, state, notification, and UI
+│   ├── touch/        # Touch blocking and the secret corner taps
+│   ├── boot/         # Restores the lock after a restart
+│   └── guard/        # Accessibility service that closes the notification shade
+├── data/             # Room database, PinRepository, hashing, clock
+├── model/            # Plain Kotlin types and rules, no Android code
+├── ui/               # Shared look, used by every screen
+│   ├── components/   # Buttons, rows, dialogs, glass surfaces
+│   ├── icons/
+│   └── theme/        # Colors, type, spacing, motion
+└── di/               # Hilt wiring
+```
+
+Tests use the same folders under `app/src/test` and `app/src/androidTest`.
 
 ---
 
@@ -114,7 +117,7 @@ Dependabot is configured to propose Gradle and GitHub Actions version updates we
 | ------------------- | ------------------------------------------------------------ |
 | Raw PIN storage     | BCrypt hash (cost 12) in the Room database only              |
 | Brute-force PIN     | 4 wrong attempts, then 30s, 60s, 120s… capped at about 8.5 hours |
-| Cloud backup of PIN | `touchlock_overlay.db` excluded from backup and device transfer |
+| Cloud backup of PIN | `touchlock.db` excluded from backup and device transfer |
 | Crash bypass        | The lock is saved before the overlay appears and restored only if it was on |
 | Forgotten code      | The phone's own screen lock, subject to the same wait. No math puzzle |
 

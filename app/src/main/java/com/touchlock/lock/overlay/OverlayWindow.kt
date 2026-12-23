@@ -57,13 +57,14 @@ internal class OverlayWindow(
             val params = view.layoutParams as WindowManager.LayoutParams
             val isShieldActive = state.shieldActive.value
             val isShowingPinDialog = state.dialogOpen.value
+            // shrinkForPhoneUnlock hides the window. The button must be visible in every state.
+            params.alpha = 1f
             if (isShieldActive || isShowingPinDialog) {
                 params.width = WindowManager.LayoutParams.MATCH_PARENT
                 params.height = WindowManager.LayoutParams.MATCH_PARENT
                 params.flags = params.flags or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                 params.flags = params.flags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
 
-                params.alpha = 1f
                 // Focus only while the PIN screen is up, or when volume is an opted-in opener.
                 val needsFocus =
                     isShowingPinDialog || (isShieldActive && state.volumeShortcut.value)

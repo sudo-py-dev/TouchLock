@@ -91,6 +91,18 @@ class OverlayWindowTest {
     }
 
     @Test
+    fun lockButtonIsVisibleAgainAfterUnlockingWithThePhone() {
+        window.add(view)
+        state.shieldActive.value = true
+        window.update()
+        window.shrinkForPhoneUnlock()
+        state.shieldActive.value = false
+        window.update()
+        assertEquals(1f, params.alpha)
+        assertEquals(LayoutParams.WRAP_CONTENT, params.width)
+    }
+
+    @Test
     fun refusedWindowIsNotKept() {
         every { manager.addView(any(), any()) } throws SecurityException()
         assertFalse(window.add(view))

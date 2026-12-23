@@ -1,134 +1,98 @@
-# Kids Movie Touch Lock 🔒
+<div align="center">
+  <img src="store/ic_launcher_playstore_512.png" alt="TouchLock app icon" width="88">
+  <h1>TouchLock</h1>
+  <p><strong>Keep kids from tapping away from a video on Android.</strong></p>
+  <p>Free, open source, and works without internet.<br>For Android 8.0 and newer, in English, Hebrew, Russian and Hindi.</p>
 
-> **Production-grade, child-friendly Android touch lock screen overlay** — API 26+, Jetpack Compose + Material 3.
+[**Download TouchLock**](https://github.com/sudo-py-dev/TouchLock/releases/latest) · [Website](https://sudopydev.vercel.app/tool/touchlock) · [How to use](#how-to-use) · [Problems and fixes](#problems-and-fixes) · [Privacy](#privacy)
 
----
+[![Latest release](https://img.shields.io/github/v/release/sudo-py-dev/TouchLock?color=207f76)](https://github.com/sudo-py-dev/TouchLock/releases/latest)
+[![Build](https://github.com/sudo-py-dev/TouchLock/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/sudo-py-dev/TouchLock/actions/workflows/build.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-9141ac)](LICENSE)
 
-## Contents
+</div>
 
-- [Overview](#overview)
-- [Architecture](#architecture)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Setup & Build](#setup--build)
-- [Quality Checks](#quality-checks)
-- [First Run](#first-run)
-- [Security Model](#security-model)
+<p align="center">
+  <img src="docs/images/started-dark.png" width="240" alt="TouchLock after pressing Start, in the dark theme, with a Stop button and the hint to open your video and tap the floating lock button">
+  <img src="docs/images/setup-light.png" width="240" alt="TouchLock main screen in the light theme, with permission status, the unlock method and a Start button">
+  <img src="docs/images/setup-hebrew.png" width="240" alt="TouchLock main screen in Hebrew, laid out right to left">
+</p>
 
----
+## How to use
 
-## Overview
+1. **Open TouchLock** and tap **Fix** to let it show over other apps.
+2. **Tap Start.** A floating lock button appears. Touch still works.
+3. **Open your video and tap the floating button.** The video stays visible, but touches are blocked.
+4. **To unlock,** tap the button again, or tap the top-right corner of the screen three times. Then use your fingerprint, face or phone code.
 
-TouchLock provides an **invisible touch-blocking shield** that sits on top of any running application (such as Netflix or YouTube):
+The floating button stays, so you can lock again. When you are done, open TouchLock and tap **Stop**.
 
-- 🎬 **Watch un-interrupted**: The overlay is completely transparent, allowing video and audio to play through normally while swallowing all touch events.
-- 👨‍👩‍👧 **Secure Parent Unlock**: A secret "Corner tap ×3" gesture opens the phone's own unlock prompt.
-- 🔑 **Uses your phone's lock**: Fingerprint, face, PIN, pattern, or password. A phone without a screen lock gets a 4-6 digit TouchLock PIN, BCrypt-hashed with exponential lockout backoff.
-- 🔁 **Resilient**: Survives reboots and stays alive via a `START_STICKY` Foreground Service.
+## Features
 
----
+- **Uses your phone's own lock:** fingerprint, face, PIN, pattern or password. There is no extra code to remember.
+- **Works on phones without a screen lock:** TouchLock offers its own 4-6 digit PIN instead.
+- **Comes back after a restart** if the lock was on when the phone turned off.
+- **Optional volume shortcut:** volume down opens the unlock prompt.
+- **Light and dark themes,** with a right-to-left layout for Hebrew.
 
-## Architecture
+## Download
 
-Each folder under `app/src/main/java/com/touchlock/` is one part of the app:
+1. On your phone, get the `.apk` file from the **[latest release](https://github.com/sudo-py-dev/TouchLock/releases/latest)**.
+2. Open it. If Android asks, allow your browser to install apps.
 
-```
-touchlock/
-├── setup/            # Main screen, permissions, About, language
-├── unlock/           # Opening the lock
-│   ├── phone/        # The phone's own screen lock, used whenever it exists
-│   └── pin/          # TouchLock PIN, only for phones without a screen lock
-├── lock/             # The lock itself
-│   ├── overlay/      # OverlayService, its window, state, notification, and UI
-│   ├── touch/        # Touch blocking and the secret corner taps
-│   ├── boot/         # Restores the lock after a restart
-│   └── guard/        # Accessibility service that closes the notification shade
-├── data/             # Room database, PinRepository, hashing, clock
-├── model/            # Plain Kotlin types and rules, no Android code
-├── ui/               # Shared look, used by every screen
-│   ├── components/   # Buttons, rows, dialogs, glass surfaces
-│   ├── icons/
-│   └── theme/        # Colors, type, spacing, motion
-└── di/               # Hilt wiring
-```
+TouchLock has no internet access, so it cannot update itself. Check the release page for new versions.
 
-Tests use the same folders under `app/src/test` and `app/src/androidTest`.
+> [!NOTE]
+> This page describes the code on `main`. Version 1.0.1 still has the older screens, with a separate TouchLock PIN or pattern. See the [changelog](CHANGELOG.md) for what is new.
 
----
+## Permissions
 
-## Tech Stack
+| Permission | Needed? | Why |
+| --- | --- | --- |
+| Show over other apps | **Yes** | Shows the lock button and blocks touches |
+| Notifications (Android 13 and newer) | Optional | Shows whether TouchLock is ready or the lock is on |
+| Accessibility | Optional | Closes the notification shade if a child opens it while the lock is on |
 
-| Layer        | Library                                  | Version     |
-| ------------ | ---------------------------------------- | ----------- |
-| UI           | Jetpack Compose + Material 3             | BOM 2026.12 |
-| State        | ViewModel + StateFlow                    | 2.11.0      |
-| Overlay      | WindowManager TYPE_APPLICATION_OVERLAY   | —           |
-| DI           | Hilt                                     | 2.61        |
-| Database     | Room                                     | 2.8.5       |
-| PIN Security | jBCrypt (cost 12) in Room                | 0.4         |
-| Tests        | JUnit 4                                  | —           |
-| Build        | AGP 9.5.3, Kotlin 2.2.10, KSP 2.3.16, Gradle 9.9.4 | —      |
+Android also grants a few permissions without asking: running while another app is open, starting after a restart, and using the fingerprint or face prompt.
 
----
+## Privacy
 
-## Setup & Build
+- **Nothing leaves your phone.** TouchLock has no internet permission, no account, no ads and no tracking.
+- **Your fingerprint, face and phone code stay with Android.** TouchLock only learns whether they were accepted.
+- **A TouchLock PIN is never saved as plain text,** only as a bcrypt hash.
 
-### Prerequisites
+Read the full [privacy policy](docs/PRIVACY.md). To report a vulnerability, follow the [security policy](SECURITY.md) instead of opening a public issue.
 
-- Android Studio Panda 3 (2025.3.3) or newer
-- JDK 17
-- Android SDK 37.2 (compileSdk; targetSdk 36)
-- Minimum device: Android 8.0 (API 26)
+## Known limits
 
-### Build Debug APK
+- **It stops accidental taps.** It is not a parental control app.
+- **Anyone who can unlock the phone can unlock TouchLock,** including a child who knows the phone code.
+- **Android keeps control of some things.** The power button and system gestures may still work, and Android can hide the lock on protected screens such as Settings.
 
-```bash
+## Problems and fixes
+
+| Problem | What to do |
+| --- | --- |
+| **Start is grey** | Tap **Fix** next to System Status and allow TouchLock to show over other apps. If the phone has no screen lock, tap **Set PIN** too. |
+| **Stop is grey** | The lock is on. Unlock it first. |
+| **The child can open the notification shade** | Tap **Fix** next to Accessibility Protection and turn TouchLock on. |
+| **The video paused while unlocking** | Some video apps pause when the unlock prompt opens. Press play again. |
+| **I forgot the TouchLock PIN** | It cannot be recovered. Set a screen lock on the phone, and TouchLock will use that instead. |
+
+Still stuck? [Open an issue](https://github.com/sudo-py-dev/TouchLock/issues) with your phone model, Android version and TouchLock version.
+
+## For developers
+
+TouchLock is written in Kotlin with Jetpack Compose. You need JDK 17 and the Android SDK with platform 37.2, then:
+
+```sh
+git clone https://github.com/sudo-py-dev/TouchLock.git
+cd TouchLock
 ./gradlew assembleDebug
 ```
 
-### Install on Device
+The APK is saved in `app/build/outputs/apk/debug/`. The [development guide](docs/DEVELOPMENT.md) covers the code layout, tests and releases.
 
-```bash
-./gradlew installDebug
-```
+## License
 
----
-
-## Quality Checks
-
-GitHub Actions checks Kotlin formatting, workflow syntax and translations, runs JVM tests and Android lint, and builds the debug app and test APK. To format Kotlin, run `bash scripts/format-kotlin.sh` with JDK 17. For emulator and physical device checks, see the [QA checklist](docs/qa.md).
-
-Dependabot is configured to propose Gradle and GitHub Actions version updates weekly once the config is on the default branch. Version updates are separate from security alerts and security-update PRs. For Gradle security alerts, GitHub also needs resolution data submitted to the dependency graph.
-
----
-
-## First Run
-
-1. **Launch the App**: Open "TouchLock" from your launcher.
-2. **Grant Permission**: Tap "Grant Permission" to allow the app to Draw Over Other Apps (`SYSTEM_ALERT_WINDOW`).
-3. **Unlock method**: TouchLock uses the screen lock already on your phone. If there is none, set a 4-6 digit TouchLock PIN.
-4. **Start**: Press "Start". Open your video, then tap the floating lock button to lock the screen.
-5. **Unlock**: Tap the lock button again, or rapidly tap the **top-right corner of the screen 3 times**. Then use your fingerprint, face, or phone code.
-
----
-
-## Security Model
-
-| Threat              | Mitigation                                                   |
-| ------------------- | ------------------------------------------------------------ |
-| Raw PIN storage     | BCrypt hash (cost 12) in the Room database only              |
-| Brute-force PIN     | 4 wrong attempts, then 30s, 60s, 120s… capped at about 8.5 hours |
-| Cloud backup of PIN | `touchlock.db` excluded from backup and device transfer |
-| Crash bypass        | The lock is saved before the overlay appears and restored only if it was on |
-| Shared phone code   | Anyone who can unlock the phone can unlock TouchLock. A child who knows the phone code can too |
-| Forgotten TouchLock PIN | Only possible without a phone screen lock. It cannot be recovered |
-
----
-
-## Permissions Explained
-
-| Permission                                              | Reason                                    |
-| ------------------------------------------------------- | ----------------------------------------- |
-| `SYSTEM_ALERT_WINDOW`                                   | Overlay capability for touch interception |
-| `RECEIVE_BOOT_COMPLETED`                                | Start service on reboot                   |
-| `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` | Persistent overlay monitor                |
+[Apache-2.0](LICENSE)

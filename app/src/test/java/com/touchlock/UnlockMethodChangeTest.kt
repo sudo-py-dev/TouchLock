@@ -13,42 +13,24 @@ import org.junit.Test
 
 class UnlockMethodChangeTest {
 
-    private val noSecret =
-        UnlockSecrets(AuthMethod.VOLUME_DOWN, pinSaved = false, patternSaved = false)
+    private val noSecret = UnlockSecrets(AuthMethod.PIN, pinSaved = false, patternSaved = false)
 
     @Test
-    fun volumeAndMissingSecretsAreNotUsable() {
+    fun aMethodIsUsableOnlyWhenItsOwnSecretIsSaved() {
         assertFalse(noSecret.isUsable())
-        assertEquals(AuthMethod.PIN, noSecret.repaired().active)
-        val broken = UnlockSecrets(AuthMethod.PATTERN, pinSaved = false, patternSaved = false)
-        assertFalse(broken.isUsable())
-        assertEquals(AuthMethod.PIN, broken.repaired().active)
-        val savedPin = noSecret.copy(pinSaved = true)
-        assertEquals(AuthMethod.PIN, savedPin.repaired().active)
-        assertTrue(savedPin.repaired().isUsable())
-        assertTrue(UnlockSecrets(AuthMethod.PIN, pinSaved = true, patternSaved = false).isUsable())
+        assertFalse(
+            UnlockSecrets(AuthMethod.PATTERN, pinSaved = true, patternSaved = false).isUsable()
+        )
+        assertTrue(noSecret.copy(pinSaved = true).isUsable())
     }
 
     @Test
-    fun selectingVolumeNeverBecomesTheLock() {
-        val pin = UnlockSecrets(AuthMethod.PIN, pinSaved = true, patternSaved = false)
-        assertEquals(
-            UnlockChange.Idle,
-            planUnlockChange(pin, UnlockRequest.Select(AuthMethod.VOLUME_DOWN)),
-        )
-        assertEquals(
-            UnlockChange.Idle,
-            planUnlockChange(noSecret, UnlockRequest.Select(AuthMethod.VOLUME_DOWN)),
-        )
-    }
-
-    @Test
-    fun noSecretOpensPatternSetupAndKeepsRepairedPinIdle() {
+    fun noSecretOpensPatternSetupAndKeepsPinIdle() {
         assertEquals(
             UnlockChange.Setup(AuthMethod.PATTERN, activate = true),
             planUnlockChange(noSecret, UnlockRequest.Select(AuthMethod.PATTERN)),
         )
-        // Repair already presents PIN, so selecting it again does not start a second flow.
+        // PIN is the default method, so selecting it again does not start a second flow.
         assertEquals(
             UnlockChange.Idle,
             planUnlockChange(noSecret, UnlockRequest.Select(AuthMethod.PIN)),
@@ -98,24 +80,6 @@ class UnlockMethodChangeTest {
                 UnlockChange.Setup(AuthMethod.PIN, activate = true),
             ),
             planUnlockChange(pattern, UnlockRequest.Select(AuthMethod.PIN)),
-        )
-        assertEquals(
-            UnlockChange.Idle,
-            planUnlockChange(pattern, UnlockRequest.Select(AuthMethod.VOLUME_DOWN)),
-        )
-    }
-
-    @Test
-    fun brokenPatternRepairsToTheSavedPin() {
-        val broken = UnlockSecrets(AuthMethod.PATTERN, pinSaved = true, patternSaved = false)
-        assertEquals(AuthMethod.PIN, broken.repaired().active)
-        assertEquals(
-            UnlockChange.Idle,
-            planUnlockChange(broken, UnlockRequest.Select(AuthMethod.PIN)),
-        )
-        assertEquals(
-            UnlockChange.Idle,
-            planUnlockChange(broken, UnlockRequest.Select(AuthMethod.VOLUME_DOWN)),
         )
     }
 

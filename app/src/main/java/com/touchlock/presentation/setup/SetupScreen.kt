@@ -189,7 +189,6 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                         onDismiss = viewModel::cancelChange,
                         onConfirm = viewModel::onSecretChosen,
                     )
-                AuthMethod.VOLUME_DOWN -> Unit
             }
         else -> Unit
     }

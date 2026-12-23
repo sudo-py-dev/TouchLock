@@ -33,12 +33,12 @@ data class PinConfig(
     /** The user-selected app language */
     @ColumnInfo(name = "app_language") val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     /** True only after a successful engage, cleared only after a successful unlock. */
-    @ColumnInfo(name = "shield_active", defaultValue = "0") val shieldActive: Boolean = false,
+    @ColumnInfo(name = "shield_active") val shieldActive: Boolean = false,
     /**
      * Opt-in. When true, volume down opens the code screen. It never unlocks by itself, and it
      * cannot be enabled until a PIN or pattern exists.
      */
-    @ColumnInfo(name = "volume_shortcut", defaultValue = "0") val volumeShortcut: Boolean = false,
+    @ColumnInfo(name = "volume_shortcut") val volumeShortcut: Boolean = false,
     /** Epoch ms of the latest failed attempt. 0 when the lockout counter is clear. */
-    @ColumnInfo(name = "last_attempt_ms", defaultValue = "0") val lastAttemptMs: Long = 0L,
+    @ColumnInfo(name = "last_attempt_ms") val lastAttemptMs: Long = 0L,
 )

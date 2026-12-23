@@ -4,7 +4,7 @@ TouchLock is a local Kid Mode touch lock. It does not have an account, a server,
 
 ## What stays on the phone
 
-- The parent PIN or pattern is stored only as a bcrypt hash in the app's private database (`touchlock_overlay.db`). The raw code is not saved.
+- The parent PIN or pattern is stored only as a bcrypt hash in the app's private database (`touchlock.db`). The raw code is not saved.
 - Lockout count, the time of the last wrong attempt, the chosen unlock method, theme, language, whether the lock is on, and the optional volume-button shortcut are stored in that same database.
 - Android backup and phone-to-phone transfer exclude the database and the app's shared preferences. `android:allowBackup` is false.
 

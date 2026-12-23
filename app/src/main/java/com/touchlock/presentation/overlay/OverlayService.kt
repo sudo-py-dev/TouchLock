@@ -19,7 +19,6 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.touchlock.data.repository.PinRepository
 import com.touchlock.data.security.DeviceCredentialChecker
-import com.touchlock.domain.usecase.ValidatePinUseCase
 import com.touchlock.presentation.recovery.RecoveryActivity
 import com.touchlock.presentation.recovery.RecoveryBroker
 import dagger.hilt.android.AndroidEntryPoint
@@ -48,11 +47,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
         fun start(context: Context) {
             val intent = Intent(context, OverlayService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+            context.startForegroundService(intent)
         }
 
         fun stop(context: Context) {
@@ -63,8 +58,6 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         /** Restores a shrunk shield if the credential screen disappears without a callback. */
         const val RECOVERY_TIMEOUT_MS = RecoveryBroker.LIFETIME_MS
     }
-
-    @Inject lateinit var validatePinUseCase: ValidatePinUseCase
 
     @Inject lateinit var pinRepository: PinRepository
 
@@ -114,7 +107,6 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             observeUnlockSecrets()
             observeVolumeShortcut()
             observeRecovery()
-            serviceScope.launch { pinRepository.repairIfUnusable() }
             serviceScope.launch { applyPersistedShield() }
         }
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
@@ -234,7 +226,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                         onEngage = ::engageShield,
                         onDisarm = ::disarmShield,
                         onRecover = ::beginRecovery,
-                        onValidatePin = { pin -> validatePinUseCase(pin) },
+                        onValidatePin = { pin -> pinRepository.validatePin(pin) },
                     )
                 }
                 addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->

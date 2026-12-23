@@ -12,7 +12,6 @@ data class PinValidationResult(
 enum class AuthMethod {
     PIN,
     PATTERN,
-    VOLUME_DOWN,
 }
 
 /** Supported app themes. */

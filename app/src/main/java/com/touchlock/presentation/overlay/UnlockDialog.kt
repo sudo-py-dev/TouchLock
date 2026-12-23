@@ -71,7 +71,6 @@ fun UnlockDialog(
     val shake = rememberShakeOffset(isError) { isError = false }
     val remaining = (lockoutUntil - now).coerceAtLeast(0L)
     val locked = remaining > 0L
-    val secretMethod = if (authMethod == AuthMethod.VOLUME_DOWN) AuthMethod.PIN else authMethod
 
     LaunchedEffect(lockoutUntil) {
         while (lockoutUntil > System.currentTimeMillis()) {
@@ -130,16 +129,16 @@ fun UnlockDialog(
             DialogHeading(
                 title =
                     stringResource(
-                        when (secretMethod) {
+                        when (authMethod) {
                             AuthMethod.PATTERN -> R.string.unlock_pattern_title
-                            else -> R.string.parent_pin_title
+                            AuthMethod.PIN -> R.string.parent_pin_title
                         }
                     ),
                 detail = stringResource(R.string.auth_required),
                 icon =
-                    when (secretMethod) {
+                    when (authMethod) {
                         AuthMethod.PATTERN -> TouchLockIcons.Gesture
-                        else -> TouchLockIcons.Numbers
+                        AuthMethod.PIN -> TouchLockIcons.Numbers
                     },
             )
             if (locked) {
@@ -155,7 +154,7 @@ fun UnlockDialog(
                     content = LocalTextColors.current.error,
                 )
             }
-            when (secretMethod) {
+            when (authMethod) {
                 AuthMethod.PATTERN ->
                     PatternLock(
                         modifier =

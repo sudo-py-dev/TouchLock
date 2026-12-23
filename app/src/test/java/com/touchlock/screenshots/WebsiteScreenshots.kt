@@ -86,7 +86,7 @@ class WebsiteScreenshots {
             SetupHome(
                 uiState = SetupUiState(),
                 unlockSecrets =
-                    UnlockSecrets(AuthMethod.VOLUME_DOWN, pinSaved = false, patternSaved = false),
+                    UnlockSecrets(AuthMethod.PIN, pinSaved = false, patternSaved = false),
                 currentTheme = AppTheme.DARK,
                 onLanguage = {},
                 onToggleTheme = {},

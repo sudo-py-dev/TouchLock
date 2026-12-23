@@ -6,7 +6,6 @@ import com.touchlock.data.security.DeviceCredentialChecker
 import com.touchlock.domain.model.AuthMethod
 import com.touchlock.domain.model.UnlockChange
 import com.touchlock.domain.model.UnlockSecrets
-import com.touchlock.domain.usecase.ValidatePinUseCase
 import com.touchlock.presentation.recovery.RecoveryBroker
 import com.touchlock.presentation.setup.SetupViewModel
 import io.mockk.coEvery
@@ -40,9 +39,9 @@ class SetupViewModelMethodChangeTest {
     }
 
     @Test
-    fun selectingPatternFromVolumeOpensSetupWithoutWriting() =
+    fun selectingPatternWithoutASecretOpensSetupWithoutWriting() =
         runTest(dispatcher) {
-            val repository = repository(volume())
+            val repository = repository(noSecret())
             val viewModel = viewModel(repository)
             advanceUntilIdle()
 
@@ -60,11 +59,11 @@ class SetupViewModelMethodChangeTest {
     @Test
     fun cancellingSetupLeavesThePreviousMethod() =
         runTest(dispatcher) {
-            val repository = repository(volume())
+            val repository = repository(noSecret())
             val viewModel = viewModel(repository)
             advanceUntilIdle()
 
-            viewModel.requestSelect(AuthMethod.PIN)
+            viewModel.requestSelect(AuthMethod.PATTERN)
             viewModel.cancelChange()
             advanceUntilIdle()
 
@@ -74,9 +73,9 @@ class SetupViewModelMethodChangeTest {
         }
 
     @Test
-    fun selectingSavedPinFromVolumeDoesNotWriteBecauseRepairAlreadyUsesPin() =
+    fun selectingTheActivePinDoesNotWrite() =
         runTest(dispatcher) {
-            val repository = repository(volume().copy(pinSaved = true))
+            val repository = repository(noSecret().copy(pinSaved = true))
             val viewModel = viewModel(repository)
             advanceUntilIdle()
 
@@ -86,19 +85,6 @@ class SetupViewModelMethodChangeTest {
             assertEquals(UnlockChange.Idle, viewModel.changeSession.value)
             coVerify(exactly = 0) { repository.activate(any()) }
             coVerify(exactly = 0) { repository.saveSecret(any(), any(), any()) }
-        }
-
-    @Test
-    fun selectingVolumeDoesNotStartAChange() =
-        runTest(dispatcher) {
-            val repository =
-                repository(UnlockSecrets(AuthMethod.PIN, pinSaved = true, patternSaved = false))
-            val viewModel = viewModel(repository)
-            advanceUntilIdle()
-
-            viewModel.requestSelect(AuthMethod.VOLUME_DOWN)
-            assertEquals(UnlockChange.Idle, viewModel.changeSession.value)
-            coVerify(exactly = 0) { repository.activate(any()) }
         }
 
     @Test
@@ -128,7 +114,7 @@ class SetupViewModelMethodChangeTest {
     fun selectionBeforeSecretsLoadDoesNotWrite() =
         runTest(dispatcher) {
             val repository = mockk<PinRepository>(relaxed = true)
-            every { repository.unlockSecretsFlow } returns flowOf(volume())
+            every { repository.unlockSecretsFlow } returns flowOf(noSecret())
             every { repository.lockoutUntilFlow } returns flowOf(0L)
             every { repository.volumeShortcutFlow } returns flowOf(false)
             val viewModel = viewModel(repository)
@@ -141,13 +127,11 @@ class SetupViewModelMethodChangeTest {
             coVerify(exactly = 0) { repository.saveSecret(any(), any(), any()) }
         }
 
-    private fun volume() =
-        UnlockSecrets(AuthMethod.VOLUME_DOWN, pinSaved = false, patternSaved = false)
+    private fun noSecret() = UnlockSecrets(AuthMethod.PIN, pinSaved = false, patternSaved = false)
 
     private fun viewModel(repository: PinRepository) =
         SetupViewModel(
             repository,
-            mockk<ValidatePinUseCase>(relaxed = true),
             mockk<DeviceCredentialChecker>(relaxed = true),
             mockk<RecoveryBroker>(relaxed = true),
             mockk<Context>(relaxed = true),
@@ -158,7 +142,6 @@ class SetupViewModelMethodChangeTest {
         every { repository.unlockSecretsFlow } returns flowOf(secrets)
         every { repository.lockoutUntilFlow } returns flowOf(0L)
         every { repository.volumeShortcutFlow } returns flowOf(false)
-        coEvery { repository.repairIfUnusable() } returns Unit
         coEvery { repository.activate(any()) } returns Unit
         coEvery { repository.saveSecret(any(), any(), any()) } returns Unit
         return repository

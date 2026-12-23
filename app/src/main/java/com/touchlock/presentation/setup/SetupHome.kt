@@ -198,9 +198,7 @@ internal fun SetupHome(
                             enter = fadeIn(Motion.quick()),
                             exit = fadeOut(Motion.quick()),
                         ) {
-                            val secretSaved =
-                                unlockSecrets?.hasSecret(activeMethod ?: AuthMethod.VOLUME_DOWN) ==
-                                    true
+                            val secretSaved = secretReady
                             TouchTextButton(
                                 text =
                                     stringResource(

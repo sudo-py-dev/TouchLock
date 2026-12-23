@@ -16,9 +16,6 @@ interface PinDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(config: PinConfig)
 
-    @Query("UPDATE pin_config SET pinHash = :hash, isPinSet = 1 WHERE id = 1")
-    suspend fun updatePinHash(hash: String)
-
     @Query(
         "UPDATE pin_config SET pinHash = :hash, isPinSet = 1, failedAttempts = 0, lockoutUntilMs = 0, last_attempt_ms = 0 WHERE id = 1"
     )
@@ -50,7 +47,6 @@ interface PinDao {
         when (method) {
             AuthMethod.PIN -> writePinHash(hash)
             AuthMethod.PATTERN -> writePatternHash(hash)
-            AuthMethod.VOLUME_DOWN -> throw IllegalArgumentException("Volume is not a secret")
         }
         if (activate) {
             updateAuthMethod(method)

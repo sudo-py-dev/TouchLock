@@ -1,9 +1,11 @@
 package com.touchlock.presentation.setup
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
@@ -20,7 +22,6 @@ import com.touchlock.domain.model.UnlockRequest
 import com.touchlock.domain.model.UnlockSecrets
 import com.touchlock.domain.model.advanceUnlockChange
 import com.touchlock.domain.model.planUnlockChange
-import com.touchlock.domain.usecase.ValidatePinUseCase
 import com.touchlock.presentation.recovery.RecoveryBroker
 import com.touchlock.service.TouchLockAccessibilityService
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,8 +29,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -45,7 +46,6 @@ class SetupViewModel
 @Inject
 constructor(
     private val pinRepository: PinRepository,
-    private val validatePinUseCase: ValidatePinUseCase,
     private val deviceCredentials: DeviceCredentialChecker,
     private val recoveryBroker: RecoveryBroker,
     @ApplicationContext private val context: Context,
@@ -55,10 +55,8 @@ constructor(
     val uiState = _uiState.asStateFlow()
 
     /** Null until the database has emitted. Callers must not guess a method before that. */
-    val unlockSecrets: kotlinx.coroutines.flow.StateFlow<UnlockSecrets?> =
-        pinRepository.unlockSecretsFlow
-            .map { it.repaired() }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val unlockSecrets: StateFlow<UnlockSecrets?> =
+        pinRepository.unlockSecretsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _changeSession = MutableStateFlow<UnlockChange>(UnlockChange.Idle)
     val changeSession = _changeSession.asStateFlow()
@@ -78,10 +76,6 @@ constructor(
 
     private var savingSecret = false
     private var committing = false
-
-    init {
-        viewModelScope.launch { pinRepository.repairIfUnusable() }
-    }
 
     val appTheme =
         pinRepository.themeSelectionFlow.stateIn(
@@ -109,7 +103,7 @@ constructor(
         _deviceSecure.value = deviceCredentials.isDeviceSecure()
         _uiState.value =
             _uiState.value.copy(
-                isOverlayPermissionGranted = android.provider.Settings.canDrawOverlays(context),
+                isOverlayPermissionGranted = Settings.canDrawOverlays(context),
                 isAccessibilityEnabled = isAccessibilityServiceEnabled(context),
                 notificationsGranted = notificationsGranted(context),
             )
@@ -138,16 +132,16 @@ constructor(
         viewModelScope.launch { pinRepository.setVolumeShortcut(enabled) }
     }
 
-    private fun isAccessibilityServiceEnabled(context: android.content.Context): Boolean {
+    private fun isAccessibilityServiceEnabled(context: Context): Boolean {
         val expectedComponentName =
-            android.content.ComponentName(
+            ComponentName(
                 context,
                 TouchLockAccessibilityService::class.java,
             )
         val enabledServices =
-            android.provider.Settings.Secure.getString(
+            Settings.Secure.getString(
                 context.contentResolver,
-                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
             )
         return enabledServices?.contains(expectedComponentName.flattenToString()) == true
     }
@@ -241,7 +235,5 @@ constructor(
         }
     }
 
-    suspend fun validatePin(pin: String): PinValidationResult {
-        return validatePinUseCase(pin)
-    }
+    suspend fun validatePin(pin: String): PinValidationResult = pinRepository.validatePin(pin)
 }

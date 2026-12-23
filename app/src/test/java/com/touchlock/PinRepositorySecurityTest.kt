@@ -23,29 +23,28 @@ import org.junit.Test
 class PinRepositorySecurityTest {
 
     @Test
-    fun noUnlockWithoutASecretIncludingTheOldVolumeCode() = runTest {
+    fun noUnlockWithoutASecret() = runTest {
         val dao = FakePinDao()
         val repository = repository(dao)
         assertFalse(repository.validatePin("1234").isValid)
-        assertFalse(repository.validatePin("voldn").isValid)
         assertEquals(0, dao.row?.failedAttempts ?: 0)
 
-        dao.row = PinConfig(authMethod = AuthMethod.VOLUME_DOWN)
-        assertFalse(repository.validatePin("voldn").isValid)
+        dao.row = PinConfig()
+        assertFalse(repository.validatePin("1234").isValid)
         assertEquals(0, dao.row?.failedAttempts)
     }
 
     @Test
-    fun volumeCodeDoesNotUnlockWhenAPinExists() = runTest {
+    fun wrongPinCountsAndRightPinClearsTheCount() = runTest {
         val dao = FakePinDao()
         dao.row =
             PinConfig(
-                authMethod = AuthMethod.VOLUME_DOWN,
+                authMethod = AuthMethod.PIN,
                 pinHash = "h:1234",
                 isPinSet = true,
             )
         val repository = repository(dao)
-        val wrong = repository.validatePin("voldn")
+        val wrong = repository.validatePin("0000")
         assertFalse(wrong.isValid)
         assertEquals(1, dao.row?.failedAttempts)
         val right = repository.validatePin("1234")
@@ -59,7 +58,6 @@ class PinRepositorySecurityTest {
         val credentials = FakeCredentials(secure = false)
         val repository = repository(dao, credentials)
         dao.row = PinConfig(pinHash = "h:1234", isPinSet = true, authMethod = AuthMethod.PIN)
-        assertFalse(repository.recoveryOffered(0L))
         assertFalse(repository.confirmDeviceRecovery().isValid)
 
         credentials.secure = true
@@ -68,7 +66,6 @@ class PinRepositorySecurityTest {
         dao.row = dao.row?.copy(lockoutUntilMs = 5_000L)
         val clock = MutableClock(1_000L)
         val locked = repository(dao, credentials, clock = clock)
-        assertFalse(locked.recoveryOffered(5_000L))
         val refused = locked.confirmDeviceRecovery()
         assertFalse(refused.isValid)
         assertEquals(5_000L, refused.cooldownUntilMs)
@@ -268,10 +265,6 @@ private class FakePinDao : PinDao {
         upserts += 1
         row = config
         observed.value = config
-    }
-
-    override suspend fun updatePinHash(hash: String) {
-        row = row?.copy(pinHash = hash, isPinSet = true)
     }
 
     override suspend fun writePinHash(hash: String) {

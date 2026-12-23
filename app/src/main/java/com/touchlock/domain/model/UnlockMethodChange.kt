@@ -1,13 +1,11 @@
 package com.touchlock.domain.model
 
 /**
- * Persisted unlock capability. A secret method is usable only when its own secret is saved. Volume
- * is not a lock. [repaired] is what the UI and the overlay must follow so a half-finished change
- * can never become the live lock.
+ * Which secrets are saved and which one is active. A method is usable only when its own secret is
+ * saved, so an unfinished setup can never become the live lock.
  *
- * The in-memory change session is not persisted. Process death mid-setup drops the session and
- * leaves the previous method in the database. The running overlay reads the same persisted
- * snapshot, so it keeps the old method until a commit lands.
+ * A method change in progress lives only in memory. If the app stops mid-setup, the database and
+ * the running overlay keep the previous method.
  */
 data class UnlockSecrets(
     val active: AuthMethod,
@@ -18,26 +16,12 @@ data class UnlockSecrets(
         when (method) {
             AuthMethod.PIN -> pinSaved
             AuthMethod.PATTERN -> patternSaved
-            AuthMethod.VOLUME_DOWN -> false
         }
 
-    /** Volume is never a lock by itself. A PIN or pattern must already be saved. */
+    /** The lock can turn on only when this is true. */
     fun isUsable(): Boolean = hasSecret(active)
 
     fun hasAnySecret(): Boolean = pinSaved || patternSaved
-
-    /**
-     * A method with no saved secret falls back to a method that has one. It never falls back to
-     * volume, which has no secret.
-     */
-    fun repaired(): UnlockSecrets {
-        if (hasSecret(active)) return this
-        return when {
-            pinSaved -> copy(active = AuthMethod.PIN)
-            patternSaved -> copy(active = AuthMethod.PATTERN)
-            else -> copy(active = AuthMethod.PIN)
-        }
-    }
 }
 
 sealed interface UnlockRequest {
@@ -57,13 +41,11 @@ sealed interface UnlockChange {
     data class Commit(val method: AuthMethod) : UnlockChange
 }
 
-fun planUnlockChange(state: UnlockSecrets, request: UnlockRequest): UnlockChange {
-    val current = state.repaired()
-    return when (request) {
-        UnlockRequest.ReplaceSecret -> replaceSecret(current)
-        is UnlockRequest.Select -> selectMethod(current, request.method)
+fun planUnlockChange(state: UnlockSecrets, request: UnlockRequest): UnlockChange =
+    when (request) {
+        UnlockRequest.ReplaceSecret -> replaceSecret(state)
+        is UnlockRequest.Select -> selectMethod(state, request.method)
     }
-}
 
 /** Verification succeeded. Setup and commit stay put until the caller finishes them. */
 fun advanceUnlockChange(session: UnlockChange): UnlockChange =
@@ -83,18 +65,10 @@ private fun replaceSecret(current: UnlockSecrets): UnlockChange {
 }
 
 private fun selectMethod(current: UnlockSecrets, target: AuthMethod): UnlockChange {
-    if (target == AuthMethod.VOLUME_DOWN) return UnlockChange.Idle
     if (target == current.active) return UnlockChange.Idle
     val next =
-        when (target) {
-            AuthMethod.VOLUME_DOWN -> UnlockChange.Idle
-            AuthMethod.PIN ->
-                if (current.pinSaved) UnlockChange.Commit(target)
-                else UnlockChange.Setup(target, activate = true)
-            AuthMethod.PATTERN ->
-                if (current.patternSaved) UnlockChange.Commit(target)
-                else UnlockChange.Setup(target, activate = true)
-        }
+        if (current.hasSecret(target)) UnlockChange.Commit(target)
+        else UnlockChange.Setup(target, activate = true)
     return if (current.hasSecret(current.active)) {
         UnlockChange.Verify(current.active, next)
     } else {

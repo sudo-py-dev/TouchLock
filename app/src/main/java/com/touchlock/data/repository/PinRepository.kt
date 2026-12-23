@@ -13,6 +13,7 @@ import com.touchlock.domain.model.SecretRules
 import com.touchlock.domain.model.UnlockSecrets
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,17 +42,12 @@ constructor(
     private val shieldMemory = MutableStateFlow(false)
     val isShieldActiveFlow: StateFlow<Boolean> = shieldMemory
 
-    val unlockSecretsFlow: Flow<UnlockSecrets> =
-        pinDao.observeConfig().map { it.toSecrets().repaired() }
-
-    val isPinSetFlow: Flow<Boolean> = pinDao.observeConfig().map { it?.isPinSet == true }
+    val unlockSecretsFlow: Flow<UnlockSecrets> = pinDao.observeConfig().map { it.toSecrets() }
 
     val lockoutUntilFlow: Flow<Long> = pinDao.observeConfig().map { it?.lockoutUntilMs ?: 0L }
 
     val volumeShortcutFlow: Flow<Boolean> =
         pinDao.observeConfig().map { it?.volumeShortcut == true }
-
-    val authMethodFlow: Flow<AuthMethod> = unlockSecretsFlow.map { it.active }
 
     val themeSelectionFlow: Flow<AppTheme> =
         pinDao.observeConfig().map { it?.appTheme ?: AppTheme.SYSTEM }
@@ -60,15 +56,6 @@ constructor(
         pinDao.observeConfig().map {
             it?.appLanguage ?: AppLanguage.SYSTEM
         }
-
-    /**
-     * Forgot-code is offered only when the phone has its own screen lock and we are not locked out.
-     */
-    fun recoveryOffered(lockoutUntilMs: Long, nowMs: Long = clock.nowMs()): Boolean =
-        deviceCredentials.isDeviceSecure() && lockoutUntilMs <= nowMs
-
-    suspend fun isPinSet(): Boolean =
-        withContext(Dispatchers.IO) { pinDao.getConfig()?.isPinSet == true }
 
     suspend fun isShieldPersisted(): Boolean =
         withContext(Dispatchers.IO) { pinDao.getConfig()?.shieldActive == true }
@@ -90,7 +77,7 @@ constructor(
      */
     suspend fun engagePersistedShield(): Boolean =
         withContext(Dispatchers.IO) {
-            val existing = pinDao.getConfig()?.toSecrets()?.repaired() ?: return@withContext false
+            val existing = pinDao.getConfig()?.toSecrets() ?: return@withContext false
             if (!existing.isUsable()) return@withContext false
             pinDao.updateShieldActive(true)
             shieldMemory.value = true
@@ -121,18 +108,14 @@ constructor(
     suspend fun saveSecret(method: AuthMethod, rawSecret: String, activate: Boolean) =
         authMutex.withLock {
             withContext(Dispatchers.IO) {
-                require(method == AuthMethod.PIN || method == AuthMethod.PATTERN) {
-                    "Volume has no secret"
-                }
                 require(acceptableSecret(method, rawSecret)) { "Secret does not match the method" }
                 pinDao.saveSecretHash(method, hasher.hash(rawSecret), activate)
             }
         }
 
-    /** Switches to a secret method that is already saved. Volume cannot be the lock. */
+    /** Switches to a method whose secret is already saved. */
     suspend fun activate(method: AuthMethod) =
         withContext(Dispatchers.IO) {
-            if (method == AuthMethod.VOLUME_DOWN) return@withContext
             val existing = pinDao.getConfig() ?: return@withContext
             if (!existing.toSecrets().hasSecret(method)) return@withContext
             if (existing.authMethod != method) {
@@ -146,20 +129,6 @@ constructor(
             val existing = pinDao.getConfig() ?: return@withContext
             val allowed = existing.toSecrets().hasAnySecret()
             pinDao.updateVolumeShortcut(enabled && allowed)
-        }
-
-    /** Rewrites a stored method that has no secret so restart cannot lock with it. */
-    suspend fun repairIfUnusable() =
-        withContext(Dispatchers.IO) {
-            val existing = pinDao.getConfig() ?: return@withContext
-            val secrets = existing.toSecrets()
-            val repaired = secrets.repaired()
-            if (repaired.active != existing.authMethod) {
-                pinDao.updateAuthMethod(repaired.active)
-            }
-            if (existing.volumeShortcut && !secrets.hasAnySecret()) {
-                pinDao.updateVolumeShortcut(false)
-            }
         }
 
     suspend fun validatePin(rawPin: String): PinValidationResult = authMutex.withLock {
@@ -191,7 +160,7 @@ constructor(
             val config =
                 try {
                     pinDao.getConfig()
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
                     return@withContext deviceCredentialEscape()
@@ -211,11 +180,6 @@ constructor(
             )
         }
     }
-
-    suspend fun getAuthMethod(): AuthMethod =
-        withContext(Dispatchers.IO) {
-            pinDao.getConfig()?.toSecrets()?.repaired()?.active ?: AuthMethod.PIN
-        }
 
     suspend fun setThemeSelection(theme: AppTheme) =
         withContext(Dispatchers.IO) {
@@ -243,12 +207,13 @@ constructor(
         if (lockoutStillHeld(now, config.lockoutUntilMs, config.lastAttemptMs)) {
             return heldLockout(config.lockoutUntilMs, config.lastAttemptMs)
         }
-        val method = config.toSecrets().repaired().active
-        val saved =
-            method == AuthMethod.PIN && config.isPinSet ||
-                method == AuthMethod.PATTERN && config.isPatternSet
-        if (!saved) return refused()
-        val storedHash = if (method == AuthMethod.PIN) config.pinHash else config.patternHash
+        val secrets = config.toSecrets()
+        if (!secrets.isUsable()) return refused()
+        val storedHash =
+            when (secrets.active) {
+                AuthMethod.PIN -> config.pinHash
+                AuthMethod.PATTERN -> config.patternHash
+            }
         if (hasher.matches(rawPin, storedHash)) {
             pinDao.clearLockout()
             return PinValidationResult(
@@ -322,7 +287,6 @@ private fun acceptableSecret(method: AuthMethod, raw: String): Boolean =
     when (method) {
         AuthMethod.PIN -> raw.length in SecretRules.pinLength && raw.all { it.isDigit() }
         AuthMethod.PATTERN -> raw.length in SecretRules.patternLength && raw.all { it in '0'..'8' }
-        AuthMethod.VOLUME_DOWN -> false
     }
 
 private fun PinConfig?.toSecrets(): UnlockSecrets =

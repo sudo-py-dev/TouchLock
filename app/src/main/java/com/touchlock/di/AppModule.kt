@@ -30,8 +30,6 @@ object AppModule {
                 AppDatabase::class.java,
                 AppDatabase.DATABASE_NAME,
             )
-            .addMigrations(*AppDatabase.migrations)
-            .fallbackToDestructiveMigrationOnDowngrade()
             .build()
 
     @Provides fun providePinDao(db: AppDatabase): PinDao = db.pinDao()

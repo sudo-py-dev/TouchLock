@@ -51,7 +51,7 @@ internal class OverlayWindow(
         }
     }
 
-    /** Full screen while the shield or code screen is up. Otherwise it wraps the button. */
+    /** Full screen while the shield or PIN screen is up. Otherwise it wraps the button. */
     fun update() {
         content?.let { view ->
             val params = view.layoutParams as WindowManager.LayoutParams
@@ -64,7 +64,7 @@ internal class OverlayWindow(
                 params.flags = params.flags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
 
                 params.alpha = 1f
-                // Focus only while the code screen is up, or when volume is an opted-in opener.
+                // Focus only while the PIN screen is up, or when volume is an opted-in opener.
                 val needsFocus =
                     isShowingPinDialog || (isShieldActive && state.volumeShortcut.value)
 
@@ -97,7 +97,7 @@ internal class OverlayWindow(
     }
 
     /** Hides the window behind the system credential screen. [update] restores it. */
-    fun shrinkForRecovery() {
+    fun shrinkForPhoneUnlock() {
         content?.let { view ->
             val params = view.layoutParams as WindowManager.LayoutParams
             params.alpha = 0f

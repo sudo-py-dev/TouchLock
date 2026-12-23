@@ -23,7 +23,7 @@ class ShadeGuardTest {
     }
 
     @Test
-    fun recoveryAndVolumePanelProduceNoAccessibilityAction() {
+    fun phoneUnlockAndVolumePanelProduceNoAccessibilityAction() {
         assertEquals(ShadeAction.NONE, shadeAction(31, SYSTEM_UI, "NotificationShade", true))
         assertEquals(ShadeAction.NONE, shadeAction(26, SYSTEM_UI, "StatusBar", true))
         assertEquals(

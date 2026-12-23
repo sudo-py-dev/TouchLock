@@ -43,8 +43,6 @@ internal object IconSize {
 internal object LayoutSize {
     val settingsMaxWidth = 600.dp
     val dialogMaxWidth = 400.dp
-    val patternSetupSize = 280.dp
-    val patternUnlockSize = 260.dp
     val numpadMaxWidth = 252.dp
     val primaryActionMinHeight = 56.dp
     val minTouch = 48.dp
@@ -75,7 +73,7 @@ internal object Blur {
     val radius = 24.dp
 }
 
-/** Opacities for glass, scrims, and pattern strokes. */
+/** Opacities for glass and scrims. */
 internal object Alpha {
     const val none = 0f
     const val opaque = 1f
@@ -87,8 +85,6 @@ internal object Alpha {
     const val scrimLight = 0.38f
     const val shadow = 0.28f
     const val shadowLight = 0.08f
-    const val patternTrail = 0.50f
-    const val patternRing = 0.45f
 }
 
 /** Durations are milliseconds. Easing curves are the shared motion language. */
@@ -97,7 +93,6 @@ internal object Motion {
     const val medium = 240
     const val stagger = 45
     const val shake = 420
-    const val feedbackHold = 1400
     const val tick = 1000
     const val focusDelay = 48
     const val pressedScale = 0.98f
@@ -116,22 +111,6 @@ internal object Motion {
     fun <T> gentle(): FiniteAnimationSpec<T> = tween(durationMillis = medium, easing = decelerate)
 
     fun <T> exit(): FiniteAnimationSpec<T> = tween(durationMillis = fast, easing = accelerate)
-}
-
-/** Pattern-lock geometry, in dp so it stays consistent across densities. */
-internal object PatternMetric {
-    val stroke = 5.dp
-    val dot = 7.dp
-    val dotSelected = 11.dp
-    val ring = 20.dp
-    val ringStroke = 2.dp
-    val hit = 28.dp
-    val centerEpsilon = 2.dp
-    const val grid = 3
-    const val hitCellFraction = 0.42f
-    const val dotCellFraction = 0.16f
-    const val selectedCellFraction = 0.22f
-    const val ringCellFraction = 0.34f
 }
 
 /** Fill the available width on phones; don't stretch settings across a tablet. */

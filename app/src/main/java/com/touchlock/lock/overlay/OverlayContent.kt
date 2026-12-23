@@ -9,71 +9,51 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalView
 import com.touchlock.model.PinValidationResult
 import com.touchlock.ui.theme.TouchLockTheme
-import com.touchlock.unlock.UnlockDialog
-import kotlinx.coroutines.flow.Flow
+import com.touchlock.unlock.pin.PinUnlockDialog
 import kotlinx.coroutines.flow.StateFlow
 
-/** Everything the overlay window draws: the lock button, the shield, and the code screen. */
+/** Everything the overlay window draws: the lock button, the shield, and the PIN screen. */
 @Composable
 internal fun OverlayContent(
     state: OverlayState,
     setupVisible: StateFlow<Boolean>,
-    lockoutUntil: Flow<Long>,
-    isDeviceSecure: () -> Boolean,
-    onOpenDialog: () -> Unit,
+    onUnlock: () -> Unit,
     onCloseDialog: () -> Unit,
     onEngage: () -> Unit,
     onDisarm: () -> Unit,
-    onRecover: () -> Unit,
     onValidatePin: suspend (String) -> PinValidationResult,
 ) {
     val shieldActive by state.shieldActive.collectAsState()
     val showingDialog by state.dialogOpen.collectAsState()
-    val secrets by state.unlockSecrets.collectAsState()
     val shortcut by state.volumeShortcut.collectAsState()
-    val unreadable by state.databaseUnreadable.collectAsState()
-    val recoveryInProgress by state.recoveryBusy.collectAsState()
-    val lockedUntil by lockoutUntil.collectAsState(initial = 0L)
-    val recoveryAvailable =
-        isDeviceSecure() && (unreadable || lockedUntil <= System.currentTimeMillis())
 
-    OverlayKeys(state, shieldActive, showingDialog, shortcut, onOpenDialog)
+    OverlayKeys(state, shieldActive, showingDialog, shortcut, onUnlock)
 
     TouchLockTheme {
         val isSetupVisible by setupVisible.collectAsState()
         if (showingDialog) {
-            UnlockDialog(
-                authMethod = secrets.active,
-                recoveryAvailable = recoveryAvailable,
-                recoveryEnabled = !recoveryInProgress,
+            PinUnlockDialog(
                 onUnlockSuccess = onDisarm,
                 onCancel = onCloseDialog,
-                onRecover = onRecover,
                 onValidatePin = onValidatePin,
             )
         } else if (!isSetupVisible || shieldActive) {
             InvisibleOverlay(
                 isShieldActive = shieldActive,
-                onToggleShield = {
-                    if (shieldActive) {
-                        onOpenDialog()
-                    } else if (state.unlockSecrets.value.isUsable()) {
-                        onEngage()
-                    }
-                },
+                onToggleShield = { if (shieldActive) onUnlock() else onEngage() },
             )
         }
     }
 }
 
-/** Takes focus when keys matter, and lets volume down open the code screen if opted in. */
+/** Takes focus when keys matter, and lets volume down open the unlock screen if opted in. */
 @Composable
 private fun OverlayKeys(
     state: OverlayState,
     shieldActive: Boolean,
     showingDialog: Boolean,
     shortcut: Boolean,
-    onOpenDialog: () -> Unit,
+    onUnlock: () -> Unit,
 ) {
     val view = LocalView.current
     LaunchedEffect(shieldActive, showingDialog, shortcut) {
@@ -88,7 +68,7 @@ private fun OverlayKeys(
                     keyCode == KeyEvent.KEYCODE_VOLUME_DOWN &&
                     event.action == KeyEvent.ACTION_DOWN
             if (volumeDown && state.shieldActive.value && !state.dialogOpen.value) {
-                onOpenDialog()
+                onUnlock()
                 true
             } else {
                 false

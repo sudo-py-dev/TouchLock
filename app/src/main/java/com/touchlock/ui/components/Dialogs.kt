@@ -152,7 +152,7 @@ internal fun DialogPanel(
     }
 }
 
-/** Error line shown under a PIN or pattern entry. */
+/** Error line shown under a PIN entry. */
 @Composable
 internal fun DialogError(text: String) {
     Text(

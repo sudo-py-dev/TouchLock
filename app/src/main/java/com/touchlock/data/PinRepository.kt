@@ -2,13 +2,12 @@ package com.touchlock.data
 
 import com.touchlock.model.AppLanguage
 import com.touchlock.model.AppTheme
-import com.touchlock.model.AuthMethod
+import com.touchlock.model.PinRules
 import com.touchlock.model.PinValidationResult
-import com.touchlock.model.SecretRules
-import com.touchlock.model.UnlockSecrets
+import com.touchlock.model.UnlockMethod
+import com.touchlock.model.unlockMethod
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,8 +18,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Parent secrets live only as BCrypt hashes in Room. One mutex wraps each check so a slow hash
- * cannot be outrun, and failed attempts are incremented in SQL rather than read-modify-write.
+ * Settings, the lock flag, and the fallback PIN. The PIN lives only as a BCrypt hash. One mutex
+ * wraps each check so a slow hash cannot be outrun, and failed attempts are incremented in SQL
+ * rather than read-modify-write.
  */
 @Singleton
 class PinRepository
@@ -37,9 +37,7 @@ constructor(
     private val shieldMemory = MutableStateFlow(false)
     val isShieldActiveFlow: StateFlow<Boolean> = shieldMemory
 
-    val unlockSecretsFlow: Flow<UnlockSecrets> = pinDao.observeConfig().map { it.toSecrets() }
-
-    val lockoutUntilFlow: Flow<Long> = pinDao.observeConfig().map { it?.lockoutUntilMs ?: 0L }
+    val pinSavedFlow: Flow<Boolean> = pinDao.observeConfig().map { it?.hasPin == true }
 
     val volumeShortcutFlow: Flow<Boolean> =
         pinDao.observeConfig().map { it?.volumeShortcut == true }
@@ -66,16 +64,13 @@ constructor(
             shieldMemory.value = active
         }
 
-    /**
-     * Turns the persisted shield on only when a PIN or pattern is already saved. Returns false
-     * without writing when there is nothing to unlock with.
-     */
+    /** Turns the lock on only when there is a way to open it again. Otherwise writes nothing. */
     suspend fun engagePersistedShield(): Boolean =
         withContext(Dispatchers.IO) {
-            val existing = pinDao.getConfig()?.toSecrets() ?: return@withContext false
-            if (!existing.isUsable()) return@withContext false
-            pinDao.updateShieldActive(true)
-            shieldMemory.value = true
+            val pinSaved = pinDao.getConfig()?.hasPin == true
+            val method = unlockMethod(deviceCredentials.isDeviceSecure(), pinSaved)
+            if (method == UnlockMethod.NONE) return@withContext false
+            setShieldPersisted(true)
             true
         }
 
@@ -96,34 +91,19 @@ constructor(
         shieldMemory.value = true
     }
 
-    /**
-     * Saves a PIN or pattern and, when [activate] is true, makes that method current in the same
-     * transaction. Cancelling setup never calls this, so the previous method stays active.
-     */
-    suspend fun saveSecret(method: AuthMethod, rawSecret: String, activate: Boolean) =
-        authMutex.withLock {
-            withContext(Dispatchers.IO) {
-                require(acceptableSecret(method, rawSecret)) { "Secret does not match the method" }
-                pinDao.saveSecretHash(method, hasher.hash(rawSecret), activate)
-            }
-        }
-
-    /** Switches to a method whose secret is already saved. */
-    suspend fun activate(method: AuthMethod) =
+    suspend fun savePin(rawPin: String) = authMutex.withLock {
         withContext(Dispatchers.IO) {
-            val existing = pinDao.getConfig() ?: return@withContext
-            if (!existing.toSecrets().hasSecret(method)) return@withContext
-            if (existing.authMethod != method) {
-                pinDao.updateAuthMethod(method)
+            require(rawPin.length in PinRules.length && rawPin.all { it.isDigit() }) {
+                "PIN does not match the rules"
             }
+            pinDao.savePinHash(hasher.hash(rawPin))
         }
+    }
 
-    /** Volume down may open the code screen only after a PIN or pattern exists. */
     suspend fun setVolumeShortcut(enabled: Boolean) =
         withContext(Dispatchers.IO) {
-            val existing = pinDao.getConfig() ?: return@withContext
-            val allowed = existing.toSecrets().hasAnySecret()
-            pinDao.updateVolumeShortcut(enabled && allowed)
+            ensureRow()
+            pinDao.updateVolumeShortcut(enabled)
         }
 
     suspend fun validatePin(rawPin: String): PinValidationResult = authMutex.withLock {
@@ -139,40 +119,6 @@ constructor(
                             )
                         }
                 }
-        }
-    }
-
-    /**
-     * Device-credential recovery. Refuses when the phone has no screen lock, when no TouchLock
-     * secret exists, or while the same lockout as a wrong PIN is active. If the database cannot be
-     * read and the phone has a screen lock, this is the escape from the fail-closed shield.
-     */
-    suspend fun confirmDeviceRecovery(): PinValidationResult = authMutex.withLock {
-        withContext(Dispatchers.IO) {
-            if (!deviceCredentials.isDeviceSecure()) {
-                return@withContext refused()
-            }
-            val config =
-                try {
-                    pinDao.getConfig()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    return@withContext deviceCredentialEscape()
-                } ?: return@withContext refused()
-            val now = clock.nowMs()
-            if (lockoutStillHeld(now, config.lockoutUntilMs, config.lastAttemptMs)) {
-                return@withContext heldLockout(config.lockoutUntilMs, config.lastAttemptMs)
-            }
-            if (!config.toSecrets().hasAnySecret()) {
-                return@withContext refused()
-            }
-            pinDao.clearLockout()
-            PinValidationResult(
-                isValid = true,
-                attemptsRemaining = MAX_ATTEMPTS,
-                cooldownUntilMs = null,
-            )
         }
     }
 
@@ -194,14 +140,8 @@ constructor(
         if (lockoutStillHeld(now, config.lockoutUntilMs, config.lastAttemptMs)) {
             return heldLockout(config.lockoutUntilMs, config.lastAttemptMs)
         }
-        val secrets = config.toSecrets()
-        if (!secrets.isUsable()) return refused()
-        val storedHash =
-            when (secrets.active) {
-                AuthMethod.PIN -> config.pinHash
-                AuthMethod.PATTERN -> config.patternHash
-            }
-        if (hasher.matches(rawPin, storedHash)) {
+        if (!config.hasPin) return refused()
+        if (hasher.matches(rawPin, config.pinHash)) {
             pinDao.clearLockout()
             return PinValidationResult(
                 isValid = true,
@@ -234,13 +174,6 @@ constructor(
 
     private suspend fun ensureRow() = pinDao.insertIfMissing(PinConfig())
 
-    private fun deviceCredentialEscape(): PinValidationResult =
-        PinValidationResult(
-            isValid = true,
-            attemptsRemaining = MAX_ATTEMPTS,
-            cooldownUntilMs = null,
-        )
-
     private fun refused(): PinValidationResult =
         PinValidationResult(
             isValid = false,
@@ -265,20 +198,3 @@ private fun heldLockout(lockoutUntilMs: Long, lastAttemptMs: Long): PinValidatio
         attemptsRemaining = 0,
         cooldownUntilMs = maxOf(lockoutUntilMs, lastAttemptMs),
     )
-
-private fun acceptableSecret(method: AuthMethod, raw: String): Boolean =
-    when (method) {
-        AuthMethod.PIN -> raw.length in SecretRules.pinLength && raw.all { it.isDigit() }
-        AuthMethod.PATTERN -> raw.length in SecretRules.patternLength && raw.all { it in '0'..'8' }
-    }
-
-private fun PinConfig?.toSecrets(): UnlockSecrets =
-    if (this == null) {
-        UnlockSecrets(AuthMethod.PIN, pinSaved = false, patternSaved = false)
-    } else {
-        UnlockSecrets(
-            active = authMethod,
-            pinSaved = isPinSet && pinHash.isNotBlank(),
-            patternSaved = isPatternSet && patternHash.isNotBlank(),
-        )
-    }

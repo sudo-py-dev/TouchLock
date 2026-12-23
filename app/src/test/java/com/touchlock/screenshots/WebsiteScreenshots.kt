@@ -1,23 +1,7 @@
 package com.touchlock.screenshots
 
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziComposeOptions
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -26,29 +10,13 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.inspectionMode
 import com.github.takahirom.roborazzi.locale
 import com.github.takahirom.roborazzi.uiMode
-import com.touchlock.R
 import com.touchlock.model.AppTheme
-import com.touchlock.model.AuthMethod
 import com.touchlock.model.PinValidationResult
-import com.touchlock.model.UnlockSecrets
-import com.touchlock.setup.AuthChip
-import com.touchlock.setup.SetupContentColumn
+import com.touchlock.model.UnlockMethod
 import com.touchlock.setup.SetupHome
 import com.touchlock.setup.SetupUiState
-import com.touchlock.ui.components.ButtonTone
-import com.touchlock.ui.components.GlassBottomBar
-import com.touchlock.ui.components.GlassCard
-import com.touchlock.ui.components.GlassScaffold
-import com.touchlock.ui.components.SectionHeader
-import com.touchlock.ui.components.TouchButton
-import com.touchlock.ui.components.TouchTextButton
-import com.touchlock.ui.icons.TouchLockIcons
-import com.touchlock.ui.theme.LayoutFraction
-import com.touchlock.ui.theme.LocalTextColors
-import com.touchlock.ui.theme.Spacing
 import com.touchlock.ui.theme.TouchLockTheme
-import com.touchlock.ui.theme.settingsWidth
-import com.touchlock.unlock.UnlockDialog
+import com.touchlock.unlock.pin.PinUnlockDialog
 import java.io.File
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,15 +34,14 @@ class WebsiteScreenshots {
         capture("touchlock-screenshot-home.png") {
             SetupHome(
                 uiState = readyState,
-                unlockSecrets = pinReady,
+                unlockMethod = UnlockMethod.PHONE_LOCK,
                 currentTheme = AppTheme.DARK,
                 onLanguage = {},
                 onToggleTheme = {},
                 onAbout = {},
                 onFixOverlay = {},
                 onFixAccessibility = {},
-                onEditCode = {},
-                onSelectMethod = {},
+                onEditPin = {},
                 onPrimary = {},
             )
         }
@@ -85,43 +52,23 @@ class WebsiteScreenshots {
         capture("touchlock-screenshot-permissions.png") {
             SetupHome(
                 uiState = SetupUiState(),
-                unlockSecrets =
-                    UnlockSecrets(AuthMethod.PIN, pinSaved = false, patternSaved = false),
+                unlockMethod = UnlockMethod.NONE,
                 currentTheme = AppTheme.DARK,
                 onLanguage = {},
                 onToggleTheme = {},
                 onAbout = {},
                 onFixOverlay = {},
                 onFixAccessibility = {},
-                onEditCode = {},
-                onSelectMethod = {},
+                onEditPin = {},
                 onPrimary = {},
             )
         }
     }
 
     @Test
-    fun unlockMethod() {
-        capture("touchlock-screenshot-unlock-method.png") { UnlockMethodScreen() }
-    }
-
-    @Test
     fun pinDialog() {
         capture("touchlock-screenshot-unlock-pin.png") {
-            UnlockDialog(
-                authMethod = AuthMethod.PIN,
-                onUnlockSuccess = {},
-                onCancel = {},
-                onValidatePin = { invalid },
-            )
-        }
-    }
-
-    @Test
-    fun patternDialog() {
-        capture("touchlock-screenshot-unlock-pattern.png") {
-            UnlockDialog(
-                authMethod = AuthMethod.PATTERN,
+            PinUnlockDialog(
                 onUnlockSuccess = {},
                 onCancel = {},
                 onValidatePin = { invalid },
@@ -154,73 +101,7 @@ class WebsiteScreenshots {
                 isAccessibilityEnabled = true,
                 isOverlayActive = false,
             )
-        val pinReady = UnlockSecrets(AuthMethod.PIN, pinSaved = true, patternSaved = false)
         val invalid =
             PinValidationResult(isValid = false, attemptsRemaining = 5, cooldownUntilMs = null)
-    }
-}
-
-@Composable
-private fun UnlockMethodScreen() {
-    GlassScaffold(
-        title = stringResource(R.string.app_name),
-        bottomBar = {
-            GlassBottomBar {
-                TouchButton(
-                    text = stringResource(R.string.lock_my_phone),
-                    icon = Icons.Default.Lock,
-                    onClick = {},
-                    enabled = true,
-                    prominent = true,
-                    tone = ButtonTone.Primary,
-                    modifier = Modifier.settingsWidth().padding(Spacing.screen),
-                )
-            }
-        },
-    ) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            SetupContentColumn {
-                SectionHeader(stringResource(R.string.unlock_method))
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.preferred_method),
-                            modifier = Modifier.weight(LayoutFraction.fill),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = LocalTextColors.current.primary,
-                        )
-                        TouchTextButton(
-                            text = stringResource(R.string.change_code),
-                            onClick = {},
-                            accent = true,
-                        )
-                    }
-                    Column(
-                        Modifier.fillMaxWidth().selectableGroup(),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.small),
-                    ) {
-                        AuthChip(
-                            isSelected = true,
-                            icon = TouchLockIcons.Numbers,
-                            label = stringResource(R.string.method_pin),
-                            subLabel = stringResource(R.string.method_pin_sub),
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {},
-                        )
-                        AuthChip(
-                            isSelected = false,
-                            icon = TouchLockIcons.Gesture,
-                            label = stringResource(R.string.method_pattern),
-                            subLabel = stringResource(R.string.method_pattern_sub),
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {},
-                        )
-                    }
-                }
-            }
-        }
     }
 }

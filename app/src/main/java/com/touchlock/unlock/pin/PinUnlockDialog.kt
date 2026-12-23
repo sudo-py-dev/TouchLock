@@ -1,4 +1,4 @@
-package com.touchlock.unlock
+package com.touchlock.unlock.pin
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
@@ -7,9 +7,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -31,9 +29,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import com.touchlock.R
-import com.touchlock.model.AuthMethod
+import com.touchlock.model.PinRules
 import com.touchlock.model.PinValidationResult
-import com.touchlock.model.SecretRules
 import com.touchlock.ui.components.DialogActions
 import com.touchlock.ui.components.DialogHeading
 import com.touchlock.ui.components.DialogPanel
@@ -50,13 +47,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun UnlockDialog(
-    authMethod: AuthMethod = AuthMethod.PIN,
-    recoveryAvailable: Boolean = false,
-    recoveryEnabled: Boolean = true,
+fun PinUnlockDialog(
     onUnlockSuccess: () -> Unit,
     onCancel: () -> Unit,
-    onRecover: () -> Unit = {},
     onValidatePin: suspend (String) -> PinValidationResult,
 ) {
     var enteredPin by remember { mutableStateOf("") }
@@ -83,12 +76,12 @@ fun UnlockDialog(
         runCatching { focusRequester.requestFocus() }
     }
 
-    fun apply(result: PinValidationResult, clearEntry: Boolean) {
+    fun apply(result: PinValidationResult) {
         if (result.isValid) {
             onUnlockSuccess()
         } else {
             isError = true
-            if (clearEntry) enteredPin = ""
+            enteredPin = ""
             result.cooldownUntilMs?.let { deadline ->
                 lockoutUntil = deadline
                 now = System.currentTimeMillis()
@@ -96,12 +89,12 @@ fun UnlockDialog(
         }
     }
 
-    fun submit(secret: String, clearEntry: Boolean) {
+    fun submit(pin: String) {
         if (verifying || locked) return
         verifying = true
         scope.launch {
             val result = runCatching {
-                onValidatePin(secret)
+                onValidatePin(pin)
             }
                 .getOrElse {
                     PinValidationResult(
@@ -111,7 +104,7 @@ fun UnlockDialog(
                     )
                 }
             verifying = false
-            apply(result, clearEntry)
+            apply(result)
         }
     }
 
@@ -125,19 +118,9 @@ fun UnlockDialog(
         )
         DialogPanel(Modifier.align(Alignment.Center).offset { shake }) {
             DialogHeading(
-                title =
-                    stringResource(
-                        when (authMethod) {
-                            AuthMethod.PATTERN -> R.string.unlock_pattern_title
-                            AuthMethod.PIN -> R.string.parent_pin_title
-                        }
-                    ),
+                title = stringResource(R.string.parent_pin_title),
                 detail = stringResource(R.string.auth_required),
-                icon =
-                    when (authMethod) {
-                        AuthMethod.PATTERN -> TouchLockIcons.Gesture
-                        AuthMethod.PIN -> TouchLockIcons.Numbers
-                    },
+                icon = TouchLockIcons.Numbers,
             )
             if (locked) {
                 val seconds = (remaining / Motion.tick) % 60
@@ -152,52 +135,29 @@ fun UnlockDialog(
                     content = LocalTextColors.current.error,
                 )
             }
-            when (authMethod) {
-                AuthMethod.PATTERN ->
-                    PatternLock(
-                        modifier =
-                            Modifier.widthIn(max = LayoutSize.patternUnlockSize).fillMaxWidth(),
-                        isError = isError,
-                        contentDescription = stringResource(R.string.unlock_pattern_title),
-                        onPatternComplete = { nodes ->
-                            if (locked || verifying) return@PatternLock
-                            submit(nodes.joinToString(""), clearEntry = false)
-                        },
-                    )
-                else -> {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        PinDots(
-                            count = SecretRules.PIN_MAX,
-                            filled = enteredPin.length,
-                            isError = isError,
-                        )
-                    }
-                    Numpad(
-                        enabled = !locked && !verifying,
-                        confirmEnabled = enteredPin.length >= SecretRules.PIN_MIN && !verifying,
-                        onDigit = { digit ->
-                            if (!verifying && enteredPin.length < SecretRules.PIN_MAX) {
-                                enteredPin += digit
-                            }
-                        },
-                        onDelete = {
-                            if (!verifying && enteredPin.isNotEmpty()) {
-                                enteredPin = enteredPin.dropLast(1)
-                            }
-                        },
-                        onConfirm = { submit(enteredPin, clearEntry = true) },
-                    )
-                }
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                PinDots(
+                    count = PinRules.MAX,
+                    filled = enteredPin.length,
+                    isError = isError,
+                )
             }
+            Numpad(
+                enabled = !locked && !verifying,
+                confirmEnabled = enteredPin.length >= PinRules.MIN && !verifying,
+                onDigit = { digit ->
+                    if (!verifying && enteredPin.length < PinRules.MAX) {
+                        enteredPin += digit
+                    }
+                },
+                onDelete = {
+                    if (!verifying && enteredPin.isNotEmpty()) {
+                        enteredPin = enteredPin.dropLast(1)
+                    }
+                },
+                onConfirm = { submit(enteredPin) },
+            )
             DialogActions {
-                if (recoveryAvailable && !locked && !verifying) {
-                    TouchTextButton(
-                        text = stringResource(R.string.forgot_password),
-                        accent = true,
-                        enabled = recoveryEnabled,
-                        onClick = onRecover,
-                    )
-                }
                 TouchTextButton(
                     text = stringResource(R.string.cancel_button),
                     onClick = onCancel,

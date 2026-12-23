@@ -1,12 +1,12 @@
 {
   "formatVersion": 1,
   "database": {
-    "version": 1,
-    "identityHash": "0fe1de9f1dc314ecbb37156b8f7c4e68",
+    "version": 2,
+    "identityHash": "faf88bf53ce5cfb8cb85e897a8c3d96a",
     "entities": [
       {
         "tableName": "pin_config",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `pinHash` TEXT NOT NULL, `isPinSet` INTEGER NOT NULL, `patternHash` TEXT NOT NULL, `isPatternSet` INTEGER NOT NULL, `failedAttempts` INTEGER NOT NULL, `lockoutUntilMs` INTEGER NOT NULL, `authMethod` TEXT NOT NULL, `app_theme` TEXT NOT NULL, `app_language` TEXT NOT NULL, `shield_active` INTEGER NOT NULL, `volume_shortcut` INTEGER NOT NULL, `last_attempt_ms` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `pinHash` TEXT NOT NULL, `failedAttempts` INTEGER NOT NULL, `lockoutUntilMs` INTEGER NOT NULL, `app_theme` TEXT NOT NULL, `app_language` TEXT NOT NULL, `shield_active` INTEGER NOT NULL, `volume_shortcut` INTEGER NOT NULL, `last_attempt_ms` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -21,24 +21,6 @@
             "notNull": true
           },
           {
-            "fieldPath": "isPinSet",
-            "columnName": "isPinSet",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "patternHash",
-            "columnName": "patternHash",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isPatternSet",
-            "columnName": "isPatternSet",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
             "fieldPath": "failedAttempts",
             "columnName": "failedAttempts",
             "affinity": "INTEGER",
@@ -48,12 +30,6 @@
             "fieldPath": "lockoutUntilMs",
             "columnName": "lockoutUntilMs",
             "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "authMethod",
-            "columnName": "authMethod",
-            "affinity": "TEXT",
             "notNull": true
           },
           {
@@ -97,7 +73,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0fe1de9f1dc314ecbb37156b8f7c4e68')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'faf88bf53ce5cfb8cb85e897a8c3d96a')"
     ]
   }
 }

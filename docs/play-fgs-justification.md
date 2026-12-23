@@ -4,7 +4,7 @@ Use this text in the Play Console declaration for `FOREGROUND_SERVICE_SPECIAL_US
 
 ## What the user does
 
-A parent sets a PIN or pattern, then turns Kid Mode on. TouchLock keeps a full-screen transparent overlay above other apps so a video can keep playing while touches are ignored. The parent unlocks with that PIN or pattern. The service stops when the parent unlocks.
+A parent turns Kid Mode on. TouchLock keeps a full-screen transparent overlay above other apps so a video can keep playing while touches are ignored. The parent unlocks with the phone's own screen lock, or with a TouchLock PIN if the phone has none. The service stops when the parent unlocks.
 
 ## Why a foreground service is required
 

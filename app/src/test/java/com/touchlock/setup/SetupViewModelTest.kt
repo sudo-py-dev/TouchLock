@@ -3,11 +3,8 @@ package com.touchlock.setup
 import android.content.Context
 import com.touchlock.data.DeviceCredentialChecker
 import com.touchlock.data.PinRepository
-import com.touchlock.model.AuthMethod
-import com.touchlock.model.UnlockChange
-import com.touchlock.model.UnlockSecrets
-import com.touchlock.recovery.RecoveryBroker
-import io.mockk.coEvery
+import com.touchlock.model.UnlockMethod
+import com.touchlock.unlock.phone.PhoneUnlockBroker
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -20,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -38,111 +36,78 @@ class SetupViewModelTest {
     }
 
     @Test
-    fun selectingPatternWithoutASecretOpensSetupWithoutWriting() =
+    fun aPhoneLockNeedsNoPinSetup() =
         runTest(dispatcher) {
-            val repository = repository(noSecret())
-            val viewModel = viewModel(repository)
+            val viewModel = viewModel(repository(pinSaved = false), phoneSecure = true)
             advanceUntilIdle()
-
-            viewModel.requestSelect(AuthMethod.PATTERN)
-            advanceUntilIdle()
-
-            assertEquals(
-                UnlockChange.Setup(AuthMethod.PATTERN, activate = true),
-                viewModel.changeSession.value,
-            )
-            coVerify(exactly = 0) { repository.activate(any()) }
-            coVerify(exactly = 0) { repository.saveSecret(any(), any(), any()) }
+            assertEquals(UnlockMethod.PHONE_LOCK, viewModel.unlockMethod.value)
+            viewModel.editPin()
+            assertEquals(PinStep.CLOSED, viewModel.pinStep.value)
         }
 
     @Test
-    fun cancellingSetupLeavesThePreviousMethod() =
+    fun theFirstPinIsSetDirectly() =
         runTest(dispatcher) {
-            val repository = repository(noSecret())
-            val viewModel = viewModel(repository)
+            val repository = repository(pinSaved = false)
+            val viewModel = viewModel(repository, phoneSecure = false)
             advanceUntilIdle()
-
-            viewModel.requestSelect(AuthMethod.PATTERN)
-            viewModel.cancelChange()
+            viewModel.editPin()
+            assertEquals(PinStep.SET, viewModel.pinStep.value)
+            viewModel.savePin("1234")
             advanceUntilIdle()
-
-            assertEquals(UnlockChange.Idle, viewModel.changeSession.value)
-            coVerify(exactly = 0) { repository.activate(any()) }
-            coVerify(exactly = 0) { repository.saveSecret(any(), any(), any()) }
+            assertEquals(PinStep.CLOSED, viewModel.pinStep.value)
+            coVerify(exactly = 1) { repository.savePin("1234") }
         }
 
     @Test
-    fun selectingTheActivePinDoesNotWrite() =
+    fun changingAPinAsksForTheOldOneFirst() =
         runTest(dispatcher) {
-            val repository = repository(noSecret().copy(pinSaved = true))
-            val viewModel = viewModel(repository)
+            val repository = repository(pinSaved = true)
+            val viewModel = viewModel(repository, phoneSecure = false)
             advanceUntilIdle()
-
-            viewModel.requestSelect(AuthMethod.PIN)
+            viewModel.editPin()
+            assertEquals(PinStep.VERIFY, viewModel.pinStep.value)
+            viewModel.savePin("9999")
             advanceUntilIdle()
-
-            assertEquals(UnlockChange.Idle, viewModel.changeSession.value)
-            coVerify(exactly = 0) { repository.activate(any()) }
-            coVerify(exactly = 0) { repository.saveSecret(any(), any(), any()) }
+            coVerify(exactly = 0) { repository.savePin(any()) }
+            viewModel.onPinVerified()
+            assertEquals(PinStep.SET, viewModel.pinStep.value)
         }
 
     @Test
-    fun verifiedSwitchToMissingPatternOpensSetupThenSavesAndActivates() =
+    fun cancellingWritesNothing() =
         runTest(dispatcher) {
-            val repository =
-                repository(UnlockSecrets(AuthMethod.PIN, pinSaved = true, patternSaved = false))
-            val viewModel = viewModel(repository)
+            val repository = repository(pinSaved = false)
+            val viewModel = viewModel(repository, phoneSecure = false)
             advanceUntilIdle()
-
-            viewModel.requestSelect(AuthMethod.PATTERN)
-            viewModel.onChangeVerified()
-            assertEquals(
-                UnlockChange.Setup(AuthMethod.PATTERN, activate = true),
-                viewModel.changeSession.value,
-            )
-
-            viewModel.onSecretChosen("0125")
+            viewModel.editPin()
+            viewModel.closePin()
+            viewModel.onPinVerified()
             advanceUntilIdle()
-
-            assertEquals(UnlockChange.Idle, viewModel.changeSession.value)
-            coVerify(exactly = 1) { repository.saveSecret(AuthMethod.PATTERN, "0125", true) }
-            coVerify(exactly = 0) { repository.activate(any()) }
+            assertEquals(PinStep.CLOSED, viewModel.pinStep.value)
+            coVerify(exactly = 0) { repository.savePin(any()) }
         }
 
     @Test
-    fun selectionBeforeSecretsLoadDoesNotWrite() =
+    fun nothingOpensBeforeTheDatabaseAnswers() =
         runTest(dispatcher) {
-            val repository = mockk<PinRepository>(relaxed = true)
-            every { repository.unlockSecretsFlow } returns flowOf(noSecret())
-            every { repository.lockoutUntilFlow } returns flowOf(0L)
-            every { repository.volumeShortcutFlow } returns flowOf(false)
-            val viewModel = viewModel(repository)
-
-            viewModel.requestSelect(AuthMethod.PATTERN)
-            advanceUntilIdle()
-
-            assertEquals(UnlockChange.Idle, viewModel.changeSession.value)
-            coVerify(exactly = 0) { repository.activate(any()) }
-            coVerify(exactly = 0) { repository.saveSecret(any(), any(), any()) }
+            val viewModel = viewModel(repository(pinSaved = true), phoneSecure = false)
+            assertNull(viewModel.unlockMethod.value)
+            viewModel.editPin()
+            assertEquals(PinStep.CLOSED, viewModel.pinStep.value)
         }
 
-    private fun noSecret() = UnlockSecrets(AuthMethod.PIN, pinSaved = false, patternSaved = false)
-
-    private fun viewModel(repository: PinRepository) =
+    private fun viewModel(repository: PinRepository, phoneSecure: Boolean) =
         SetupViewModel(
             repository,
-            mockk<DeviceCredentialChecker>(relaxed = true),
-            mockk<RecoveryBroker>(relaxed = true),
+            DeviceCredentialChecker { phoneSecure },
+            PhoneUnlockBroker(),
             mockk<Context>(relaxed = true),
         )
 
-    private fun repository(secrets: UnlockSecrets): PinRepository {
-        val repository = mockk<PinRepository>(relaxed = true)
-        every { repository.unlockSecretsFlow } returns flowOf(secrets)
-        every { repository.lockoutUntilFlow } returns flowOf(0L)
-        every { repository.volumeShortcutFlow } returns flowOf(false)
-        coEvery { repository.activate(any()) } returns Unit
-        coEvery { repository.saveSecret(any(), any(), any()) } returns Unit
-        return repository
-    }
+    private fun repository(pinSaved: Boolean): PinRepository =
+        mockk<PinRepository>(relaxed = true) {
+            every { pinSavedFlow } returns flowOf(pinSaved)
+            every { volumeShortcutFlow } returns flowOf(false)
+        }
 }

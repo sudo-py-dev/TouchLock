@@ -22,8 +22,8 @@
 TouchLock provides an **invisible touch-blocking shield** that sits on top of any running application (such as Netflix or YouTube):
 
 - 🎬 **Watch un-interrupted**: The overlay is completely transparent, allowing video and audio to play through normally while swallowing all touch events.
-- 👨‍👩‍👧 **Secure Parent Unlock**: A secret "Corner tap ×3" gesture triggers a custom Numpad dialog to unlock the screen.
-- 🔑 **PIN Security**: 4-6 digit parent PIN, BCrypt-hashed with exponential lockout backoff.
+- 👨‍👩‍👧 **Secure Parent Unlock**: A secret "Corner tap ×3" gesture opens the phone's own unlock prompt.
+- 🔑 **Uses your phone's lock**: Fingerprint, face, PIN, pattern, or password. A phone without a screen lock gets a 4-6 digit TouchLock PIN, BCrypt-hashed with exponential lockout backoff.
 - 🔁 **Resilient**: Survives reboots and stays alive via a `START_STICKY` Foreground Service.
 
 ---
@@ -35,8 +35,9 @@ Each folder under `app/src/main/java/com/touchlock/` is one part of the app:
 ```
 touchlock/
 ├── setup/            # Main screen, permissions, About, language
-├── unlock/           # Unlock dialog, PIN and pattern setup, numpad, pattern grid
-├── recovery/         # "Forgot code?" with the phone's own screen lock
+├── unlock/           # Opening the lock
+│   ├── phone/        # The phone's own screen lock, used whenever it exists
+│   └── pin/          # TouchLock PIN, only for phones without a screen lock
 ├── lock/             # The lock itself
 │   ├── overlay/      # OverlayService, its window, state, notification, and UI
 │   ├── touch/        # Touch blocking and the secret corner taps
@@ -105,9 +106,9 @@ Dependabot is configured to propose Gradle and GitHub Actions version updates we
 
 1. **Launch the App**: Open "TouchLock" from your launcher.
 2. **Grant Permission**: Tap "Grant Permission" to allow the app to Draw Over Other Apps (`SYSTEM_ALERT_WINDOW`).
-3. **Set a PIN**: Enter a 4-6 digit numerical PIN to secure the lock shield.
+3. **Unlock method**: TouchLock uses the screen lock already on your phone. If there is none, set a 4-6 digit TouchLock PIN.
 4. **Activate Shield**: Open the streaming app of your choice (e.g., YouTube), then return to TouchLock and press "Activate Shield".
-5. **Unlock**: To unlock, rapidly tap the **top-right corner of the screen 3 times**. A custom PIN dialog will appear. Enter your PIN to dismiss the overlay.
+5. **Unlock**: To unlock, rapidly tap the **top-right corner of the screen 3 times**. Then use your fingerprint, face, or phone code.
 
 ---
 
@@ -119,7 +120,8 @@ Dependabot is configured to propose Gradle and GitHub Actions version updates we
 | Brute-force PIN     | 4 wrong attempts, then 30s, 60s, 120s… capped at about 8.5 hours |
 | Cloud backup of PIN | `touchlock.db` excluded from backup and device transfer |
 | Crash bypass        | The lock is saved before the overlay appears and restored only if it was on |
-| Forgotten code      | The phone's own screen lock, subject to the same wait. No math puzzle |
+| Shared phone code   | Anyone who can unlock the phone can unlock TouchLock. A child who knows the phone code can too |
+| Forgotten TouchLock PIN | Only possible without a phone screen lock. It cannot be recovered |
 
 ---
 

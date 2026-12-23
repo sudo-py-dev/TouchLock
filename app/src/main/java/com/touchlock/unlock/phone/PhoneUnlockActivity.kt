@@ -1,4 +1,4 @@
-package com.touchlock.recovery
+package com.touchlock.unlock.phone
 
 import android.app.KeyguardManager
 import android.content.Context
@@ -12,7 +12,6 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.touchlock.R
-import com.touchlock.data.PinRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -20,19 +19,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Asks for the phone PIN, pattern, or password. A fingerprint is not accepted. The result stays
- * inside this process. The activity is not exported and is not shown over the keyguard.
+ * Asks for the phone's own screen lock: fingerprint, face, PIN, pattern, or password. The result
+ * stays inside this process. The activity is not exported and is not shown over the keyguard.
  *
  * Stopping to reveal the system credential screen is not a dismissal. Leaving any other way, or
  * dying without a callback, restores the shield. Rotation does not. A repeated start replaces the
  * token instead of leaving the previous one active.
  */
 @AndroidEntryPoint
-class RecoveryActivity : AppCompatActivity() {
+class PhoneUnlockActivity : AppCompatActivity() {
 
-    @Inject lateinit var pinRepository: PinRepository
-
-    @Inject lateinit var broker: RecoveryBroker
+    @Inject lateinit var broker: PhoneUnlockBroker
 
     private var token: Long = 0L
     private var published = false
@@ -45,10 +42,9 @@ class RecoveryActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             handedToSystem = false
             if (result.resultCode == RESULT_OK) {
-                finishIfRepositoryAgrees()
+                finishWith(true)
             } else {
-                publish(false)
-                finish()
+                finishWith(false)
             }
         }
 
@@ -84,22 +80,20 @@ class RecoveryActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (recoveryResumeAction(leftForSystemUi, published) == RecoveryStop.CANCEL) {
-            publish(false)
-            finish()
+        if (promptResumeAction(leftForSystemUi, published) == PromptExit.CANCEL) {
+            finishWith(false)
         }
     }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (!handedToSystem) {
-            publish(false)
-            finish()
+            finishWith(false)
         }
     }
 
     override fun onStop() {
-        if (recoveryStopAction(handedToSystem, published) == RecoveryStop.CANCEL) {
+        if (promptStopAction(handedToSystem, published) == PromptExit.CANCEL) {
             publish(false)
         } else if (handedToSystem) {
             leftForSystemUi = true
@@ -108,7 +102,7 @@ class RecoveryActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        if (recoveryDestroyAction(published, isChangingConfigurations) == RecoveryStop.CANCEL) {
+        if (promptDestroyAction(published, isChangingConfigurations) == PromptExit.CANCEL) {
             prompt?.cancelAuthentication()
             publish(false)
         } else if (isChangingConfigurations) {
@@ -142,19 +136,17 @@ class RecoveryActivity : AppCompatActivity() {
         timeoutJob?.cancel()
         val waiting = token
         timeoutJob = lifecycleScope.launch {
-            delay(RecoveryBroker.LIFETIME_MS)
+            delay(PhoneUnlockBroker.LIFETIME_MS)
             if (token != waiting || published) return@launch
             prompt?.cancelAuthentication()
-            publish(false)
-            finish()
+            finishWith(false)
         }
     }
 
     private fun showPrompt() {
         val keyguard = getSystemService(KeyguardManager::class.java)
         if (keyguard?.isDeviceSecure != true) {
-            publish(false)
-            finish()
+            finishWith(false)
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -162,12 +154,11 @@ class RecoveryActivity : AppCompatActivity() {
         } else {
             val credential =
                 keyguard.createConfirmDeviceCredentialIntent(
-                    getString(R.string.recovery_title),
-                    getString(R.string.recovery_detail),
+                    getString(R.string.phone_unlock_title),
+                    getString(R.string.phone_unlock_detail),
                 )
             if (credential == null) {
-                publish(false)
-                finish()
+                finishWith(false)
             } else {
                 handedToSystem = true
                 keyguardCredential.launch(credential)
@@ -184,31 +175,31 @@ class RecoveryActivity : AppCompatActivity() {
                     override fun onAuthenticationSucceeded(
                         result: BiometricPrompt.AuthenticationResult
                     ) {
-                        finishIfRepositoryAgrees()
+                        finishWith(true)
                     }
 
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        publish(false)
-                        finish()
+                        finishWith(false)
                     }
                 },
             )
         val info =
             BiometricPrompt.PromptInfo.Builder()
-                .setTitle(getString(R.string.recovery_title))
-                .setSubtitle(getString(R.string.recovery_detail))
-                .setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                .setTitle(getString(R.string.phone_unlock_title))
+                .setSubtitle(getString(R.string.phone_unlock_detail))
+                .setAllowedAuthenticators(
+                    // Any biometric the phone accepts, or its PIN, pattern, or password.
+                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                )
                 .build()
         handedToSystem = true
         prompt?.authenticate(info)
     }
 
-    private fun finishIfRepositoryAgrees() {
-        lifecycleScope.launch {
-            val allowed = pinRepository.confirmDeviceRecovery().isValid
-            publish(allowed)
-            finish()
-        }
+    private fun finishWith(success: Boolean) {
+        publish(success)
+        finish()
     }
 
     private fun publish(success: Boolean) {
@@ -220,11 +211,11 @@ class RecoveryActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val EXTRA_TOKEN = "com.touchlock.recovery.TOKEN"
+        private const val EXTRA_TOKEN = "com.touchlock.unlock.phone.TOKEN"
 
         fun start(context: Context, token: Long) {
             val intent =
-                Intent(context, RecoveryActivity::class.java)
+                Intent(context, PhoneUnlockActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     .putExtra(EXTRA_TOKEN, token)
             context.startActivity(intent)

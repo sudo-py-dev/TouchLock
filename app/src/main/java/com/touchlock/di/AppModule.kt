@@ -30,6 +30,8 @@ object AppModule {
                 AppDatabase::class.java,
                 AppDatabase.DATABASE_NAME,
             )
+            // A layout change starts fresh. There are only settings and a PIN to set again.
+            .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
     @Provides fun providePinDao(db: AppDatabase): PinDao = db.pinDao()

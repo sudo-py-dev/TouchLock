@@ -21,8 +21,10 @@ import com.touchlock.data.DeviceCredentialChecker
 import com.touchlock.data.PinRepository
 import com.touchlock.lock.touch.ShieldTouchListener
 import com.touchlock.lock.touch.applyGestureExclusion
-import com.touchlock.recovery.RecoveryActivity
-import com.touchlock.recovery.RecoveryBroker
+import com.touchlock.model.UnlockMethod
+import com.touchlock.model.unlockMethod
+import com.touchlock.unlock.phone.PhoneUnlockActivity
+import com.touchlock.unlock.phone.PhoneUnlockBroker
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -58,22 +60,21 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
 
         /** Restores a shrunk shield if the credential screen disappears without a callback. */
-        const val RECOVERY_TIMEOUT_MS = RecoveryBroker.LIFETIME_MS
+        const val PHONE_UNLOCK_TIMEOUT_MS = PhoneUnlockBroker.LIFETIME_MS
     }
 
     @Inject lateinit var pinRepository: PinRepository
 
     @Inject lateinit var deviceCredentials: DeviceCredentialChecker
 
-    @Inject lateinit var recoveryBroker: RecoveryBroker
+    @Inject lateinit var phoneUnlockBroker: PhoneUnlockBroker
 
     private lateinit var window: OverlayWindow
     private val serviceScope = MainScope()
 
     private val state = OverlayState()
-    private var recoveryToken = 0L
-    private var recoveryTimeout: Job? = null
-    private var suppressRecoveryResults = false
+    private var phoneUnlockToken = 0L
+    private var phoneUnlockTimeout: Job? = null
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
@@ -106,9 +107,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 return START_NOT_STICKY
             }
             observeLanguageChanges()
-            observeUnlockSecrets()
+            observePin()
             observeVolumeShortcut()
-            observeRecovery()
+            observePhoneUnlock()
             serviceScope.launch { applyPersistedShield() }
         }
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
@@ -125,13 +126,13 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
     }
 
-    private fun observeRecovery() {
+    private fun observePhoneUnlock() {
         serviceScope.launch {
-            recoveryBroker.results.collect { outcome ->
-                if (suppressRecoveryResults || outcome.token != recoveryToken) return@collect
-                recoveryTimeout?.cancel()
-                state.recoveryBusy.value = false
-                if (outcome.success && state.dialogOpen.value) {
+            phoneUnlockBroker.results.collect { outcome ->
+                if (outcome.token != phoneUnlockToken) return@collect
+                phoneUnlockTimeout?.cancel()
+                state.phoneUnlockBusy.value = false
+                if (outcome.success) {
                     disarmShield()
                 } else {
                     window.update()
@@ -176,19 +177,30 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
     }
 
-    private fun beginRecovery() {
-        if (state.recoveryBusy.value) return
-        state.recoveryBusy.value = true
-        recoveryTimeout?.cancel()
-        suppressRecoveryResults = true
-        val token = recoveryBroker.begin()
-        recoveryToken = token
-        suppressRecoveryResults = false
-        window.shrinkForRecovery()
-        RecoveryActivity.start(this, token)
-        recoveryTimeout = serviceScope.launch {
-            delay(RECOVERY_TIMEOUT_MS)
-            recoveryBroker.publish(token, false)
+    /** Opens the phone's own screen lock, or the PIN screen when the phone has none. */
+    private fun requestUnlock() {
+        // An unread database counts as "PIN saved", so it can never open the lock by itself.
+        val pinSaved = state.pinSaved.value ?: true
+        when (unlockMethod(deviceCredentials.isDeviceSecure(), pinSaved)) {
+            UnlockMethod.PHONE_LOCK -> beginPhoneUnlock()
+            UnlockMethod.PIN -> setShowingPinDialog(true)
+            // Removing the phone lock already needed the phone's code. Do not trap its owner.
+            UnlockMethod.NONE -> disarmShield()
+        }
+    }
+
+    private fun beginPhoneUnlock() {
+        if (state.phoneUnlockBusy.value) return
+        state.phoneUnlockBusy.value = true
+        phoneUnlockTimeout?.cancel()
+        val token = phoneUnlockBroker.begin()
+        phoneUnlockToken = token
+        // Start while the overlay is still visible: Android limits starts from the background.
+        PhoneUnlockActivity.start(this, token)
+        window.shrinkForPhoneUnlock()
+        phoneUnlockTimeout = serviceScope.launch {
+            delay(PHONE_UNLOCK_TIMEOUT_MS)
+            phoneUnlockBroker.publish(token, false)
             window.update()
         }
     }
@@ -202,12 +214,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
     }
 
-    private fun observeUnlockSecrets() {
+    private fun observePin() {
         serviceScope.launch {
-            pinRepository.unlockSecretsFlow.collect { secrets ->
-                state.unlockSecrets.value = secrets
-                window.update()
-            }
+            pinRepository.pinSavedFlow.collect { state.pinSaved.value = it }
         }
     }
 
@@ -221,22 +230,17 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                     OverlayContent(
                         state = state,
                         setupVisible = isSetupVisible,
-                        lockoutUntil = pinRepository.lockoutUntilFlow,
-                        isDeviceSecure = deviceCredentials::isDeviceSecure,
-                        onOpenDialog = { setShowingPinDialog(true) },
+                        onUnlock = ::requestUnlock,
                         onCloseDialog = { setShowingPinDialog(false) },
                         onEngage = ::engageShield,
                         onDisarm = ::disarmShield,
-                        onRecover = ::beginRecovery,
                         onValidatePin = { pin -> pinRepository.validatePin(pin) },
                     )
                 }
                 addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
                     applyGestureExclusion(v, state.shieldActive.value)
                 }
-                setOnTouchListener(
-                    ShieldTouchListener(resources, state) { setShowingPinDialog(true) }
-                )
+                setOnTouchListener(ShieldTouchListener(resources, state) { requestUnlock() })
             }
         return window.add(view)
     }
@@ -252,9 +256,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
     override fun onDestroy() {
         super.onDestroy()
-        recoveryTimeout?.cancel()
-        if (recoveryToken != 0L && ::recoveryBroker.isInitialized) {
-            recoveryBroker.publish(recoveryToken, false)
+        phoneUnlockTimeout?.cancel()
+        if (phoneUnlockToken != 0L && ::phoneUnlockBroker.isInitialized) {
+            phoneUnlockBroker.publish(phoneUnlockToken, false)
         }
         if (::pinRepository.isInitialized) {
             pinRepository.clearShieldMemory()

@@ -39,6 +39,13 @@ jobs:
           target: google_apis
           arch: x86_64
           script: bash ./gradlew --no-daemon connectedDebugAndroidTest
+      - name: Show failed tests
+        if: ${{ failure() }}
+        run: |
+          results=app/build/outputs/androidTest-results/connected
+          [ -d "$results" ] || exit 0
+          grep -rhE -A 12 '<testcase|<failure' --include='*.xml' "$results" | cut -c1-600 | head -n 200
+          find "$results" -name 'logcat-*Flow*' -print -exec grep -E 'com\.touchlock|ActivityTaskManager|Biometric|Background activity|AndroidRuntime|locksettings|LockSettings' {} \; | cut -c1-400 | tail -n 250
       - name: Upload instrumentation results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

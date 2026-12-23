@@ -9,8 +9,6 @@
     <string name="permission_required">נדרשת הרשאה</string>
     <string name="fix_button">תיקון</string>
     <string name="unlock_method">שיטת פתיחה</string>
-    <string name="deactivate_shield">נטרל הגנה</string>
-    <string name="lock_my_phone">נעל את הטלפון</string>
     <string name="toggle_theme">החלף ערכת נושא</string>
 
     <!-- Authentication Dialogs -->
@@ -72,4 +70,8 @@
     <string name="lock_needs_pin">קבעו PIN לפני שאפשר להפעיל את הנעילה.</string>
     <string name="phone_unlock_title">פתיחת TouchLock</string>
     <string name="phone_unlock_detail">השתמשו בנעילת המסך של הטלפון.</string>
+    <string name="start_button">התחלה</string>
+    <string name="stop_button">עצירה</string>
+    <string name="ready_title">TouchLock מוכן</string>
+    <string name="ready_detail">פתחו את הסרטון והקישו על כפתור הנעילה הצף.</string>
 </resources>

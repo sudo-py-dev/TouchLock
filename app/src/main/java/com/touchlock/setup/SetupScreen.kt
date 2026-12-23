@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,9 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.touchlock.BuildConfig
 import com.touchlock.lock.overlay.OverlayService
-import com.touchlock.model.UnlockMethod
 import com.touchlock.ui.theme.Motion
-import com.touchlock.unlock.phone.PhoneUnlockActivity
 import com.touchlock.unlock.pin.PinSetupDialog
 import com.touchlock.unlock.pin.PinUnlockDialog
 
@@ -40,10 +37,10 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
     val currentTheme by viewModel.appTheme.collectAsState()
     val currentLanguage by viewModel.appLanguage.collectAsState()
-    var showPinDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAboutScreen by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
+    val isLocked by viewModel.isLocked.collectAsState()
     val volumeShortcut by viewModel.volumeShortcut.collectAsState()
     val notificationPermission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -53,30 +50,6 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     LaunchedEffect(Unit) {
         viewModel.onOverlayPermissionGranted(Settings.canDrawOverlays(context))
         viewModel.onOverlayActiveStatusChanged(OverlayService.isRunning)
-    }
-
-    var phoneUnlockToken by remember { mutableLongStateOf(0L) }
-    val disarm = {
-        viewModel.disarmShield {
-            OverlayService.stop(context)
-            viewModel.onOverlayActiveStatusChanged(false)
-        }
-    }
-    val deactivate = {
-        when (unlockMethod) {
-            UnlockMethod.PHONE_LOCK -> {
-                phoneUnlockToken = viewModel.beginPhoneUnlock()
-                PhoneUnlockActivity.start(context, phoneUnlockToken)
-            }
-            UnlockMethod.PIN -> showPinDialog = true
-            UnlockMethod.NONE -> disarm()
-            null -> Unit
-        }
-    }
-    LaunchedEffect(Unit) {
-        viewModel.phoneUnlockResults.collect { outcome ->
-            if (outcome.token == phoneUnlockToken && outcome.success) disarm()
-        }
     }
 
     BackHandler(enabled = showAccessibilityDisclosure) { showAccessibilityDisclosure = false }
@@ -113,6 +86,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
             SetupHome(
                 uiState = uiState,
                 unlockMethod = unlockMethod,
+                isLocked = isLocked,
                 currentTheme = currentTheme,
                 onLanguage = { showLanguageDialog = true },
                 onToggleTheme = viewModel::toggleTheme,
@@ -134,14 +108,9 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                     notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 },
                 onPrimary = {
-                    if (uiState.isOverlayActive) {
-                        deactivate()
-                    } else {
-                        viewModel.engageShield {
-                            OverlayService.start(context)
-                            viewModel.onOverlayActiveStatusChanged(true)
-                        }
-                    }
+                    if (uiState.isOverlayActive) OverlayService.stop(context)
+                    else OverlayService.start(context)
+                    viewModel.onOverlayActiveStatusChanged(!uiState.isOverlayActive)
                 },
             )
         }
@@ -157,17 +126,6 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
         PinStep.SET ->
             PinSetupDialog(onDismiss = viewModel::closePin, onConfirm = viewModel::savePin)
         PinStep.CLOSED -> Unit
-    }
-
-    if (showPinDialog) {
-        PinUnlockDialog(
-            onUnlockSuccess = {
-                showPinDialog = false
-                disarm()
-            },
-            onCancel = { showPinDialog = false },
-            onValidatePin = viewModel::validatePin,
-        )
     }
 
     if (showLanguageDialog) {

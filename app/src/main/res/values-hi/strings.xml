@@ -9,8 +9,6 @@
     <string name="permission_required">अनुमति आवश्यक</string>
     <string name="fix_button">ठीक करें</string>
     <string name="unlock_method">अनलॉक विधि</string>
-    <string name="deactivate_shield">सुरक्षा बंद करें</string>
-    <string name="lock_my_phone">मेरा फ़ोन लॉक करें</string>
     <string name="toggle_theme">थीम बदलें</string>
 
     <!-- Authentication Dialogs -->
@@ -72,4 +70,8 @@
     <string name="lock_needs_pin">लॉक चालू करने से पहले PIN सेट करें।</string>
     <string name="phone_unlock_title">TouchLock अनलॉक करें</string>
     <string name="phone_unlock_detail">इस फ़ोन के स्क्रीन लॉक का उपयोग करें।</string>
+    <string name="start_button">शुरू करें</string>
+    <string name="stop_button">बंद करें</string>
+    <string name="ready_title">TouchLock तैयार है</string>
+    <string name="ready_detail">अपना वीडियो खोलें, फिर तैरते लॉक बटन पर टैप करें।</string>
 </resources>

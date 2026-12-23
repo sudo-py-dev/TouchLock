@@ -2,6 +2,8 @@ package com.touchlock.data.local.dao
 
 import androidx.room.*
 import com.touchlock.data.local.entity.PinConfig
+import com.touchlock.domain.model.AppLanguage
+import com.touchlock.domain.model.AppTheme
 import com.touchlock.domain.model.AuthMethod
 import kotlinx.coroutines.flow.Flow
 
@@ -66,11 +68,10 @@ interface PinDao {
     suspend fun clearLockout()
 
     @Query("UPDATE pin_config SET authMethod = :method WHERE id = 1")
-    suspend fun updateAuthMethod(method: com.touchlock.domain.model.AuthMethod)
+    suspend fun updateAuthMethod(method: AuthMethod)
 
-    @Query("UPDATE pin_config SET app_theme = :theme")
-    suspend fun updateAppTheme(theme: com.touchlock.domain.model.AppTheme)
+    @Query("UPDATE pin_config SET app_theme = :theme") suspend fun updateAppTheme(theme: AppTheme)
 
     @Query("UPDATE pin_config SET app_language = :language")
-    suspend fun updateAppLanguage(language: com.touchlock.domain.model.AppLanguage)
+    suspend fun updateAppLanguage(language: AppLanguage)
 }

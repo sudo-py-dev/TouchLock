@@ -3,7 +3,6 @@ package com.touchlock.presentation.overlay
 import android.view.View
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -13,7 +12,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -33,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -43,10 +39,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.touchlock.R
+import com.touchlock.presentation.components.ButtonTone
+import com.touchlock.presentation.components.pressScale
 import com.touchlock.presentation.icons.TouchLockIcons
 import com.touchlock.presentation.theme.LayoutSize
 import com.touchlock.presentation.theme.LocalGlassColors
-import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Motion
 import com.touchlock.presentation.theme.Spacing
 import com.touchlock.presentation.theme.Stroke
@@ -56,29 +53,21 @@ import com.touchlock.presentation.theme.confirm
 
 @Composable
 fun InvisibleOverlay(isShieldActive: Boolean, onToggleShield: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val text = LocalTextColors.current
+    val tone = if (isShieldActive) ButtonTone.Destructive else ButtonTone.Primary
     val haptics = LocalHapticFeedback.current
     val fill by
         animateColorAsState(
-            if (isShieldActive) scheme.errorContainer else scheme.primary,
+            tone.fill,
             Motion.gentle(),
             label = "overlay-fill",
         )
     val ink by
         animateColorAsState(
-            if (isShieldActive) text.onError else text.onAccent,
+            tone.ink,
             Motion.gentle(),
             label = "overlay-ink",
         )
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by
-        animateFloatAsState(
-            if (pressed) Motion.pressedScale else Motion.restScale,
-            Motion.quick(),
-            label = "overlay-press",
-        )
     val (topPad, endPad) = rememberCornerPadding()
     // Stay on the physical top-right so the control matches the secret tap zone.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -103,10 +92,7 @@ fun InvisibleOverlay(isShieldActive: Boolean, onToggleShield: () -> Unit) {
                             }
                         )
                         .size(LayoutSize.overlayControl)
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                        }
+                        .pressScale(interaction)
                         .clip(TouchLockShape.pill)
                         .background(fill)
                         .border(

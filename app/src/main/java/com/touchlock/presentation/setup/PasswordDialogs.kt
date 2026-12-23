@@ -2,8 +2,6 @@ package com.touchlock.presentation.setup
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -15,10 +13,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import com.touchlock.R
+import com.touchlock.domain.model.SecretRules
 import com.touchlock.presentation.components.DialogActions
+import com.touchlock.presentation.components.DialogError
 import com.touchlock.presentation.components.DialogHeading
 import com.touchlock.presentation.components.GlassDialog
 import com.touchlock.presentation.components.Numpad
@@ -28,13 +27,8 @@ import com.touchlock.presentation.components.TouchButton
 import com.touchlock.presentation.components.TouchTextButton
 import com.touchlock.presentation.icons.TouchLockIcons
 import com.touchlock.presentation.theme.LayoutSize
-import com.touchlock.presentation.theme.LocalTextColors
 import com.touchlock.presentation.theme.Motion
 import kotlinx.coroutines.delay
-
-private const val MinPinLength = 4
-private const val MaxPinLength = 6
-private const val MinPatternDots = 4
 
 private enum class PatternError {
     None,
@@ -64,25 +58,20 @@ fun PinSetupDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
         )
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             PinDots(
-                count = MaxPinLength,
+                count = SecretRules.PIN_MAX,
                 filled = pin.length,
                 isError = mismatch,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         if (mismatch) {
-            Text(
-                stringResource(R.string.pins_dont_match),
-                color = LocalTextColors.current.error,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
+            DialogError(stringResource(R.string.pins_dont_match))
         }
         Numpad(
             enabled = confirmedPin == null,
-            confirmEnabled = pin.length in MinPinLength..MaxPinLength,
+            confirmEnabled = pin.length in SecretRules.pinLength,
             onDigit = { digit ->
-                if (pin.length < MaxPinLength) {
+                if (pin.length < SecretRules.PIN_MAX) {
                     pin += digit
                     mismatch = false
                 }
@@ -92,7 +81,7 @@ fun PinSetupDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
                 mismatch = false
             },
             onConfirm = {
-                if (pin.length in MinPinLength..MaxPinLength && confirmedPin == null) {
+                if (pin.length in SecretRules.pinLength && confirmedPin == null) {
                     if (step == 1) {
                         firstPin = pin
                         pin = ""
@@ -154,7 +143,7 @@ fun PatternSetupDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
                 onPatternComplete = { nodes ->
                     if (confirmedPattern != null) return@PatternLock
                     val pattern = nodes.joinToString("")
-                    if (pattern.length < MinPatternDots) {
+                    if (pattern.length < SecretRules.PATTERN_MIN) {
                         error = PatternError.TooShort
                         return@PatternLock
                     }
@@ -172,14 +161,11 @@ fun PatternSetupDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
             )
         }
         if (error != PatternError.None) {
-            Text(
+            DialogError(
                 stringResource(
                     if (error == PatternError.Mismatch) R.string.patterns_dont_match
                     else R.string.try_again_min_dots
-                ),
-                color = LocalTextColors.current.error,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
+                )
             )
         }
         DialogActions {

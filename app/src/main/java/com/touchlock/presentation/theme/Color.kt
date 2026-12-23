@@ -86,16 +86,9 @@ internal data class GlassPalette(
     val fillFallback: Color,
     val dialog: Color,
     val stroke: Color,
-    val highlight: Color,
     val rim: Color,
-    val sheen: Color,
-    val glow: Color,
-    val criticalGlow: Color,
     val shadow: Color,
     val scrim: Color,
-    val orbPrimary: Color,
-    val orbSecondary: Color,
-    val orbTertiary: Color,
 )
 
 internal val GlassDark =
@@ -106,16 +99,9 @@ internal val GlassDark =
         fillFallback = TouchLockColor.surfaceDark,
         dialog = TouchLockColor.surfaceDark.copy(alpha = Alpha.dialog),
         stroke = TouchLockColor.white.copy(alpha = Alpha.hairline),
-        highlight = TouchLockColor.white.copy(alpha = Alpha.none),
         rim = TouchLockColor.white.copy(alpha = Alpha.chromeRim),
-        sheen = TouchLockColor.white.copy(alpha = Alpha.none),
-        glow = TouchLockColor.accent.copy(alpha = Alpha.none),
-        criticalGlow = TouchLockColor.errorDark.copy(alpha = Alpha.none),
         shadow = TouchLockColor.black.copy(alpha = Alpha.shadow),
         scrim = TouchLockColor.black.copy(alpha = Alpha.scrim),
-        orbPrimary = TouchLockColor.white.copy(alpha = Alpha.none),
-        orbSecondary = TouchLockColor.accent.copy(alpha = Alpha.none),
-        orbTertiary = TouchLockColor.white.copy(alpha = Alpha.none),
     )
 
 internal val GlassLight =
@@ -126,16 +112,9 @@ internal val GlassLight =
         fillFallback = TouchLockColor.surfaceLight,
         dialog = TouchLockColor.surfaceLight.copy(alpha = Alpha.dialog),
         stroke = TouchLockColor.textLight.copy(alpha = Alpha.hairline),
-        highlight = TouchLockColor.white.copy(alpha = Alpha.none),
         rim = TouchLockColor.textLight.copy(alpha = Alpha.chromeRimLight),
-        sheen = TouchLockColor.white.copy(alpha = Alpha.none),
-        glow = TouchLockColor.accent.copy(alpha = Alpha.none),
-        criticalGlow = TouchLockColor.errorLight.copy(alpha = Alpha.none),
         shadow = TouchLockColor.black.copy(alpha = Alpha.shadowLight),
         scrim = TouchLockColor.black.copy(alpha = Alpha.scrimLight),
-        orbPrimary = TouchLockColor.white.copy(alpha = Alpha.none),
-        orbSecondary = TouchLockColor.accent.copy(alpha = Alpha.none),
-        orbTertiary = TouchLockColor.textMutedLight.copy(alpha = Alpha.none),
     )
 
 internal val TouchLockLight =

@@ -118,28 +118,49 @@ internal fun GlassDialog(
                     fadeOut(Motion.exit()) +
                         scaleOut(Motion.exit(), targetScale = Motion.enterScale),
             ) {
-                Column(
-                    Modifier.padding(Spacing.screen)
-                        .widthIn(max = LayoutSize.dialogMaxWidth)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    GlassSurface(
-                        modifier = Modifier.fillMaxWidth(),
-                        tone = GlassTone.Dialog,
-                        shape = TouchLockShape.xl,
-                    ) {
-                        Column(
-                            Modifier.padding(Spacing.large),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.large),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            content = content,
-                        )
-                    }
-                }
+                DialogPanel(content = content)
             }
         }
     }
+}
+
+/** The one dialog body: width, scrolling, glass, padding, and spacing. */
+@Composable
+internal fun DialogPanel(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier
+            .padding(Spacing.screen)
+            .widthIn(max = LayoutSize.dialogMaxWidth)
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+    ) {
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            tone = GlassTone.Dialog,
+            shape = TouchLockShape.xl,
+        ) {
+            Column(
+                Modifier.padding(Spacing.large),
+                verticalArrangement = Arrangement.spacedBy(Spacing.large),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = content,
+            )
+        }
+    }
+}
+
+/** Error line shown under a PIN or pattern entry. */
+@Composable
+internal fun DialogError(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = LocalTextColors.current.error,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable

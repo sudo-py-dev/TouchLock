@@ -9,8 +9,6 @@
     <string name="permission_required">Требуется разрешение</string>
     <string name="fix_button">Исправить</string>
     <string name="unlock_method">Способ разблокировки</string>
-    <string name="deactivate_shield">Отключить защиту</string>
-    <string name="lock_my_phone">Заблокировать телефон</string>
     <string name="toggle_theme">Сменить тему</string>
 
     <!-- Authentication Dialogs -->
@@ -72,4 +70,8 @@
     <string name="lock_needs_pin">Задайте PIN, прежде чем включать блокировку.</string>
     <string name="phone_unlock_title">Разблокировать TouchLock</string>
     <string name="phone_unlock_detail">Используйте блокировку экрана этого телефона.</string>
+    <string name="start_button">Запустить</string>
+    <string name="stop_button">Остановить</string>
+    <string name="ready_title">TouchLock готов</string>
+    <string name="ready_detail">Откройте видео и нажмите плавающую кнопку блокировки.</string>
 </resources>

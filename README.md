@@ -107,8 +107,8 @@ Dependabot is configured to propose Gradle and GitHub Actions version updates we
 1. **Launch the App**: Open "TouchLock" from your launcher.
 2. **Grant Permission**: Tap "Grant Permission" to allow the app to Draw Over Other Apps (`SYSTEM_ALERT_WINDOW`).
 3. **Unlock method**: TouchLock uses the screen lock already on your phone. If there is none, set a 4-6 digit TouchLock PIN.
-4. **Activate Shield**: Open the streaming app of your choice (e.g., YouTube), then return to TouchLock and press "Activate Shield".
-5. **Unlock**: To unlock, rapidly tap the **top-right corner of the screen 3 times**. Then use your fingerprint, face, or phone code.
+4. **Start**: Press "Start". Open your video, then tap the floating lock button to lock the screen.
+5. **Unlock**: Tap the lock button again, or rapidly tap the **top-right corner of the screen 3 times**. Then use your fingerprint, face, or phone code.
 
 ---
 

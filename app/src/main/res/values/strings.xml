@@ -9,8 +9,6 @@
     <string name="permission_required">Permission Required</string>
     <string name="fix_button">Fix</string>
     <string name="unlock_method">Unlock Method</string>
-    <string name="deactivate_shield">Deactivate Shield</string>
-    <string name="lock_my_phone">Lock My Phone</string>
     <string name="toggle_theme">Toggle Theme</string>
 
     <!-- Authentication Dialogs -->
@@ -72,4 +70,8 @@
     <string name="lock_needs_pin">Set a PIN before you can turn the lock on.</string>
     <string name="phone_unlock_title">Unlock TouchLock</string>
     <string name="phone_unlock_detail">Use this phone\'s screen lock.</string>
+    <string name="start_button">Start</string>
+    <string name="stop_button">Stop</string>
+    <string name="ready_title">TouchLock is ready</string>
+    <string name="ready_detail">Open your video, then tap the floating lock button.</string>
 </resources>

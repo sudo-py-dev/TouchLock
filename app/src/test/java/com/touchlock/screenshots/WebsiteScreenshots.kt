@@ -48,6 +48,24 @@ class WebsiteScreenshots {
     }
 
     @Test
+    fun started() {
+        capture("touchlock-screenshot-started.png") {
+            SetupHome(
+                uiState = readyState.copy(isOverlayActive = true),
+                unlockMethod = UnlockMethod.PHONE_LOCK,
+                currentTheme = AppTheme.DARK,
+                onLanguage = {},
+                onToggleTheme = {},
+                onAbout = {},
+                onFixOverlay = {},
+                onFixAccessibility = {},
+                onEditPin = {},
+                onPrimary = {},
+            )
+        }
+    }
+
+    @Test
     fun permissions() {
         capture("touchlock-screenshot-permissions.png") {
             SetupHome(

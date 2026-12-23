@@ -34,6 +34,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -106,7 +107,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 stopSelf()
                 return START_NOT_STICKY
             }
-            observeLanguageChanges()
+            observeNotificationText()
             observePin()
             observeVolumeShortcut()
             observePhoneUnlock()
@@ -205,10 +206,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
     }
 
-    private fun observeLanguageChanges() {
+    private fun observeNotificationText() {
         serviceScope.launch {
-            pinRepository.languageSelectionFlow.collect {
-                // Refresh notification with new language
+            combine(pinRepository.languageSelectionFlow, state.shieldActive, ::Pair).collect {
                 startForegroundWithNotification()
             }
         }
@@ -246,7 +246,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     }
 
     private fun startForegroundWithNotification() {
-        val notification = overlayNotification(this)
+        val notification = overlayNotification(this, locked = state.shieldActive.value)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {

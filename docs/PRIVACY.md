@@ -21,7 +21,7 @@ The accessibility service is optional. The lock can be turned on without it. If 
 
 ## Notifications and overlay
 
-While the lock is on, TouchLock runs a foreground service and shows a "Kid Mode Active" notification. On Android 13 and newer that notification is visible only if you allow notifications. The overlay blocks touches in other apps. TouchLock does not see what those apps are showing.
+From "Start" until "Stop", TouchLock runs a foreground service with a notification. It says "TouchLock is ready", or "Kid Mode Active" while the lock is on. On Android 13 and newer that notification is visible only if you allow notifications. While the lock is on, the overlay blocks touches in other apps. TouchLock does not see what those apps are showing.
 
 ## Permissions TouchLock does not use
 

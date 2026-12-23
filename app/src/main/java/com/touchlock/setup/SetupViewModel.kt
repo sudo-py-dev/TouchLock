@@ -19,7 +19,6 @@ import com.touchlock.model.AppTheme
 import com.touchlock.model.PinValidationResult
 import com.touchlock.model.UnlockMethod
 import com.touchlock.model.unlockMethod
-import com.touchlock.unlock.phone.PhoneUnlockBroker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -51,7 +50,6 @@ class SetupViewModel
 constructor(
     private val pinRepository: PinRepository,
     private val deviceCredentials: DeviceCredentialChecker,
-    private val phoneUnlockBroker: PhoneUnlockBroker,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -68,9 +66,8 @@ constructor(
     private val _pinStep = MutableStateFlow(PinStep.CLOSED)
     val pinStep = _pinStep.asStateFlow()
 
-    val phoneUnlockResults = phoneUnlockBroker.results
-
-    fun beginPhoneUnlock(): Long = phoneUnlockBroker.begin()
+    /** While locked, only the lock screen itself may end the lock. */
+    val isLocked = pinRepository.isShieldActiveFlow
 
     val volumeShortcut =
         pinRepository.volumeShortcutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -109,23 +106,6 @@ constructor(
 
     fun onNotificationPermission(granted: Boolean) {
         _uiState.value = _uiState.value.copy(notificationsGranted = granted)
-    }
-
-    /**
-     * Writes the lock flag before the caller starts the overlay, and only when it can be unlocked.
-     */
-    fun engageShield(onReady: () -> Unit) {
-        viewModelScope.launch {
-            if (!pinRepository.engagePersistedShield()) return@launch
-            onReady()
-        }
-    }
-
-    fun disarmShield(onReady: () -> Unit) {
-        viewModelScope.launch {
-            pinRepository.setShieldPersisted(false)
-            onReady()
-        }
     }
 
     fun setVolumeShortcut(enabled: Boolean) {

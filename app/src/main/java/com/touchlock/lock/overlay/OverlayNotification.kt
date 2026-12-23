@@ -13,7 +13,7 @@ import com.touchlock.setup.SetupActivity
 private const val CHANNEL_ID = "touch_lock_overlay"
 
 /** The ongoing notification that keeps the overlay service in the foreground. */
-internal fun overlayNotification(context: Context): Notification {
+internal fun overlayNotification(context: Context, locked: Boolean): Notification {
     val channel =
         NotificationChannel(
             CHANNEL_ID,
@@ -32,8 +32,12 @@ internal fun overlayNotification(context: Context): Notification {
         )
 
     return NotificationCompat.Builder(context, CHANNEL_ID)
-        .setContentTitle(context.getString(R.string.kids_mode_active_emoji))
-        .setContentText(context.getString(R.string.touch_disabled))
+        .setContentTitle(
+            context.getString(if (locked) R.string.kids_mode_active_emoji else R.string.ready_title)
+        )
+        .setContentText(
+            context.getString(if (locked) R.string.touch_disabled else R.string.ready_detail)
+        )
         .setSmallIcon(R.mipmap.ic_launcher_round)
         .setContentIntent(pendingIntent)
         .setOngoing(true)

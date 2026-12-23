@@ -12,12 +12,13 @@ import com.touchlock.lock.overlay.OverlayService
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Turns the real lock on over another app and opens it with a real phone PIN. */
+/** Locks another app with the real floating button and opens it with a real phone PIN. */
 @RunWith(AndroidJUnit4::class)
 class PhoneUnlockFlowTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -33,9 +34,12 @@ class PhoneUnlockFlowTest {
         waitFor("overlay permission") { Settings.canDrawOverlays(context) }
         shell("am start -W -n $otherApp/android.app.Activity")
         waitFor("other app") { onTop("$otherApp/") }
-        assertTrue(runBlocking { repository.engagePersistedShield() })
         OverlayService.start(context)
-        waitFor("lock running") { OverlayService.isRunning }
+        waitFor("lock button") { OverlayService.isRunning }
+        Thread.sleep(SETTLE_MS)
+        assertFalse("Start must not lock", isLocked())
+        tapLockButton()
+        waitFor("lock on") { isLocked() }
         Thread.sleep(SETTLE_MS)
     }
 
@@ -54,7 +58,7 @@ class PhoneUnlockFlowTest {
         Thread.sleep(SETTLE_MS)
         shell("input text $PHONE_PIN")
         shell("input keyevent KEYCODE_ENTER")
-        waitFor("lock off") { !runBlocking { repository.isShieldPersisted() } }
+        waitFor("lock off") { !isLocked() }
         waitFor("other app back on top") { onTop("$otherApp/") }
     }
 
@@ -65,12 +69,14 @@ class PhoneUnlockFlowTest {
         Thread.sleep(SETTLE_MS)
         shell("input keyevent KEYCODE_HOME")
         waitFor("prompt closed") { !onTop(PROMPT) }
-        assertTrue(runBlocking { repository.isShieldPersisted() })
+        assertTrue(isLocked())
         // The lock button only answers again once the full overlay is back.
         Thread.sleep(SETTLE_MS)
         tapLockButton()
         waitFor("prompt after leaving") { onTop(PROMPT) }
     }
+
+    private fun isLocked(): Boolean = runBlocking { repository.isShieldPersisted() }
 
     private fun tapLockButton() {
         val metrics = context.resources.displayMetrics

@@ -4,7 +4,6 @@ import android.content.Context
 import com.touchlock.data.DeviceCredentialChecker
 import com.touchlock.data.PinRepository
 import com.touchlock.model.UnlockMethod
-import com.touchlock.unlock.phone.PhoneUnlockBroker
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -101,7 +100,6 @@ class SetupViewModelTest {
         SetupViewModel(
             repository,
             DeviceCredentialChecker { phoneSecure },
-            PhoneUnlockBroker(),
             mockk<Context>(relaxed = true),
         )
 

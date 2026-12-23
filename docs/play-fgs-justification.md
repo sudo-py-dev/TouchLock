@@ -4,15 +4,15 @@ Use this text in the Play Console declaration for `FOREGROUND_SERVICE_SPECIAL_US
 
 ## What the user does
 
-A parent turns Kid Mode on. TouchLock keeps a full-screen transparent overlay above other apps so a video can keep playing while touches are ignored. The parent unlocks with the phone's own screen lock, or with a TouchLock PIN if the phone has none. The service stops when the parent unlocks.
+A parent presses Start, opens a video, and taps the floating lock button. TouchLock then keeps a full-screen transparent overlay above other apps so a video can keep playing while touches are ignored. The parent unlocks with the phone's own screen lock, or with a TouchLock PIN if the phone has none. After unlocking, the floating button stays until the parent presses Stop.
 
 ## Why a foreground service is required
 
-The overlay has to stay up while the parent uses another app, such as a video player. A background service would be stopped, and the touch block would disappear. The service is started only when the parent turns the lock on, and it is not started at boot unless the lock was still on when the phone last shut down. It does not hold a wake lock and does not run for sync, data transfer, media playback, or location.
+The overlay has to stay up while the parent uses another app, such as a video player. A background service would be stopped, and the touch block would disappear. The service is started only when the parent presses Start, and it is not started at boot unless the lock was still on when the phone last shut down. It does not hold a wake lock and does not run for sync, data transfer, media playback, or location.
 
 ## User-visible notice
 
-The ongoing notification is titled "Kid Mode Active" and says that touch is disabled. Tapping it opens TouchLock. On Android 13 and newer the parent must allow notifications for that notice to be visible. The lock still runs if they do not.
+The ongoing notification is titled "TouchLock is ready" while touch works, and "Kid Mode Active" while touch is disabled. Tapping it opens TouchLock. On Android 13 and newer the parent must allow notifications for that notice to be visible. The lock still runs if they do not.
 
 ## What it does not do
 

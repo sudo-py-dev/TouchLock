@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
@@ -54,11 +55,13 @@ internal fun SetupHome(
     onVolumeShortcut: (Boolean) -> Unit = {},
     showNotificationPermission: Boolean = false,
     onFixNotifications: () -> Unit = {},
+    isLocked: Boolean = false,
     onPrimary: () -> Unit,
 ) {
     val needsPin = unlockMethod == UnlockMethod.NONE && !uiState.isOverlayActive
     val canUnlock = unlockMethod == UnlockMethod.PHONE_LOCK || unlockMethod == UnlockMethod.PIN
-    val canActivate = uiState.isOverlayActive || (uiState.isOverlayPermissionGranted && canUnlock)
+    val primaryEnabled =
+        if (uiState.isOverlayActive) !isLocked else uiState.isOverlayPermissionGranted && canUnlock
     val themeIcon =
         when (currentTheme) {
             AppTheme.SYSTEM -> TouchLockIcons.SettingsBrightness
@@ -91,13 +94,17 @@ internal fun SetupHome(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(Spacing.small),
                 ) {
-                    if (needsPin) {
+                    if (needsPin || uiState.isOverlayActive) {
                         Text(
-                            stringResource(R.string.lock_needs_pin),
+                            stringResource(
+                                if (needsPin) R.string.lock_needs_pin else R.string.ready_detail
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalTextColors.current.secondary,
                             textAlign = TextAlign.Center,
                         )
+                    }
+                    if (needsPin) {
                         TouchTextButton(
                             text = stringResource(R.string.set_pin),
                             onClick = onEditPin,
@@ -107,14 +114,14 @@ internal fun SetupHome(
                     TouchButton(
                         text =
                             stringResource(
-                                if (uiState.isOverlayActive) R.string.deactivate_shield
-                                else R.string.lock_my_phone
+                                if (uiState.isOverlayActive) R.string.stop_button
+                                else R.string.start_button
                             ),
                         icon =
-                            if (uiState.isOverlayActive) TouchLockIcons.LockOpen
+                            if (uiState.isOverlayActive) Icons.Default.Close
                             else Icons.Default.Lock,
                         onClick = onPrimary,
-                        enabled = canActivate,
+                        enabled = primaryEnabled,
                         prominent = true,
                         tone =
                             if (uiState.isOverlayActive) ButtonTone.Destructive

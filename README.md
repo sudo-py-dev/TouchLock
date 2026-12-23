@@ -1,6 +1,6 @@
 # Kids Movie Touch Lock 🔒
 
-> **Production-grade, child-friendly Android touch lock screen overlay** — API 26+, Jetpack Compose + Material 3, Clean Architecture.
+> **Production-grade, child-friendly Android touch lock screen overlay** — API 26+, Jetpack Compose + Material 3.
 
 ---
 
@@ -30,25 +30,28 @@ TouchLock provides an **invisible touch-blocking shield** that sits on top of an
 
 ## Architecture
 
-```
-Clean Architecture
+Each folder under `app/src/main/java/com/touchlock/` is one part of the app:
 
-app/
-├── data/
-│   ├── local/          # Room DB (AppDatabase, PinConfig entity)
-│   └── repository/     # PinRepository (BCrypt hash in Room only)
-├── domain/
-│   ├── model/          # Pure Kotlin domain models
-│   └── usecase/        # ValidatePinUseCase
-├── presentation/
-│   ├── overlay/        # OverlayService, its window, touches, and UI, UnlockDialog
-│   ├── setup/          # SetupActivity, SetupViewModel, SetupScreen
-│   └── theme/          # Color.kt, Type.kt, Theme.kt (Material 3)
-├── receiver/
-│   └── BootReceiver.kt # Restarts OverlayService after boot only if the lock was on
-└── di/
-    └── AppModule.kt    # Hilt modules for Room, repositories, and use-cases
 ```
+touchlock/
+├── setup/            # Main screen, permissions, About, language
+├── unlock/           # Unlock dialog, PIN and pattern setup, numpad, pattern grid
+├── recovery/         # "Forgot code?" with the phone's own screen lock
+├── lock/             # The lock itself
+│   ├── overlay/      # OverlayService, its window, state, notification, and UI
+│   ├── touch/        # Touch blocking and the secret corner taps
+│   ├── boot/         # Restores the lock after a restart
+│   └── guard/        # Accessibility service that closes the notification shade
+├── data/             # Room database, PinRepository, hashing, clock
+├── model/            # Plain Kotlin types and rules, no Android code
+├── ui/               # Shared look, used by every screen
+│   ├── components/   # Buttons, rows, dialogs, glass surfaces
+│   ├── icons/
+│   └── theme/        # Colors, type, spacing, motion
+└── di/               # Hilt wiring
+```
+
+Tests use the same folders under `app/src/test` and `app/src/androidTest`.
 
 ---
 

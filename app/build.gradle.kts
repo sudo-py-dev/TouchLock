@@ -184,9 +184,7 @@ dependencies {
     // ── Unit Tests ─────────────────────────────────────────────────────────
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
-    testImplementation(libs.turbine)
     testImplementation(libs.coroutines.test)
-    testImplementation(libs.room.testing)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
@@ -197,6 +195,5 @@ dependencies {
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
-    androidTestImplementation(libs.room.testing)
     androidTestImplementation(libs.coroutines.test)
 }

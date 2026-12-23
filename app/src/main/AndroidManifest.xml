@@ -29,7 +29,7 @@
 
         <!-- Setup and settings. The launcher opens this. -->
         <activity
-            android:name=".presentation.setup.SetupActivity"
+            android:name=".setup.SetupActivity"
             android:exported="true"
             android:theme="@style/Theme.TouchLock"
             android:windowLayoutInDisplayCutoutMode="shortEdges">
@@ -41,14 +41,14 @@
         </activity>
 
         <activity
-            android:name=".presentation.recovery.RecoveryActivity"
+            android:name=".recovery.RecoveryActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop"
             android:theme="@style/Theme.TouchLock.Transparent" />
 
         <service
-            android:name=".presentation.overlay.OverlayService"
+            android:name=".lock.overlay.OverlayService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
@@ -57,7 +57,7 @@
         </service>
 
         <service
-            android:name=".service.TouchLockAccessibilityService"
+            android:name=".lock.guard.TouchLockAccessibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="false">
             <intent-filter>
@@ -69,7 +69,7 @@
         </service>
 
         <receiver
-            android:name=".receiver.BootReceiver"
+            android:name=".lock.boot.BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

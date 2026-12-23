@@ -2,14 +2,14 @@ package com.touchlock.di
 
 import android.content.Context
 import androidx.room.Room
-import com.touchlock.data.local.AppDatabase
-import com.touchlock.data.local.dao.PinDao
-import com.touchlock.data.security.BcryptSecretHasher
-import com.touchlock.data.security.DeviceCredentialChecker
-import com.touchlock.data.security.KeyguardDeviceCredentialChecker
-import com.touchlock.data.security.SecretHasher
-import com.touchlock.data.security.SystemTimeSource
-import com.touchlock.data.security.TimeSource
+import com.touchlock.data.AppDatabase
+import com.touchlock.data.BcryptSecretHasher
+import com.touchlock.data.DeviceCredentialChecker
+import com.touchlock.data.KeyguardDeviceCredentialChecker
+import com.touchlock.data.PinDao
+import com.touchlock.data.SecretHasher
+import com.touchlock.data.SystemTimeSource
+import com.touchlock.data.TimeSource
 import dagger.Binds
 import dagger.Module
 import dagger.Provides

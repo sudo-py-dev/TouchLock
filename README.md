@@ -63,7 +63,7 @@ app/
 | Database     | Room                                     | 2.8.5       |
 | PIN Security | jBCrypt (cost 12) in Room                | 0.4         |
 | Tests        | JUnit 4                                  | —           |
-| Build        | AGP 9.1.1, Kotlin 2.2.10, KSP 2.3.15, Gradle 9.9.3 | —      |
+| Build        | AGP 9.5.3, Kotlin 2.2.10, KSP 2.3.16, Gradle 9.9.4 | —      |
 
 ---
 
@@ -73,7 +73,7 @@ app/
 
 - Android Studio Panda 3 (2025.3.3) or newer
 - JDK 17
-- Android SDK 37 (compileSdk; targetSdk 36)
+- Android SDK 37.2 (compileSdk; targetSdk 36)
 - Minimum device: Android 8.0 (API 26)
 
 ### Build Debug APK

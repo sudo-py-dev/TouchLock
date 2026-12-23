@@ -4,7 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 import com.touchlock.data.PinRepository
-import com.touchlock.recovery.RecoveryBroker
+import com.touchlock.unlock.phone.PhoneUnlockBroker
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -19,7 +19,7 @@ class TouchLockAccessibilityService : AccessibilityService() {
 
     @Inject lateinit var pinRepository: PinRepository
 
-    @Inject lateinit var recoveryBroker: RecoveryBroker
+    @Inject lateinit var phoneUnlockBroker: PhoneUnlockBroker
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var isShieldActive = false
@@ -42,7 +42,7 @@ class TouchLockAccessibilityService : AccessibilityService() {
                 Build.VERSION.SDK_INT,
                 event.packageName,
                 event.className,
-                recoveryBroker.inProgress,
+                phoneUnlockBroker.inProgress,
             )
         ) {
             ShadeAction.NONE -> Unit

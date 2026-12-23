@@ -11,8 +11,8 @@ internal enum class ShieldRead {
 
 /**
  * The first overlay frame is the full shield. This read then runs off the main thread. A failed
- * read stays [ShieldRead.UNREADABLE] so the shield remains up until the phone PIN, pattern, or
- * password dismisses it.
+ * read stays [ShieldRead.UNREADABLE] so the shield remains up until the phone's own screen lock
+ * dismisses it.
  */
 internal suspend fun shieldBeforeFirstFrame(read: suspend () -> Boolean): ShieldRead =
     try {

@@ -40,11 +40,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Its own task, so closing the prompt returns to the app under the lock. -->
         <activity
-            android:name=".recovery.RecoveryActivity"
+            android:name=".unlock.phone.PhoneUnlockActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop"
+            android:taskAffinity="com.touchlock.unlock"
             android:theme="@style/Theme.TouchLock.Transparent" />
 
         <service

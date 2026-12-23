@@ -9,13 +9,6 @@
     <string name="permission_required">अनुमति आवश्यक</string>
     <string name="fix_button">ठीक करें</string>
     <string name="unlock_method">अनलॉक विधि</string>
-    <string name="preferred_method">पसंद की विधि</string>
-    <string name="change_code">कोड बदलें</string>
-    <string name="setup_code">कोड सेट करें</string>
-    <string name="method_pin">पिन</string>
-    <string name="method_pin_sub">4-6 अंक</string>
-    <string name="method_pattern">पैटर्न</string>
-    <string name="method_pattern_sub">दृश्य पथ</string>
     <string name="deactivate_shield">सुरक्षा बंद करें</string>
     <string name="lock_my_phone">मेरा फ़ोन लॉक करें</string>
     <string name="toggle_theme">थीम बदलें</string>
@@ -27,14 +20,7 @@
     <string name="save_pin_button">पिन सहेजें</string>
     <string name="confirm_pin">पिन की पुष्टि करें</string>
     <string name="pins_dont_match">पिन मेल नहीं खाते. फिर से कोशिश करें.</string>
-    <string name="pattern_confirmed">पैटर्न की पुष्टि हो गई</string>
-    <string name="draw_pattern">पैटर्न बनाएं</string>
-    <string name="confirm_pattern">पैटर्न की पुष्टि करें</string>
-    <string name="save_pattern_button">पैटर्न सहेजें</string>
-    <string name="try_again_min_dots">फिर से प्रयास करें (कम से कम 4 बिंदु)</string>
-    <string name="patterns_dont_match">पैटर्न मेल नहीं खाते। फिर से प्रयास करें।</string>
     <string name="parent_pin_title">माता-पिता का पिन</string>
-    <string name="unlock_pattern_title">अनलॉक पैटर्न</string>
     <string name="auth_required">प्रमाणीकरण आवश्यक</string>
     <string name="too_many_attempts_formatted">बहुत अधिक प्रयास। %1$d:%2$02d प्रतीक्षा करें</string>
     <string name="del_button">हटाएं</string>
@@ -47,7 +33,6 @@
     <string name="unlock_shield">शील्ड अनलॉक करें</string>
     <string name="lock_shield">शील्ड लॉक करें</string>
     <string name="change_language">भाषा बदलें</string>
-    <string name="forgot_password">कोड भूल गए?</string>
     <string name="accessibility_permission">पहुंच सुरक्षा</string>
     <string name="accessibility_description">किड मोड चालू होने पर TouchLock सूचना शेड खुलने पर उसे बंद करता है। Android 12 और उसके बाद यह केवल शेड बंद करता है। पुराने संस्करणों में यह शेड छोड़ने के लिए Back दबाता है। यह स्क्रीन नहीं पढ़ता।</string>
     <string name="accessibility_not_enabled">एक्सेसिबिलिटी सेवा सक्षम नहीं है</string>
@@ -61,24 +46,30 @@
 
     <!-- Information Pages -->
     <string name="about_title">TouchLock के बारे में</string>
-    <string name="about_description">TouchLock वीडियो देखते समय या किसी अन्य ऐप का उपयोग करते समय अनचाहे स्पर्श रोकता है। सेटअप में अनलॉक करने का तरीका चुनें।</string>
+    <string name="about_description">TouchLock वीडियो देखते समय या किसी अन्य ऐप का उपयोग करते समय अनचाहे स्पर्श रोकता है। इसे फ़ोन के अपने स्क्रीन लॉक से अनलॉक करें।</string>
     <string name="version_label">संस्करण: %1$s</string>
     <string name="privacy_policy_title">गोपनीयता नीति</string>
-    <string name="privacy_policy_content">TouchLock लॉक का PIN या पैटर्न केवल इस फ़ोन पर हैश के रूप में रखता है। यह व्यक्तिगत डेटा इकट्ठा, बेचता या भेजता नहीं है। कोई खाता नहीं है और कोई नेटवर्क कनेक्शन नहीं है। यदि आप एक्सेसिबिलिटी चालू करते हैं, तो वह लॉक के दौरान सूचना शेड बंद करती है। Android 12 और उसके बाद यह केवल शेड बंद करती है। पुराने संस्करणों में यह शेड छोड़ने के लिए Back दबाती है। यह स्क्रीन नहीं पढ़ती। कोड भूलने पर इस फ़ोन का PIN, पैटर्न या पासवर्ड माँगा जाता है। फ़िंगरप्रिंट स्वीकार नहीं होता। Android उस रहस्य को जाँचता है और TouchLock उसे सहेजता नहीं है। बैकअप और फ़ोन-से-फ़ोन ट्रांसफ़र में लॉक डेटाबेस शामिल नहीं होता।</string>
+    <string name="privacy_policy_content">TouchLock फ़ोन के अपने स्क्रीन लॉक से खुलता है। Android आपका फ़िंगरप्रिंट, चेहरा, PIN, पैटर्न या पासवर्ड जाँचता है, और TouchLock उसे न देखता है न सहेजता है। यदि फ़ोन पर स्क्रीन लॉक नहीं है, तो TouchLock अपना PIN केवल इस फ़ोन पर हैश के रूप में रखता है। यह व्यक्तिगत डेटा इकट्ठा, बेचता या भेजता नहीं है। कोई खाता नहीं है और कोई नेटवर्क कनेक्शन नहीं है। यदि आप एक्सेसिबिलिटी चालू करते हैं, तो वह लॉक के दौरान सूचना शेड बंद करती है। Android 12 और उसके बाद यह केवल शेड बंद करती है। पुराने संस्करणों में यह शेड छोड़ने के लिए Back दबाती है। यह स्क्रीन नहीं पढ़ती। बैकअप और फ़ोन-से-फ़ोन ट्रांसफ़र में लॉक डेटाबेस शामिल नहीं होता।</string>
     <string name="terms_of_service_title">सेवा की शर्तें</string>
-    <string name="terms_of_service_content">TouchLock का उपयोग करके, आप सहमत हैं कि ऐप बिना किसी वारंटी के \'जैसा है\' उपलब्ध कराया गया है। डेवलपर्स इस ऐप के उपयोग से होने वाले किसी भी डेटा हानि या हार्डवेयर समस्याओं के लिए उत्तरदायी नहीं हैं। लॉक चालू करने से पहले PIN या पैटर्न सेट करें। यदि आप उसे भूल जाएँ, तो फ़ोन का PIN, पैटर्न या पासवर्ड सेट होने पर उसका उपयोग कर सकते हैं। फ़िंगरप्रिंट स्वीकार नहीं होता।</string>
+    <string name="terms_of_service_content">TouchLock का उपयोग करके, आप सहमत हैं कि ऐप बिना किसी वारंटी के \'जैसा है\' उपलब्ध कराया गया है। डेवलपर्स इस ऐप के उपयोग से होने वाले किसी भी डेटा हानि या हार्डवेयर समस्याओं के लिए उत्तरदायी नहीं हैं। जो कोई यह फ़ोन अनलॉक कर सकता है, वह TouchLock भी अनलॉक कर सकता है। यदि फ़ोन पर स्क्रीन लॉक नहीं है, तो TouchLock PIN सेट करें और उसे याद रखें, क्योंकि उसे वापस नहीं पाया जा सकता।</string>
     <string name="licenses_title">ओपन सोर्स लाइसेंस</string>
     <string name="close_button">बंद करें</string>
     <string name="navigate_back">वापस जाएँ</string>
-    <string name="lock_needs_secret">लॉक चालू करने से पहले PIN या पैटर्न सेट करें।</string>
     <string name="accessibility_disclosure_title">किड मोड के लिए एक्सेसिबिलिटी</string>
     <string name="accessibility_disclosure_body">लॉक चालू होने पर TouchLock सूचना शेड बंद कर सकता है, ताकि बच्चा स्क्रीन के ऊपर से क्विक सेटिंग्स न खोल सके। इसके लिए Android एक्सेसिबिलिटी सेवा चालू करने को कहता है। TouchLock स्क्रीन नहीं पढ़ता और पासवर्ड नहीं देखता। Android 12 और उसके बाद यह केवल शेड बंद करता है। पुराने संस्करणों में यह शेड छोड़ने के लिए Back दबाता है। इसे बाद में Android सेटिंग्स में बंद किया जा सकता है। इसे छोड़ने पर भी लॉक काम करता है।</string>
     <string name="accessibility_disclosure_continue">सेटिंग्स पर जाएँ</string>
     <string name="accessibility_disclosure_dismiss">अभी नहीं</string>
     <string name="volume_shortcut_title">वॉल्यूम बटन</string>
-    <string name="volume_shortcut_detail">यह चालू होने पर वॉल्यूम डाउन कोड स्क्रीन खोलता है। यह अकेले फ़ोन नहीं खोलता।</string>
-    <string name="recovery_title">पुष्टि करें कि यह आप हैं</string>
-    <string name="recovery_detail">इस फ़ोन का PIN, पैटर्न या पासवर्ड डालें। फ़िंगरप्रिंट स्वीकार नहीं होता।</string>
+    <string name="volume_shortcut_detail">यह चालू होने पर वॉल्यूम डाउन अनलॉक स्क्रीन खोलता है। यह अपने आप अनलॉक नहीं करता।</string>
     <string name="notification_permission">लॉक सूचना</string>
     <string name="notification_permission_needed">किड मोड की सूचना की अनुमति दें ताकि आप देख सकें कि लॉक चालू है।</string>
+    <string name="phone_lock_title">फ़ोन का स्क्रीन लॉक</string>
+    <string name="phone_lock_detail">फ़िंगरप्रिंट, चेहरे, PIN, पैटर्न या पासवर्ड से अनलॉक करें।</string>
+    <string name="pin_title">TouchLock PIN</string>
+    <string name="pin_detail">इस फ़ोन पर स्क्रीन लॉक नहीं है, इसलिए TouchLock अपना 4-6 अंकों का PIN इस्तेमाल करता है।</string>
+    <string name="set_pin">PIN सेट करें</string>
+    <string name="change_pin">PIN बदलें</string>
+    <string name="lock_needs_pin">लॉक चालू करने से पहले PIN सेट करें।</string>
+    <string name="phone_unlock_title">TouchLock अनलॉक करें</string>
+    <string name="phone_unlock_detail">इस फ़ोन के स्क्रीन लॉक का उपयोग करें।</string>
 </resources>

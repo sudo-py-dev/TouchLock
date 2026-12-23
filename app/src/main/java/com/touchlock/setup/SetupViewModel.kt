@@ -16,14 +16,10 @@ import com.touchlock.data.PinRepository
 import com.touchlock.lock.guard.TouchLockAccessibilityService
 import com.touchlock.model.AppLanguage
 import com.touchlock.model.AppTheme
-import com.touchlock.model.AuthMethod
 import com.touchlock.model.PinValidationResult
-import com.touchlock.model.UnlockChange
-import com.touchlock.model.UnlockRequest
-import com.touchlock.model.UnlockSecrets
-import com.touchlock.model.advanceUnlockChange
-import com.touchlock.model.planUnlockChange
-import com.touchlock.recovery.RecoveryBroker
+import com.touchlock.model.UnlockMethod
+import com.touchlock.model.unlockMethod
+import com.touchlock.unlock.phone.PhoneUnlockBroker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -31,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -41,41 +38,42 @@ data class SetupUiState(
     val notificationsGranted: Boolean = true,
 )
 
+/** Where the user is in setting or changing the TouchLock PIN. */
+enum class PinStep {
+    CLOSED,
+    VERIFY,
+    SET,
+}
+
 @HiltViewModel
 class SetupViewModel
 @Inject
 constructor(
     private val pinRepository: PinRepository,
     private val deviceCredentials: DeviceCredentialChecker,
-    private val recoveryBroker: RecoveryBroker,
+    private val phoneUnlockBroker: PhoneUnlockBroker,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SetupUiState())
     val uiState = _uiState.asStateFlow()
 
-    /** Null until the database has emitted. Callers must not guess a method before that. */
-    val unlockSecrets: StateFlow<UnlockSecrets?> =
-        pinRepository.unlockSecretsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val phoneSecure = MutableStateFlow(deviceCredentials.isDeviceSecure())
 
-    private val _changeSession = MutableStateFlow<UnlockChange>(UnlockChange.Idle)
-    val changeSession = _changeSession.asStateFlow()
+    /** Null until the database has answered. Callers must not guess a method before that. */
+    val unlockMethod: StateFlow<UnlockMethod?> =
+        combine(phoneSecure, pinRepository.pinSavedFlow, ::unlockMethod)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val recoveryResults = recoveryBroker.results
+    private val _pinStep = MutableStateFlow(PinStep.CLOSED)
+    val pinStep = _pinStep.asStateFlow()
 
-    fun beginRecovery(): Long = recoveryBroker.begin()
+    val phoneUnlockResults = phoneUnlockBroker.results
 
-    val lockoutUntil =
-        pinRepository.lockoutUntilFlow.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
+    fun beginPhoneUnlock(): Long = phoneUnlockBroker.begin()
 
     val volumeShortcut =
         pinRepository.volumeShortcutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
-
-    private val _deviceSecure = MutableStateFlow(false)
-    val deviceSecure = _deviceSecure.asStateFlow()
-
-    private var savingSecret = false
-    private var committing = false
 
     val appTheme =
         pinRepository.themeSelectionFlow.stateIn(
@@ -100,7 +98,7 @@ constructor(
     }
 
     fun refreshPermissions() {
-        _deviceSecure.value = deviceCredentials.isDeviceSecure()
+        phoneSecure.value = deviceCredentials.isDeviceSecure()
         _uiState.value =
             _uiState.value.copy(
                 isOverlayPermissionGranted = Settings.canDrawOverlays(context),
@@ -113,7 +111,9 @@ constructor(
         _uiState.value = _uiState.value.copy(notificationsGranted = granted)
     }
 
-    /** Writes the lock flag before the caller starts the overlay, and only when a secret exists. */
+    /**
+     * Writes the lock flag before the caller starts the overlay, and only when it can be unlocked.
+     */
     fun engageShield(onReady: () -> Unit) {
         viewModelScope.launch {
             if (!pinRepository.engagePersistedShield()) return@launch
@@ -152,59 +152,29 @@ constructor(
             PackageManager.PERMISSION_GRANTED
     }
 
-    fun requestSelect(method: AuthMethod) {
-        if (_changeSession.value != UnlockChange.Idle || savingSecret || committing) return
-        val secrets = unlockSecrets.value ?: return
-        apply(planUnlockChange(secrets, UnlockRequest.Select(method)))
-    }
-
-    fun requestReplaceSecret() {
-        if (_changeSession.value != UnlockChange.Idle || savingSecret || committing) return
-        val secrets = unlockSecrets.value ?: return
-        apply(planUnlockChange(secrets, UnlockRequest.ReplaceSecret))
-    }
-
-    fun onChangeVerified() {
-        if (savingSecret) return
-        apply(advanceUnlockChange(_changeSession.value))
-    }
-
-    fun onSecretChosen(secret: String) {
-        val setup = _changeSession.value as? UnlockChange.Setup ?: return
-        if (savingSecret) return
-        savingSecret = true
-        viewModelScope.launch {
-            try {
-                pinRepository.saveSecret(setup.method, secret, setup.activate)
-                _changeSession.value = UnlockChange.Idle
-            } finally {
-                savingSecret = false
-            }
+    /** Asks for the current PIN first when there is one. */
+    fun editPin() {
+        if (_pinStep.value != PinStep.CLOSED) return
+        when (unlockMethod.value) {
+            UnlockMethod.PIN -> _pinStep.value = PinStep.VERIFY
+            UnlockMethod.NONE -> _pinStep.value = PinStep.SET
+            UnlockMethod.PHONE_LOCK,
+            null -> Unit
         }
     }
 
-    fun cancelChange() {
-        if (savingSecret) return
-        _changeSession.value = UnlockChange.Idle
+    fun onPinVerified() {
+        if (_pinStep.value == PinStep.VERIFY) _pinStep.value = PinStep.SET
     }
 
-    private fun apply(change: UnlockChange) {
-        when (change) {
-            UnlockChange.Idle -> _changeSession.value = UnlockChange.Idle
-            is UnlockChange.Commit -> {
-                if (committing) return
-                committing = true
-                _changeSession.value = UnlockChange.Idle
-                viewModelScope.launch {
-                    try {
-                        pinRepository.activate(change.method)
-                    } finally {
-                        committing = false
-                    }
-                }
-            }
-            else -> _changeSession.value = change
-        }
+    fun savePin(pin: String) {
+        if (_pinStep.value != PinStep.SET) return
+        _pinStep.value = PinStep.CLOSED
+        viewModelScope.launch { pinRepository.savePin(pin) }
+    }
+
+    fun closePin() {
+        _pinStep.value = PinStep.CLOSED
     }
 
     fun toggleTheme() {

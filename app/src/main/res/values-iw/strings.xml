@@ -9,13 +9,6 @@
     <string name="permission_required">נדרשת הרשאה</string>
     <string name="fix_button">תיקון</string>
     <string name="unlock_method">שיטת פתיחה</string>
-    <string name="preferred_method">שיטה מועדפת</string>
-    <string name="change_code">שנה קוד</string>
-    <string name="setup_code">הגדר קוד</string>
-    <string name="method_pin">PIN</string>
-    <string name="method_pin_sub">4-6 ספרות</string>
-    <string name="method_pattern">תבנית</string>
-    <string name="method_pattern_sub">נתיב חזותי</string>
     <string name="deactivate_shield">נטרל הגנה</string>
     <string name="lock_my_phone">נעל את הטלפון</string>
     <string name="toggle_theme">החלף ערכת נושא</string>
@@ -27,14 +20,7 @@
     <string name="save_pin_button">שמור PIN</string>
     <string name="confirm_pin">אשר PIN</string>
     <string name="pins_dont_match">קודי ה-PIN לא תואמים. נסה שוב.</string>
-    <string name="pattern_confirmed">תבנית אושרה</string>
-    <string name="draw_pattern">צייר תבנית</string>
-    <string name="confirm_pattern">אשר תבנית</string>
-    <string name="save_pattern_button">שמור תבנית</string>
-    <string name="try_again_min_dots">נסה שוב (מינימום 4 נקודות)</string>
-    <string name="patterns_dont_match">התבניות לא תואמות. נסה שוב.</string>
     <string name="parent_pin_title">PIN הורים</string>
-    <string name="unlock_pattern_title">תבנית פתיחה</string>
     <string name="auth_required">נדרש אימות</string>
     <string name="too_many_attempts_formatted">יותר מדי ניסיונות. המתן %1$d:%2$02d</string>
     <string name="del_button">מחק</string>
@@ -47,7 +33,6 @@
     <string name="unlock_shield">פתח הגנה</string>
     <string name="lock_shield">נעל הגנה</string>
     <string name="change_language">שנה שפה</string>
-    <string name="forgot_password">שכחת קוד?</string>
     <string name="accessibility_permission">הגנת נגישות</string>
     <string name="accessibility_description">כשמצב ילדים פעיל, TouchLock סוגר את לוח ההתראות אם הוא נפתח. ב-Android 12 ומעלה הוא רק סוגר את הלוח. בגרסאות ישנות יותר הוא לוחץ על חזרה כדי לצאת מהלוח. הוא לא קורא את המסך.</string>
     <string name="accessibility_not_enabled">שירות נגישות לא פעיל</string>
@@ -61,24 +46,30 @@
 
     <!-- Information Pages -->
     <string name="about_title">אודות TouchLock</string>
-    <string name="about_description">TouchLock חוסמת נגיעות לא מכוונות בזמן צפייה בסרטונים או שימוש באפליקציה אחרת. אפשר לבחור בהגדרות איך לבטל את הנעילה.</string>
+    <string name="about_description">TouchLock חוסמת נגיעות לא מכוונות בזמן צפייה בסרטונים או שימוש באפליקציה אחרת. פותחים אותה עם נעילת המסך של הטלפון.</string>
     <string name="version_label">גרסה: %1$s</string>
     <string name="privacy_policy_title">מדיניות פרטיות</string>
-    <string name="privacy_policy_content">TouchLock שומר את קוד ה-PIN או הדפוס רק כגיבוב בטלפון הזה. הוא לא אוסף, מוכר או שולח מידע אישי. אין חשבון ואין חיבור לרשת. אם מפעילים נגישות, היא סוגרת את לוח ההתראות בזמן שהנעילה פעילה. ב-Android 12 ומעלה היא רק סוגרת את הלוח. בגרסאות ישנות יותר היא לוחצת על חזרה כדי לצאת מהלוח. היא לא קוראת את המסך. שכחתי קוד מבקש את ה-PIN, הדפוס או הסיסמה של הטלפון. טביעת אצבע לא מתקבלת. Android בודק את הסוד הזה ו-TouchLock לא שומר אותו. גיבוי והעברה לטלפון אחר לא כוללים את מסד הנעילה.</string>
+    <string name="privacy_policy_content">TouchLock נפתח עם נעילת המסך של הטלפון. Android בודק את טביעת האצבע, הפנים, ה-PIN, הדפוס או הסיסמה, ו-TouchLock לא רואה ולא שומר אותם. אם אין בטלפון נעילת מסך, TouchLock שומר PIN משלו רק כגיבוב בטלפון הזה. הוא לא אוסף, מוכר או שולח מידע אישי. אין חשבון ואין חיבור לרשת. אם מפעילים נגישות, היא סוגרת את לוח ההתראות בזמן שהנעילה פעילה. ב-Android 12 ומעלה היא רק סוגרת את הלוח. בגרסאות ישנות יותר היא לוחצת על חזרה כדי לצאת מהלוח. היא לא קוראת את המסך. גיבוי והעברה לטלפון אחר לא כוללים את מסד הנעילה.</string>
     <string name="terms_of_service_title">תנאי שימוש</string>
-    <string name="terms_of_service_content">על ידי שימוש ב-TouchLock, אתה מסכים שהאפליקציה ניתנת \"כפי שהיא\" ללא אחריות. המפתחים אינם אחראים לכל אובדן נתונים או בעיות חומרה הנובעות מהשימוש באפליקציה זו. קבעו PIN או דפוס לפני הפעלת הנעילה. אם שכחתם אותו, אפשר להשתמש ב-PIN, בדפוס או בסיסמה של הטלפון כשהם מוגדרים. טביעת אצבע לא מתקבלת.</string>
+    <string name="terms_of_service_content">על ידי שימוש ב-TouchLock, אתה מסכים שהאפליקציה ניתנת \"כפי שהיא\" ללא אחריות. המפתחים אינם אחראים לכל אובדן נתונים או בעיות חומרה הנובעות מהשימוש באפליקציה זו. כל מי שיכול לפתוח את הטלפון יכול לפתוח גם את TouchLock. אם אין בטלפון נעילת מסך, קבעו PIN של TouchLock וזכרו אותו, כי אי אפשר לשחזר אותו.</string>
     <string name="licenses_title">רישיונות קוד פתוח</string>
     <string name="close_button">סגור</string>
     <string name="navigate_back">חזרה</string>
-    <string name="lock_needs_secret">קבעו PIN או דפוס לפני שאפשר להפעיל את הנעילה.</string>
     <string name="accessibility_disclosure_title">נגישות למצב ילדים</string>
     <string name="accessibility_disclosure_body">TouchLock יכול לסגור את לוח ההתראות בזמן שהנעילה פעילה, כדי שילד לא יפתח הגדרות מהירות מראש המסך. Android מבקש להפעיל שירות נגישות בשביל זה. TouchLock לא קורא את מה שעל המסך ולא רואה סיסמאות. ב-Android 12 ומעלה הוא רק סוגר את הלוח. בגרסאות ישנות יותר הוא לוחץ על חזרה כדי לצאת מהלוח. אפשר לכבות את זה אחר כך בהגדרות Android. הנעילה עדיין עובדת אם מדלגים על זה.</string>
     <string name="accessibility_disclosure_continue">המשך להגדרות</string>
     <string name="accessibility_disclosure_dismiss">לא עכשיו</string>
     <string name="volume_shortcut_title">כפתור עוצמה</string>
-    <string name="volume_shortcut_detail">כשזה פועל, הנמכת עוצמה פותחת את מסך הקוד. זה לא פותח את הטלפון לבד.</string>
-    <string name="recovery_title">אשרו שזה אתם</string>
-    <string name="recovery_detail">הזינו את ה-PIN, הדפוס או הסיסמה של הטלפון. טביעת אצבע לא מתקבלת.</string>
+    <string name="volume_shortcut_detail">כשזה פועל, הנמכת עוצמה פותחת את מסך הפתיחה. זה לא מבטל את הנעילה לבד.</string>
     <string name="notification_permission">התראת נעילה</string>
     <string name="notification_permission_needed">אשרו את התראת מצב הילדים כדי לראות שהנעילה פועלת.</string>
+    <string name="phone_lock_title">נעילת המסך של הטלפון</string>
+    <string name="phone_lock_detail">פתיחה עם טביעת אצבע, פנים, PIN, דפוס או סיסמה.</string>
+    <string name="pin_title">PIN של TouchLock</string>
+    <string name="pin_detail">בטלפון הזה אין נעילת מסך, ולכן TouchLock משתמש ב-PIN משלו בן 4-6 ספרות.</string>
+    <string name="set_pin">הגדרת PIN</string>
+    <string name="change_pin">שינוי PIN</string>
+    <string name="lock_needs_pin">קבעו PIN לפני שאפשר להפעיל את הנעילה.</string>
+    <string name="phone_unlock_title">פתיחת TouchLock</string>
+    <string name="phone_unlock_detail">השתמשו בנעילת המסך של הטלפון.</string>
 </resources>

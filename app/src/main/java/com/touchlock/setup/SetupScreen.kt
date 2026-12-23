@@ -21,25 +21,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.touchlock.BuildConfig
 import com.touchlock.lock.overlay.OverlayService
-import com.touchlock.model.AuthMethod
-import com.touchlock.model.UnlockChange
-import com.touchlock.recovery.RecoveryActivity
+import com.touchlock.model.UnlockMethod
 import com.touchlock.ui.theme.Motion
-import com.touchlock.unlock.PatternSetupDialog
-import com.touchlock.unlock.PinSetupDialog
-import com.touchlock.unlock.UnlockDialog
+import com.touchlock.unlock.phone.PhoneUnlockActivity
+import com.touchlock.unlock.pin.PinSetupDialog
+import com.touchlock.unlock.pin.PinUnlockDialog
 
 @Composable
 fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     val context = LocalContext.current
-    val unlockSecrets by viewModel.unlockSecrets.collectAsState()
-    val changeSession by viewModel.changeSession.collectAsState()
+    val unlockMethod by viewModel.unlockMethod.collectAsState()
+    val pinStep by viewModel.pinStep.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
     val currentTheme by viewModel.appTheme.collectAsState()
     val currentLanguage by viewModel.appLanguage.collectAsState()
@@ -47,10 +44,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAboutScreen by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
-    val deviceSecure by viewModel.deviceSecure.collectAsState()
-    val lockoutUntil by viewModel.lockoutUntil.collectAsState()
     val volumeShortcut by viewModel.volumeShortcut.collectAsState()
-    val recoveryAvailable = deviceSecure && lockoutUntil <= System.currentTimeMillis()
     val notificationPermission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             viewModel.onNotificationPermission(granted)
@@ -61,37 +55,27 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
         viewModel.onOverlayActiveStatusChanged(OverlayService.isRunning)
     }
 
-    val pinDialogOpen by rememberUpdatedState(showPinDialog)
-    val session by rememberUpdatedState(changeSession)
-    var recoveryToken by remember { mutableLongStateOf(0L) }
-    var recoveryBusy by remember { mutableStateOf(false) }
-    var acceptRecovery by remember { mutableStateOf(true) }
+    var phoneUnlockToken by remember { mutableLongStateOf(0L) }
     val disarm = {
         viewModel.disarmShield {
             OverlayService.stop(context)
             viewModel.onOverlayActiveStatusChanged(false)
         }
     }
-    val requestRecovery = requestRecovery@{
-        if (recoveryBusy) return@requestRecovery
-        recoveryBusy = true
-        acceptRecovery = false
-        recoveryToken = viewModel.beginRecovery()
-        acceptRecovery = true
-        RecoveryActivity.start(context, recoveryToken)
+    val deactivate = {
+        when (unlockMethod) {
+            UnlockMethod.PHONE_LOCK -> {
+                phoneUnlockToken = viewModel.beginPhoneUnlock()
+                PhoneUnlockActivity.start(context, phoneUnlockToken)
+            }
+            UnlockMethod.PIN -> showPinDialog = true
+            UnlockMethod.NONE -> disarm()
+            null -> Unit
+        }
     }
     LaunchedEffect(Unit) {
-        viewModel.recoveryResults.collect { outcome ->
-            if (!acceptRecovery || outcome.token != recoveryToken) return@collect
-            recoveryBusy = false
-            if (!outcome.success) return@collect
-            if (session is UnlockChange.Verify) {
-                viewModel.onChangeVerified()
-            }
-            if (pinDialogOpen) {
-                showPinDialog = false
-                disarm()
-            }
+        viewModel.phoneUnlockResults.collect { outcome ->
+            if (outcome.token == phoneUnlockToken && outcome.success) disarm()
         }
     }
 
@@ -108,8 +92,6 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
     }
 
     BackHandler(enabled = showAboutScreen) { showAboutScreen = false }
-
-    val activeMethod = unlockSecrets?.active
 
     AnimatedContent(
         targetState = showAboutScreen,
@@ -130,7 +112,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
         } else {
             SetupHome(
                 uiState = uiState,
-                unlockSecrets = unlockSecrets,
+                unlockMethod = unlockMethod,
                 currentTheme = currentTheme,
                 onLanguage = { showLanguageDialog = true },
                 onToggleTheme = viewModel::toggleTheme,
@@ -144,8 +126,7 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                     )
                 },
                 onFixAccessibility = { showAccessibilityDisclosure = true },
-                onEditCode = viewModel::requestReplaceSecret,
-                onSelectMethod = viewModel::requestSelect,
+                onEditPin = viewModel::editPin,
                 volumeShortcut = volumeShortcut,
                 onVolumeShortcut = viewModel::setVolumeShortcut,
                 showNotificationPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
@@ -154,10 +135,8 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
                 },
                 onPrimary = {
                     if (uiState.isOverlayActive) {
-                        showPinDialog = true
+                        deactivate()
                     } else {
-                        val secrets = unlockSecrets
-                        if (secrets == null || !secrets.isUsable()) return@SetupHome
                         viewModel.engageShield {
                             OverlayService.start(context)
                             viewModel.onOverlayActiveStatusChanged(true)
@@ -168,45 +147,26 @@ fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
         }
     }
 
-    when (val session = changeSession) {
-        is UnlockChange.Verify ->
-            UnlockDialog(
-                authMethod = session.method,
-                recoveryAvailable = recoveryAvailable,
-                recoveryEnabled = !recoveryBusy,
-                onUnlockSuccess = viewModel::onChangeVerified,
-                onCancel = viewModel::cancelChange,
-                onRecover = requestRecovery,
-                onValidatePin = { pin -> viewModel.validatePin(pin) },
+    when (pinStep) {
+        PinStep.VERIFY ->
+            PinUnlockDialog(
+                onUnlockSuccess = viewModel::onPinVerified,
+                onCancel = viewModel::closePin,
+                onValidatePin = viewModel::validatePin,
             )
-        is UnlockChange.Setup ->
-            when (session.method) {
-                AuthMethod.PIN ->
-                    PinSetupDialog(
-                        onDismiss = viewModel::cancelChange,
-                        onConfirm = viewModel::onSecretChosen,
-                    )
-                AuthMethod.PATTERN ->
-                    PatternSetupDialog(
-                        onDismiss = viewModel::cancelChange,
-                        onConfirm = viewModel::onSecretChosen,
-                    )
-            }
-        else -> Unit
+        PinStep.SET ->
+            PinSetupDialog(onDismiss = viewModel::closePin, onConfirm = viewModel::savePin)
+        PinStep.CLOSED -> Unit
     }
 
-    if (showPinDialog && activeMethod != null) {
-        UnlockDialog(
-            authMethod = activeMethod,
-            recoveryAvailable = recoveryAvailable,
-            recoveryEnabled = !recoveryBusy,
+    if (showPinDialog) {
+        PinUnlockDialog(
             onUnlockSuccess = {
                 showPinDialog = false
                 disarm()
             },
             onCancel = { showPinDialog = false },
-            onRecover = requestRecovery,
-            onValidatePin = { pin -> viewModel.validatePin(pin) },
+            onValidatePin = viewModel::validatePin,
         )
     }
 

@@ -67,8 +67,6 @@ internal fun SelectionRow(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    detail: String? = null,
-    icon: ImageVector? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val text = LocalTextColors.current
@@ -84,15 +82,7 @@ internal fun SelectionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
-        if (icon != null) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = text.primary,
-                modifier = Modifier.size(IconSize.large),
-            )
-        }
-        TitleDetail(label, detail, Modifier.weight(LayoutFraction.fill))
+        TitleDetail(label, null, Modifier.weight(LayoutFraction.fill))
         Box(Modifier.size(IconSize.large), contentAlignment = Alignment.Center) {
             if (selected) {
                 Icon(

@@ -51,7 +51,7 @@ class OverlayWindowTest {
     }
 
     @Test
-    fun focusFollowsTheCodeScreenAndTheVolumeShortcut() {
+    fun focusFollowsThePinScreenAndTheVolumeShortcut() {
         window.add(view)
         state.shieldActive.value = true
         state.volumeShortcut.value = true
@@ -79,10 +79,10 @@ class OverlayWindowTest {
     }
 
     @Test
-    fun shieldReturnsAfterRecoveryShrink() {
+    fun shieldReturnsAfterThePhoneUnlockPrompt() {
         window.add(view)
         state.shieldActive.value = true
-        window.shrinkForRecovery()
+        window.shrinkForPhoneUnlock()
         assertEquals(0f, params.alpha)
         assertEquals(1, params.width)
         window.update()
@@ -100,7 +100,7 @@ class OverlayWindowTest {
     }
 
     @Test
-    fun shieldSwallowsTouchesAndThreeCornerTapsOpenTheCodeScreen() {
+    fun shieldSwallowsTouchesAndThreeCornerTapsAskToUnlock() {
         var opened = 0
         val target = View(context)
         val listener = ShieldTouchListener(context.resources, state) { opened++ }

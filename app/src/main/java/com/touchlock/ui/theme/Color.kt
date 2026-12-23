@@ -43,9 +43,9 @@ internal object TouchLockColor {
  * different greys.
  *
  * primary — titles, values, digits, icons next to those titles secondary — captions, hints,
- * placeholders, chevrons, dismiss actions disabled — disabled controls and inactive PIN or pattern
- * marks accent — links and selected marks onAccent — label on a turquoise fill error — error copy
- * and the icon beside it onError — label on the destructive fill
+ * placeholders, chevrons, dismiss actions disabled — disabled controls and inactive PIN marks
+ * accent — links and selected marks onAccent — label on a turquoise fill error — error copy and the
+ * icon beside it onError — label on the destructive fill
  */
 internal data class TextPalette(
     val primary: Color,

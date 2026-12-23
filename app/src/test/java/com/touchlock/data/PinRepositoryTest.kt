@@ -2,7 +2,6 @@ package com.touchlock.data
 
 import com.touchlock.model.AppLanguage
 import com.touchlock.model.AppTheme
-import com.touchlock.model.AuthMethod
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
@@ -30,12 +29,7 @@ class PinRepositoryTest {
     @Test
     fun wrongPinCountsAndRightPinClearsTheCount() = runTest {
         val dao = FakePinDao()
-        dao.row =
-            PinConfig(
-                authMethod = AuthMethod.PIN,
-                pinHash = "h:1234",
-                isPinSet = true,
-            )
+        dao.row = PinConfig(pinHash = "h:1234")
         val repository = repository(dao)
         val wrong = repository.validatePin("0000")
         assertFalse(wrong.isValid)
@@ -46,33 +40,9 @@ class PinRepositoryTest {
     }
 
     @Test
-    fun recoveryRequiresADeviceCredentialAndTheSameLockout() = runTest {
-        val dao = FakePinDao()
-        val credentials = FakeCredentials(secure = false)
-        val repository = repository(dao, credentials)
-        dao.row = PinConfig(pinHash = "h:1234", isPinSet = true, authMethod = AuthMethod.PIN)
-        assertFalse(repository.confirmDeviceRecovery().isValid)
-
-        credentials.secure = true
-        assertTrue(repository.confirmDeviceRecovery().isValid)
-
-        dao.row = dao.row?.copy(lockoutUntilMs = 5_000L)
-        val clock = MutableClock(1_000L)
-        val locked = repository(dao, credentials, clock = clock)
-        val refused = locked.confirmDeviceRecovery()
-        assertFalse(refused.isValid)
-        assertEquals(5_000L, refused.cooldownUntilMs)
-        assertEquals(5_000L, dao.row?.lockoutUntilMs)
-
-        dao.row = PinConfig()
-        credentials.secure = true
-        assertFalse(repository.confirmDeviceRecovery().isValid)
-    }
-
-    @Test
     fun parallelFailuresEachCountAndTheLockoutCannotBeOutrun() = runTest {
         val dao = FakePinDao()
-        dao.row = PinConfig(pinHash = "h:9999", isPinSet = true, authMethod = AuthMethod.PIN)
+        dao.row = PinConfig(pinHash = "h:9999")
         val repository = repository(dao, hasher = PlainHasher(delayMs = 40))
         val results = (1..3).map { async { repository.validatePin("0000") } }.awaitAll()
         assertTrue(results.all { !it.isValid })
@@ -92,13 +62,10 @@ class PinRepositoryTest {
     }
 
     @Test
-    fun changingThePinIsOneTargetedWrite() = runTest {
+    fun savingAPinKeepsTheOtherSettings() = runTest {
         val dao = FakePinDao()
-        dao.row =
+        val before =
             PinConfig(
-                patternHash = "h:0123",
-                isPatternSet = true,
-                authMethod = AuthMethod.PATTERN,
                 appTheme = AppTheme.DARK,
                 appLanguage = AppLanguage.HE,
                 shieldActive = true,
@@ -106,21 +73,22 @@ class PinRepositoryTest {
                 lockoutUntilMs = 50L,
                 volumeShortcut = true,
             )
-        val repository = repository(dao)
-        repository.saveSecret(AuthMethod.PIN, "1234", activate = true)
-        val saved = dao.row!!
-        assertEquals("h:1234", saved.pinHash)
-        assertTrue(saved.isPinSet)
-        assertEquals("h:0123", saved.patternHash)
-        assertTrue(saved.isPatternSet)
-        assertEquals(AuthMethod.PIN, saved.authMethod)
-        assertEquals(AppTheme.DARK, saved.appTheme)
-        assertEquals(AppLanguage.HE, saved.appLanguage)
-        assertTrue(saved.shieldActive)
-        assertTrue(saved.volumeShortcut)
-        assertEquals(0, saved.failedAttempts)
-        assertEquals(0L, saved.lockoutUntilMs)
+        dao.row = before
+        repository(dao).savePin("1234")
+        assertEquals(
+            before.copy(pinHash = "h:1234", failedAttempts = 0, lockoutUntilMs = 0L),
+            dao.row,
+        )
         assertEquals(0, dao.inserts)
+    }
+
+    @Test
+    fun aPinOutsideTheRulesIsRefused() = runTest {
+        val dao = FakePinDao()
+        for (bad in listOf("123", "1234567", "12a4")) {
+            assertTrue(runCatching { repository(dao).savePin(bad) }.isFailure)
+        }
+        assertEquals(null, dao.row)
     }
 
     @Test
@@ -133,10 +101,9 @@ class PinRepositoryTest {
             )
         for (save in saves) {
             val dao = FakePinDao()
-            dao.beforeInsert = { dao.row = PinConfig(pinHash = "h:1234", isPinSet = true) }
+            dao.beforeInsert = { dao.row = PinConfig(pinHash = "h:1234") }
             save(repository(dao))
             assertEquals("h:1234", dao.row?.pinHash)
-            assertTrue(dao.row?.isPinSet == true)
         }
     }
 
@@ -158,26 +125,12 @@ class PinRepositoryTest {
     }
 
     @Test
-    fun volumeShortcutStaysOffUntilASecretExists() = runTest {
-        val dao = FakePinDao()
-        dao.row = PinConfig()
-        val repository = repository(dao)
-        repository.setVolumeShortcut(true)
-        assertFalse(dao.row?.volumeShortcut == true)
-        dao.row = dao.row?.copy(pinHash = "h:1234", isPinSet = true)
-        repository.setVolumeShortcut(true)
-        assertTrue(dao.row?.volumeShortcut == true)
-    }
-
-    @Test
     fun lockoutShiftIsCapped() = runTest {
         val dao = FakePinDao()
         val clock = MutableClock(10_000L)
         dao.row =
             PinConfig(
                 pinHash = "h:9999",
-                isPinSet = true,
-                authMethod = AuthMethod.PIN,
                 failedAttempts = 100,
             )
         val repository = repository(dao, clock = clock)
@@ -189,15 +142,20 @@ class PinRepositoryTest {
     }
 
     @Test
-    fun engageRefusesWhenNoSecretExists() = runTest {
-        val dao = FakePinDao()
-        dao.row = PinConfig(authMethod = AuthMethod.PIN)
-        val repository = repository(dao)
-        assertFalse(repository.engagePersistedShield())
-        assertFalse(dao.row?.shieldActive == true)
-        dao.row = dao.row?.copy(pinHash = "h:1234", isPinSet = true)
-        assertTrue(repository.engagePersistedShield())
-        assertTrue(dao.row?.shieldActive == true)
+    fun lockTurnsOnOnlyWhenItCanBeOpenedAgain() = runTest {
+        val nothing = FakePinDao()
+        assertFalse(repository(nothing, FakeCredentials(false)).engagePersistedShield())
+        assertFalse(nothing.row?.shieldActive == true)
+
+        val pinOnly = FakePinDao()
+        pinOnly.row = PinConfig(pinHash = "h:1234")
+        assertTrue(repository(pinOnly, FakeCredentials(false)).engagePersistedShield())
+        assertTrue(pinOnly.row?.shieldActive == true)
+
+        // A phone lock is enough on a fresh install with no row and no PIN.
+        val phoneLock = FakePinDao()
+        assertTrue(repository(phoneLock, FakeCredentials(true)).engagePersistedShield())
+        assertTrue(phoneLock.row?.shieldActive == true)
     }
 
     @Test
@@ -207,8 +165,6 @@ class PinRepositoryTest {
         dao.row =
             PinConfig(
                 pinHash = "h:1234",
-                isPinSet = true,
-                authMethod = AuthMethod.PIN,
                 failedAttempts = 4,
                 lockoutUntilMs = 20_000L,
                 lastAttemptMs = 40_000L,
@@ -221,16 +177,6 @@ class PinRepositoryTest {
         assertEquals(4, dao.row?.failedAttempts)
         assertTrue(lockoutStillHeld(1_000L, 0L, 40_000L))
         assertFalse(lockoutStillHeld(40_000L, 0L, 40_000L))
-    }
-
-    @Test
-    fun unreadableDatabaseAcceptsDeviceCredential() = runTest {
-        val dao = FakePinDao()
-        dao.failReads = true
-        val open = repository(dao, credentials = FakeCredentials(true))
-        assertTrue(open.confirmDeviceRecovery().isValid)
-        val lockedPhone = repository(dao, credentials = FakeCredentials(false))
-        assertFalse(lockedPhone.confirmDeviceRecovery().isValid)
     }
 }
 
@@ -284,18 +230,6 @@ private class FakePinDao : PinDao {
         row =
             row?.copy(
                 pinHash = hash,
-                isPinSet = true,
-                failedAttempts = 0,
-                lockoutUntilMs = 0L,
-                lastAttemptMs = 0L,
-            )
-    }
-
-    override suspend fun writePatternHash(hash: String) {
-        row =
-            row?.copy(
-                patternHash = hash,
-                isPatternSet = true,
                 failedAttempts = 0,
                 lockoutUntilMs = 0L,
                 lastAttemptMs = 0L,
@@ -325,10 +259,6 @@ private class FakePinDao : PinDao {
 
     override suspend fun clearLockout() {
         row = row?.copy(failedAttempts = 0, lockoutUntilMs = 0L, lastAttemptMs = 0L)
-    }
-
-    override suspend fun updateAuthMethod(method: AuthMethod) {
-        row = row?.copy(authMethod = method)
     }
 
     override suspend fun updateAppTheme(theme: AppTheme) {

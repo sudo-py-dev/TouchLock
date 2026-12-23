@@ -8,15 +8,9 @@
 -keep class com.touchlock.lock.overlay.OverlayService
 -keep class com.touchlock.lock.guard.TouchLockAccessibilityService
 -keep class com.touchlock.lock.boot.BootReceiver
--keep class com.touchlock.recovery.RecoveryActivity
+-keep class com.touchlock.unlock.phone.PhoneUnlockActivity
 
-# Room stores these enum constants as their source names (PIN, SYSTEM, HE, …).
--keep enum com.touchlock.model.AuthMethod {
-    public static **[] values();
-    public static ** valueOf(java.lang.String);
-    **[] $VALUES;
-    *;
-}
+# Room stores these enum constants as their source names (DARK, SYSTEM, HE, …).
 -keep enum com.touchlock.model.AppTheme {
     public static **[] values();
     public static ** valueOf(java.lang.String);

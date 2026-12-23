@@ -11,8 +11,8 @@ import com.touchlock.ui.theme.LayoutSize
 import com.touchlock.ui.theme.Spacing
 
 /**
- * Swallows touches while the shield is up and opens the code screen after the secret taps. Taps on
- * the visible control pass through to it.
+ * Swallows touches while the shield is up and opens the unlock screen after the secret taps. Taps
+ * on the visible control pass through to it.
  */
 internal class ShieldTouchListener(
     resources: Resources,

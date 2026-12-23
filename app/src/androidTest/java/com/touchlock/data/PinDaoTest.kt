@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.touchlock.model.AppLanguage
 import com.touchlock.model.AppTheme
-import com.touchlock.model.AuthMethod
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -37,13 +36,13 @@ class PinDaoTest {
     fun storesAndReadsUpdatedPreferences() = runTest {
         val dao = database.pinDao()
         dao.insertIfMissing(PinConfig())
-        dao.updateAuthMethod(AuthMethod.PATTERN)
+        dao.updateVolumeShortcut(true)
         dao.updateAppTheme(AppTheme.DARK)
         dao.updateAppLanguage(AppLanguage.HE)
 
         assertEquals(
             PinConfig(
-                authMethod = AuthMethod.PATTERN,
+                volumeShortcut = true,
                 appTheme = AppTheme.DARK,
                 appLanguage = AppLanguage.HE,
             ),
@@ -54,7 +53,7 @@ class PinDaoTest {
     @Test
     fun insertIfMissingKeepsTheExistingRow() = runTest {
         val dao = database.pinDao()
-        dao.saveSecretHash(AuthMethod.PIN, "hash", activate = true)
+        dao.savePinHash("hash")
         val saved = dao.getConfig()
         dao.insertIfMissing(PinConfig())
         assertEquals(saved, dao.getConfig())

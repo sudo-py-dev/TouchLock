@@ -1,18 +1,15 @@
 package com.touchlock.setup
 
-import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -24,8 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.touchlock.R
 import com.touchlock.model.AppTheme
-import com.touchlock.model.AuthMethod
-import com.touchlock.model.UnlockSecrets
+import com.touchlock.model.UnlockMethod
 import com.touchlock.ui.components.ButtonTone
 import com.touchlock.ui.components.FadeRise
 import com.touchlock.ui.components.GlassBottomBar
@@ -33,39 +29,36 @@ import com.touchlock.ui.components.GlassCard
 import com.touchlock.ui.components.GlassIconButton
 import com.touchlock.ui.components.GlassScaffold
 import com.touchlock.ui.components.SectionHeader
-import com.touchlock.ui.components.SelectionRow
 import com.touchlock.ui.components.TitleDetail
 import com.touchlock.ui.components.TouchButton
 import com.touchlock.ui.components.TouchTextButton
 import com.touchlock.ui.icons.TouchLockIcons
+import com.touchlock.ui.theme.IconSize
 import com.touchlock.ui.theme.LayoutFraction
 import com.touchlock.ui.theme.LocalTextColors
-import com.touchlock.ui.theme.Motion
 import com.touchlock.ui.theme.Spacing
 import com.touchlock.ui.theme.settingsWidth
 
 @Composable
 internal fun SetupHome(
     uiState: SetupUiState,
-    unlockSecrets: UnlockSecrets?,
+    unlockMethod: UnlockMethod?,
     currentTheme: AppTheme,
     onLanguage: () -> Unit,
     onToggleTheme: () -> Unit,
     onAbout: () -> Unit,
     onFixOverlay: () -> Unit,
     onFixAccessibility: () -> Unit,
-    onEditCode: () -> Unit,
-    onSelectMethod: (AuthMethod) -> Unit,
+    onEditPin: () -> Unit,
     volumeShortcut: Boolean = false,
     onVolumeShortcut: (Boolean) -> Unit = {},
     showNotificationPermission: Boolean = false,
     onFixNotifications: () -> Unit = {},
     onPrimary: () -> Unit,
 ) {
-    val activeMethod = unlockSecrets?.active
-    val secretReady = unlockSecrets?.isUsable() == true
-    val canActivate = uiState.isOverlayActive || (uiState.isOverlayPermissionGranted && secretReady)
-    val needsSecret = unlockSecrets != null && !secretReady && !uiState.isOverlayActive
+    val needsPin = unlockMethod == UnlockMethod.NONE && !uiState.isOverlayActive
+    val canUnlock = unlockMethod == UnlockMethod.PHONE_LOCK || unlockMethod == UnlockMethod.PIN
+    val canActivate = uiState.isOverlayActive || (uiState.isOverlayPermissionGranted && canUnlock)
     val themeIcon =
         when (currentTheme) {
             AppTheme.SYSTEM -> TouchLockIcons.SettingsBrightness
@@ -98,16 +91,16 @@ internal fun SetupHome(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(Spacing.small),
                 ) {
-                    if (needsSecret) {
+                    if (needsPin) {
                         Text(
-                            stringResource(R.string.lock_needs_secret),
+                            stringResource(R.string.lock_needs_pin),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalTextColors.current.secondary,
                             textAlign = TextAlign.Center,
                         )
                         TouchTextButton(
-                            text = stringResource(R.string.setup_code),
-                            onClick = onEditCode,
+                            text = stringResource(R.string.set_pin),
+                            onClick = onEditPin,
                             accent = true,
                         )
                     }
@@ -180,104 +173,71 @@ internal fun SetupHome(
                 SectionHeader(stringResource(R.string.unlock_method))
             }
             FadeRise(index = 3, modifier = Modifier.fillMaxWidth()) {
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            stringResource(R.string.preferred_method),
-                            modifier = Modifier.weight(LayoutFraction.fill),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = LocalTextColors.current.primary,
-                        )
-                        AnimatedVisibility(
-                            visible =
-                                activeMethod == AuthMethod.PIN ||
-                                    activeMethod == AuthMethod.PATTERN,
-                            enter = fadeIn(Motion.quick()),
-                            exit = fadeOut(Motion.quick()),
-                        ) {
-                            val secretSaved = secretReady
-                            TouchTextButton(
-                                text =
-                                    stringResource(
-                                        if (secretSaved) R.string.change_code
-                                        else R.string.setup_code
-                                    ),
-                                onClick = onEditCode,
-                                accent = true,
-                            )
-                        }
-                    }
-                    Column(
-                        Modifier.fillMaxWidth().selectableGroup(),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.small),
-                    ) {
-                        UnlockMethodOption.entries.forEach { option ->
-                            AuthChip(
-                                isSelected = activeMethod == option.method,
-                                icon = option.icon,
-                                label = stringResource(option.title),
-                                subLabel = stringResource(option.detail),
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = { onSelectMethod(option.method) },
-                            )
-                        }
-                    }
-                    if (unlockSecrets?.hasAnySecret() == true) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-                        ) {
-                            TitleDetail(
-                                title = stringResource(R.string.volume_shortcut_title),
-                                detail = stringResource(R.string.volume_shortcut_detail),
-                                modifier = Modifier.weight(LayoutFraction.fill),
-                            )
-                            Switch(
-                                checked = volumeShortcut,
-                                onCheckedChange = onVolumeShortcut,
-                            )
-                        }
-                    }
-                }
+                UnlockCard(
+                    method = unlockMethod,
+                    onEditPin = onEditPin,
+                    volumeShortcut = volumeShortcut,
+                    onVolumeShortcut = onVolumeShortcut,
+                )
             }
         }
     }
 }
 
-private enum class UnlockMethodOption(
-    val method: AuthMethod,
-    val icon: ImageVector,
-    @StringRes val title: Int,
-    @StringRes val detail: Int,
+/** Shows what opens the lock. There is nothing to choose: the phone's own lock is used if set. */
+@Composable
+private fun UnlockCard(
+    method: UnlockMethod?,
+    onEditPin: () -> Unit,
+    volumeShortcut: Boolean,
+    onVolumeShortcut: (Boolean) -> Unit,
 ) {
-    PIN(AuthMethod.PIN, TouchLockIcons.Numbers, R.string.method_pin, R.string.method_pin_sub),
-    PATTERN(
-        AuthMethod.PATTERN,
-        TouchLockIcons.Gesture,
-        R.string.method_pattern,
-        R.string.method_pattern_sub,
-    ),
+    val phoneLock = method == UnlockMethod.PHONE_LOCK
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        SettingRow(
+            icon = if (phoneLock) TouchLockIcons.Shield else TouchLockIcons.Numbers,
+            title =
+                stringResource(if (phoneLock) R.string.phone_lock_title else R.string.pin_title),
+            detail =
+                stringResource(if (phoneLock) R.string.phone_lock_detail else R.string.pin_detail),
+        ) {
+            if (method == UnlockMethod.PIN) {
+                TouchTextButton(
+                    text = stringResource(R.string.change_pin),
+                    onClick = onEditPin,
+                    accent = true,
+                )
+            }
+        }
+        SettingRow(
+            icon = TouchLockIcons.VolumeDown,
+            title = stringResource(R.string.volume_shortcut_title),
+            detail = stringResource(R.string.volume_shortcut_detail),
+        ) {
+            Switch(checked = volumeShortcut, onCheckedChange = onVolumeShortcut)
+        }
+    }
 }
 
 @Composable
-internal fun AuthChip(
-    isSelected: Boolean,
+private fun SettingRow(
     icon: ImageVector,
-    label: String,
-    subLabel: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    title: String,
+    detail: String,
+    trailing: @Composable () -> Unit,
 ) {
-    SelectionRow(
-        label = label,
-        detail = subLabel,
-        icon = icon,
-        selected = isSelected,
-        onClick = onClick,
-        modifier = modifier,
-    )
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = LocalTextColors.current.primary,
+            modifier = Modifier.size(IconSize.large),
+        )
+        TitleDetail(title, detail, Modifier.weight(LayoutFraction.fill))
+        trailing()
+    }
 }

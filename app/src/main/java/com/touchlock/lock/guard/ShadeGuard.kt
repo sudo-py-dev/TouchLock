@@ -12,16 +12,16 @@ internal enum class ShadeAction {
  * The volume panel is also a SystemUI window. Its class name is not a stable contract: a window
  * whose class contains "volume" is left alone, and any other package is ignored. A volume UI that
  * reports no class name, or a name without that word, is not recognized. On Android 12 and newer
- * the unrecognized case still only dismisses the shade. Nothing runs while device-credential
- * recovery is on screen.
+ * the unrecognized case still only dismisses the shade. Nothing runs while device-credential the
+ * phone unlock prompt is on screen.
  */
 internal fun shadeAction(
     sdkInt: Int,
     packageName: CharSequence?,
     className: CharSequence?,
-    recoveryInProgress: Boolean,
+    phoneUnlockInProgress: Boolean,
 ): ShadeAction {
-    if (recoveryInProgress) return ShadeAction.NONE
+    if (phoneUnlockInProgress) return ShadeAction.NONE
     val pkg = packageName?.toString().orEmpty()
     if (pkg != SYSTEM_UI_PACKAGE) return ShadeAction.NONE
     if (isVolumePanel(className)) return ShadeAction.NONE

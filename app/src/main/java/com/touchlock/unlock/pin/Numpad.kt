@@ -1,4 +1,4 @@
-package com.touchlock.unlock
+package com.touchlock.unlock.pin
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
